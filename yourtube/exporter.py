@@ -50,51 +50,89 @@ def safe_filename(name: str, limit: int = 80) -> str:
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", name or "").strip(" .")
     return (" ".join(name.split())[:limit].rstrip(" .") or "untitled")
 
+def _course_part_md(vid: str, i: int, p: Dict[str, Any], done: Dict[str, Any], heading_prefix: str = "") -> List[str]:
+    if p.get("pending"):
+        return [f"### {heading_prefix}Part {i + 1} (not written yet)", "",
+                f"[Watch {_clock(p['start'])}–{_clock(p['end'])}]({_at(vid, p['start'])})", ""]
+    out = [f"### {'✓ ' if done.get(f'p{i}') else ''}{heading_prefix}Part {i + 1}: {_md_text(p.get('title'))}", "",
+           f"[Watch {_clock(p['start'])}–{_clock(p['end'])}]({_at(vid, p['start'])})", ""]
+    if p.get("summary"):
+        out += [_md_text(p["summary"]), ""]
+    out += [f"- [{_clock(x['t'])}]({_at(vid, x['t'])}) {_md_text(x['text'])}" for x in p.get("points") or []]
+    out += [f"- [{'x' if done.get(f'a{i}.{j}') else ' '}] {_md_text(a)}" for j, a in enumerate(p.get("actions") or [])]
+    if p.get("quiz"):
+        out += ["Check yourself:"]
+        for item in p["quiz"]:
+            right = item["options"][item["answer"]]
+            t = item.get("t")
+            link = f" ([{_clock(t)}]({_at(vid, t)}))" if t is not None else ""
+            out += [f"- {_md_text(item['q'])} → {_md_text(right)}{link}"]
+    out.append("")
+    return out
+
+
+def _group_parts(parts: List[Dict[str, Any]], per_week: int, daily_minutes: Any, speed: float):
+    per_week = per_week or 1
+    if daily_minutes is None:
+        groups = [(f"Week {i // per_week + 1}", list(range(i, min(i + per_week, len(parts)))))
+                  for i in range(0, len(parts), per_week)]
+        return groups, f"{per_week} a week"
+    groups, cur, used = [], [], 0.0
+    for i, p in enumerate(parts):
+        length = ((p["end"] - p["start"]) / speed / 60) if p else 0.0
+        if cur and used + length > daily_minutes:   # a day always gets at least one part
+            groups.append((f"Day {len(groups) + 1}", cur))
+            cur, used = [], 0.0
+        cur.append(i)
+        used += length
+    if cur:
+        groups.append((f"Day {len(groups) + 1}", cur))
+    pace = f"{daily_minutes} min a day" + (f" at {speed:g}×" if speed != 1 else "")
+    return groups, pace
+
+
 def course_markdown(v: Dict[str, Any], course: Dict[str, Any], speed: float = 1.0) -> str:
     """A video's course (storage.get_course): days (daily pace) or weeks, parts with watch links, key points, and actions as checkboxes."""
-    vid, done, per_week = v["video_id"], course.get("progress") or {}, course.get("per_week") or 1
-    daily = course.get("daily_minutes")
-    if daily is None:
-        groups = [(f"Week {i // per_week + 1}", list(range(i, min(i + per_week, len(course["parts"])))))
-                  for i in range(0, len(course["parts"]), per_week)]
-        pace = f"{per_week} a week"
-    else:
-        groups, cur, used = [], [], 0
-        for i, p in enumerate(course["parts"]):
-            length = (p["end"] - p["start"]) / speed / 60   # minutes at this playback speed
-            if cur and used + length > daily:       # a day always gets at least one part
-                groups.append((f"Day {len(groups) + 1}", cur))
-                cur, used = [], 0
-            cur.append(i)
-            used += length
-        if cur:
-            groups.append((f"Day {len(groups) + 1}", cur))
-        pace = f"{daily} min a day" + (f" at {speed:g}×" if speed != 1 else "")
+    vid, done = v["video_id"], course.get("progress") or {}
+    groups, pace = _group_parts(course["parts"], course.get("per_week") or 1, course.get("daily_minutes"), speed)
     out = [f"# Course: {_md_text(v.get('title'))}", "",
            f"[▶ Watch on YouTube](https://www.youtube.com/watch?v={vid}) · {_md_text(v.get('channel'))} · {_length(v.get('duration_seconds'))}"
            f" · {len(course['parts'])} parts, {pace}", ""]
     for label, indexes in groups:
         out += [f"## {label}", ""]
         for i in indexes:
-            p = course["parts"][i]
-            if p.get("pending"):
-                out += [f"### Part {i + 1} (not written yet)", "",
-                        f"[Watch {_clock(p['start'])}–{_clock(p['end'])}]({_at(vid, p['start'])})", ""]
-                continue
-            out += [f"### {'✓ ' if done.get(f'p{i}') else ''}Part {i + 1}: {_md_text(p.get('title'))}", "",
-                    f"[Watch {_clock(p['start'])}–{_clock(p['end'])}]({_at(vid, p['start'])})", ""]
-            if p.get("summary"):
-                out += [_md_text(p["summary"]), ""]
-            out += [f"- [{_clock(x['t'])}]({_at(vid, x['t'])}) {_md_text(x['text'])}" for x in p.get("points") or []]
-            out += [f"- [{'x' if done.get(f'a{i}.{j}') else ' '}] {_md_text(a)}" for j, a in enumerate(p.get("actions") or [])]
-            if p.get("quiz"):
-                out += ["Check yourself:"]
-                for item in p["quiz"]:
-                    right = item["options"][item["answer"]]
-                    t = item.get("t")
-                    link = f" ([{_clock(t)}]({_at(vid, t)}))" if t is not None else ""
-                    out += [f"- {_md_text(item['q'])} → {_md_text(right)}{link}"]
-            out.append("")
+            out += _course_part_md(vid, i, course["parts"][i], done)
+    return "\n".join(out)
+
+
+def path_markdown(path: Dict[str, Any], videos_by_id: Dict[str, Dict[str, Any]],
+                  courses_by_id: Dict[str, Any], speed: float = 1.0) -> str:
+    """A learning path (storage.get_path) as one Markdown plan: days or weeks across all videos in order."""
+    items = []
+    videos_seen = []
+    for vid in path.get("video_ids") or []:
+        v = videos_by_id.get(vid)
+        if not v:
+            continue
+        videos_seen.append(v)
+        course = courses_by_id.get(vid)
+        if course and course.get("parts"):
+            for i, part in enumerate(course["parts"]):
+                items.append((v, i, part, course.get("progress") or {}))
+        else:
+            items.append((v, None, None, {}))
+    groups, pace = _group_parts([it[2] for it in items], path.get("per_week") or 2, path.get("daily_minutes"), speed)
+    out = [f"# Learning path: {_md_text(path.get('title'))}", "",
+           f"{len(videos_seen)} video{'s' if len(videos_seen) != 1 else ''} · "
+           f"{sum(1 for it in items if it[2] is not None)} parts · {pace}", ""]
+    for label, indexes in groups:
+        out += [f"## {label}", ""]
+        for idx in indexes:
+            v, part_i, part, done = items[idx]
+            if part is None:
+                out += [f"### {_md_text(v.get('title'))} (being split into parts)", ""]
+            else:
+                out += _course_part_md(v["video_id"], part_i, part, done, heading_prefix=f"{_md_text(v.get('title'))} · ")
     return "\n".join(out)
 
 def video_markdown(v: Dict[str, Any], details: Dict[str, Any] = None, summary: Dict[str, Any] = None) -> str:

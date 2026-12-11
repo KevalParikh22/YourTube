@@ -5,6 +5,7 @@ Combines fast heuristic pattern matching on titles/channels with custom taxonomy
 import os
 import re
 import json
+import unicodedata
 from typing import List, Dict, Any, Optional
 
 FALLBACK_CATEGORY = "General / Other"
@@ -47,10 +48,10 @@ def classify_video(
     Returns the best matching category name or 'General / Other'.
     """
     tax = load_taxonomy() if taxonomy is None else taxonomy
-    text = f"{title.lower()} {channel.lower()}"
+    text = unicodedata.normalize("NFC", f"{title} {channel}").lower()
 
-    # Tokenize words for accurate matching
-    tokens = set(re.findall(r'\b[a-z0-9\.\+#\-]+\b', text))
+    # Tokenize words across scripts (including Indic combining marks and symbols like C++, C#)
+    tokens = set(re.findall(r"[^\s,.;:!?()\[\]\"'/<>|]+", text))
 
     best_category = FALLBACK_CATEGORY
     max_score = 0
@@ -58,7 +59,7 @@ def classify_video(
     for category, keywords in tax.items():
         score = 0
         for kw in keywords:
-            kw_lower = kw.lower()
+            kw_lower = unicodedata.normalize("NFC", kw).lower()
             if " " in kw_lower:
                 if kw_lower in text:
                     score += 2  # Multi-word phrases receive higher weight

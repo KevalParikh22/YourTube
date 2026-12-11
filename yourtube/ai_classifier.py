@@ -7,6 +7,7 @@ Both functions take `complete(system, prompt) -> text` (see llm.make_completer),
 provider, or a fake in tests, can drive them.
 """
 import re
+import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from llm import LLMError, parse_json
@@ -125,8 +126,9 @@ category for the same topic (no near-copies such as "X Strategy" next to "X"):
 {task}
 Each category is ONE topic (for example "Fitness", "Mental Health", "Personal Finance", "Podcasts"). Never join two topics in
 one name with "&", "and" or a comma: "Health & Fitness" must be two categories. Never return a variant of an existing name.
+Keep category names in their own language (do not translate existing category names or the user's interests).
 Do not include a catch-all such as "{FALLBACK_CATEGORY}"; it always exists.
-For each category give a one-sentence description and 5-12 lowercase keywords or short phrases that would appear in matching titles or channel names.
+For each category give a one-sentence description and 5-12 lowercase keywords or short phrases in the exact language and script of the matching video titles or channel names (do not translate keywords into another language).
 
 Reply with JSON:
 {{"categories": [{{"name": "...", "description": "...", "keywords": ["...", "..."]}}]}}"""
@@ -178,7 +180,8 @@ Reply with JSON:
 _NAME_FILLER = {"and", "the", "of", "for", "a", "an", "to", "in", "on"}
 
 def _name_words(name: str) -> set:
-    return {w for w in re.findall(r"[a-z0-9]+", name.lower()) if w not in _NAME_FILLER}
+    norm = unicodedata.normalize("NFC", name).lower()
+    return {w for w in re.findall(r"[^\s&,+/\-()\[\]\"':;.!?]+", norm) if w not in _NAME_FILLER}
 
 def _stems(text: str) -> set:
     """A text's words without a trailing s, so "podcast" matches the topic "Podcasts"."""

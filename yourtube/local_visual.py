@@ -279,13 +279,14 @@ def run_visual(
                 kept: List[Dict[str, Any]] = []
                 old_thumbs = os.path.join(FRAMES, vid)
                 shutil.rmtree(old_thumbs, ignore_errors=True)
-                for i, (ts, frame) in enumerate(frames, 1):
-                    if should_stop():
-                        raise InterruptedError("stopped")
-                    r = readers[provider](frame)
-                    if r["content"] and (r["text"] or r["visual"]):
-                        kept.append({"t": round(ts, 1), "text": r["text"], "visual": r["visual"], "thumb": thumb(frame, vid, ts)})
-                    storage.set_job(vid, "visual", progress=round(i / max(1, len(frames)), 2))
+                with llm.video_context(vid):
+                    for i, (ts, frame) in enumerate(frames, 1):
+                        if should_stop():
+                            raise InterruptedError("stopped")
+                        r = readers[provider](frame)
+                        if r["content"] and (r["text"] or r["visual"]):
+                            kept.append({"t": round(ts, 1), "text": r["text"], "visual": r["visual"], "thumb": thumb(frame, vid, ts)})
+                        storage.set_job(vid, "visual", progress=round(i / max(1, len(frames)), 2))
                 timings["read_s"] = round(time.time() - t, 1)
                 timings["frames"], timings["kept"] = len(frames), len(kept)
                 storage.save_visuals(vid, kept)

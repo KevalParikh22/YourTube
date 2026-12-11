@@ -103,10 +103,16 @@ def _part_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], spans: L
     start, end = spans[n - 1]
     part = [x for x in segments if start <= x["start"] < end]
     text, _ = fit_transcript(transcript_blocks(part), budget)
-    return PART_PROMPT.format(title=video.get("title"), channel=video.get("channel"), n=n, total=len(spans),
-                              start=_clock(start), end=_clock(end), text=text or "(no words in this part)",
-                              language=settings.get("language") or "English",
-                              language_rule=llm.language_rule(settings.get("language") or "English"))
+    head, tail = PART_PROMPT.split("\n\nNow the video:\n", 1)
+    lang = settings.get("language") or "English"
+    rule = llm.language_rule(lang)
+    return llm.CachedPrompt(
+        head.format(language=lang, language_rule=rule),
+        "Now the video:\n" + tail.format(
+            title=video.get("title"), channel=video.get("channel"), n=n, total=len(spans),
+            start=_clock(start), end=_clock(end), text=text or "(no words in this part)",
+        ),
+    )
 
 
 def validate_part(raw: Any, start: int, end: int) -> Dict[str, Any]:
@@ -196,7 +202,7 @@ def build_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], settings
         budget -= len(slide_text)
     text, sampled = (_parts_text(parts), False) if parts else fit_transcript(transcript_blocks(segments), budget)
     cand_text = "\n".join(f"- id {c['video_id']}: {c['title']} ({c['channel']}){': ' + c['about'] if c['about'] else ''}" for c in cands) or "(none)"
-    return f"""Write, in {language}:
+    prefix = f"""Write, in {language}:
 - tldr: at most 3 sentences: what the video covers and its main conclusion.
 - minutes: 3 to 10 topics in time order, like minutes of a meeting. Each has the time it starts, a topic (at most 8 words)
   and 1 to 3 notes (at most 20 words each) saying what is actually said, claimed or shown, never "the video discusses X".
@@ -219,9 +225,9 @@ Reply with JSON in this shape (replace every <...>):
  "quiz": [{{"q": "<...>", "a": "<...>", "t": "<time>"}}],
  "takeaways": ["<...>"],
  "learn_more": {{"related": [{{"video_id": "<id>", "relation": "<prerequisite|deeper|other_view|same_topic>", "why": "<...>"}}],
-                "searches": [{{"query": "<...>", "why": "<...>"}}]}}}}
+                "searches": [{{"query": "<...>", "why": "<...>"}}]}}}}"""
 
-Now the video:
+    suffix = f"""Now the video:
 Video
 Title: {video.get('title')}
 Channel: {video.get('channel')}
@@ -234,6 +240,7 @@ Chapters:
 {f"{chr(10)}On-screen text (slides, code), read from video frames:{chr(10)}{slide_text}{chr(10)}" if slide_text else ""}
 Other videos in the learner's library that may relate:
 {cand_text}"""
+    return llm.CachedPrompt(prefix, suffix)
 
 
 def validate(raw: Any, duration: int, candidate_ids: List[str]) -> Dict[str, Any]:
@@ -351,14 +358,9 @@ def estimate_by_length(seconds: List[int], settings: Optional[Dict[str, Any]] = 
             "ready": llm.is_configured(settings, "summarize")}
 
 
-def estimate(video_ids: List[str]) -> Dict[str, Any]:
-    """What a summary run would send: videos, approximate tokens and price."""
-    import llm
+def _estimate_tokens(videos: List[Dict[str, Any]], settings: Dict[str, Any], budget: int) -> Tuple[int, int, int, int]:
     import storage
-    settings = llm.load_settings()
-    budget = llm.context_chars(settings, "summarize", CHAR_BUDGET_REMOTE)
     chars = with_transcript = in_parts = tokens_out = 0
-    videos = _videos(video_ids)
     for v in videos:
         segments = storage.get_segments(v["video_id"])
         with_transcript += bool(segments)
@@ -369,7 +371,16 @@ def estimate(video_ids: List[str]) -> Dict[str, Any]:
             chars += part_chars
             tokens_out += part_tokens
             in_parts += 1
-    tokens_in, tokens_out = chars // 4, OUTPUT_TOKENS * len(videos) + tokens_out
+    return with_transcript, in_parts, chars // 4, OUTPUT_TOKENS * len(videos) + tokens_out
+
+
+def estimate(video_ids: List[str]) -> Dict[str, Any]:
+    """What a summary run would send: videos, approximate tokens and price."""
+    import llm
+    settings = llm.load_settings()
+    budget = llm.context_chars(settings, "summarize", CHAR_BUDGET_REMOTE)
+    videos = _videos(video_ids)
+    with_transcript, in_parts, tokens_in, tokens_out = _estimate_tokens(videos, settings, budget)
     cost = llm.estimate_cost(settings, "summarize", tokens_in, tokens_out)
     uses = llm.describe(settings, "summarize")
     helper = llm.helper_for(settings, "summarize")
@@ -412,6 +423,9 @@ def run_summarize(video_ids: List[str], should_stop: Callable[[], bool] = lambda
         print(f"Error: {e}")
         return False
     budget, model = llm.context_chars(settings, "summarize", CHAR_BUDGET_REMOTE), llm.model_for(settings, "summarize")
+    if llm._RUN.get() is not None and videos:
+        _, _, est_in, est_out = _estimate_tokens(videos, settings, budget)
+        llm.set_run_estimate(llm.estimate_cost(settings, "summarize", est_in, est_out))
 
     helper = llm.helper_for(settings, "summarize")
     if not helper:
@@ -589,10 +603,11 @@ def run_course(video_ids: List[str], per_week: int, should_stop: Callable[[], bo
 
             try:
                 complete = complete or llm.make_completer(settings, "summarize")
-                summarize_parts(v, segments, settings, complete,
-                               llm.context_chars(settings, "summarize", CHAR_BUDGET_REMOTE), should_stop,
-                               parts=course["parts"],
-                               on_part=on_part)
+                with llm.video_context(v["video_id"]):
+                    summarize_parts(v, segments, settings, complete,
+                                    llm.context_chars(settings, "summarize", CHAR_BUDGET_REMOTE), should_stop,
+                                    parts=course["parts"],
+                                    on_part=on_part)
             except LLMError as e:
                 print(f"Error: {e}")
                 return False

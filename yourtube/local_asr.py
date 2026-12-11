@@ -392,7 +392,8 @@ def run_asr(
                 worker_settings = state["settings"]
                 model = cloud_model(worker_settings, worker_engine)
                 call_transcribe = transcribe_cloud or cloud_asr.transcribe
-                segments, language = call_transcribe(path, worker_engine, worker_settings, progress=progress)
+                with llm.video_context(vid):
+                    segments, language = call_transcribe(path, worker_engine, worker_settings, progress=progress)
                 timings["transcribe_s"] = round(time.time() - t, 1)
                 timings["audio_s"] = v.get("duration_seconds") or (round(segments[-1]["start"] + segments[-1].get("dur", 0)) if segments else 0)
                 save_model = f"{worker_engine}:{model}"

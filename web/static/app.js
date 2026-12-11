@@ -45,7 +45,7 @@ const S = {
   ingest: { url: '', access: store.get('ytkb.access') || 'auto', cookies: store.get('ytkb.cookies') || '' },
   ai: { provider: null, key: '', models: {} },
   statusUndo: [],
-  drawer: null, drawerOpen: {}, polling: false, detailCache: {}, summaryCache: {}, courses: {}, paths: {}, courseWrong: {}, placement: {}, local: null, guide: null, asrPlan: null, visPlan: null,
+  drawer: null, drawerOpen: {}, polling: false, detailCache: {}, summaryCache: {}, courses: {}, paths: {}, pathReorder: {}, courseWrong: {}, placement: {}, local: null, guide: null, asrPlan: null, visPlan: null,
   busy: {},   // video IDs a running media job was started for: { asr: [...], visual: [...] }
   stopPending: false,
   search: { q: '', kind: 'all', res: null, seq: 0, limit: 50, meaning: store.get('ytkb.meaning') === '1' },
@@ -383,10 +383,11 @@ function renderList() {
   list = sortList(list, sort, src);
   S.visible = list;
   const st = stats(list);
+  const plCount = src ? videos().filter(v => srcEntry(v, src)).length : 0;
   box.innerHTML = `
     ${q.trim().length >= 3 ? `<p class="hint" style="margin:10px 0 0"><a href="#/search?q=${encodeURIComponent(q.trim())}">Search inside transcripts, chapters and summaries for “${esc(q.trim())}” →</a></p>` : ''}
     ${S.sel.size ? selBar() : status === 'suggested' ? sugSum(list) : `<div class="list-sum"><span>Showing ${Math.min(S.limit, list.length)} of ${plural(list.length, 'video')} · ${fmt(st.rem / S.speed)} at ${sx(S.speed)}</span>
-      <span class="play-links">${status === 'transcript' && list.length ? `<button class="btn btn-sm" data-act="details-these" data-ids="${esc(list.map(v => v.video_id).join(','))}" data-job-btn>Fetch these ${list.length}</button>` : ''}${list.length ? exportMenu() : ''}${playLinks(list)}</span></div>`}
+      <span class="play-links">${src && plCount >= 2 && plCount <= 50 ? `<button class="btn btn-sm" data-act="pl-path" data-id="${esc(src)}">Learning path</button>` : ''}${status === 'transcript' && list.length ? `<button class="btn btn-sm" data-act="details-these" data-ids="${esc(list.map(v => v.video_id).join(','))}" data-job-btn>Fetch these ${list.length}</button>` : ''}${list.length ? exportMenu() : ''}${playLinks(list)}</span></div>`}
     ${scoped.some(v => v.rating || (!v.rating && !isDone(v))) ? `<div class="verdict-bar">${scoped.some(v => v.rating) ? `<div class="chips">${[['', 'All'], ['watch', 'Watch'], ['skim', 'Skim'], ['skip', 'Skip'], ['unrated', 'Not rated']].map(([k, label]) => {
       const count = k === '' ? scoped.length : k === 'unrated' ? scoped.filter(v => !v.rating).length : scoped.filter(v => v.rating?.verdict === k).length;
       return `<button class="chip ${verdict === k ? 'on' : ''}" data-act="v-verdict" data-v="${k}">${label}<span class="c">${count}</span></button>`;
@@ -710,6 +711,7 @@ function viewSources() {
         <td class="r" data-label="Watch time">${fmt(p.duration_seconds)}</td>
         ${syncCell}
         <td class="r" data-label="Actions" style="white-space:nowrap">${syncBtn}
+          ${(p.active_videos || 0) >= 2 && p.active_videos <= 50 ? `<button class="btn-text" data-act="pl-path" data-id="${esc(p.id)}" title="Turn this playlist into a learning path">Learning path</button>` : ''}
           ${isChannel(p.id) ? `<a class="btn-text" href="https://www.youtube.com/channel/${encodeURIComponent(p.id.slice(9))}" target="_blank" rel="noopener">YouTube ↗</a>`
             : /^[\w-]+$/.test(p.id) && !isSingle(p.id) ? `<a class="btn-text" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">YouTube ↗</a>` : ''}
           ${finished && !archived ? `<button class="btn-text" data-act="pl-archive" data-id="${esc(p.id)}" data-job-btn title="Keeps titles, status, notes, ratings and summaries; deletes transcripts, slide pictures and search data to free storage. Nothing changes on YouTube.">Archive</button>` : ''}
@@ -1506,7 +1508,8 @@ function viewKnowledgeList() {
   const lib = S.lib || 1;
   const list = S.knowledge.list;
   const ai = S.data.ai;
-  const buildAllCount = Array.isArray(list) ? list.filter(c => c.page === 'stale' || (c.page === 'none' && c.summarised >= 3)).length : 0;
+  const curLang = ai.language || 'English';
+  const buildAllCount = Array.isArray(list) ? list.filter(c => c.page === 'stale' || (c.page === 'none' && c.summarised >= 3) || c.wrong_language).length : 0;
   return `
   <section>
     <div class="eyebrow">Knowledge</div>
@@ -1554,12 +1557,13 @@ function viewKnowledgeList() {
                     : `<span style="font-weight:600">${esc(c.category)}</span>`}
                 </td>
                 <td data-label="Summaries" style="font-size:13.5px">${esc(sumText)}</td>
-                <td data-label="Status">${statusBadge}${builtDate}</td>
+                <td data-label="Status">${statusBadge}${c.wrong_language ? `<div class="faint lang-note" style="font-size:11.5px;margin-top:2px">In ${esc(c.language)}</div>` : ''}${builtDate}</td>
                 <td class="r" data-label="Actions">
                   <div style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end">
                     <button class="btn btn-sm" data-act="knowledge-summarize-five" data-cat="${esc(c.category)}" ${!ai.ready_for.summarize || c.summarised >= c.videos ? 'disabled' : ''}>Summarise 5</button>
                     ${hasPage ? `<a class="btn btn-sm" href="#/knowledge?category=${encodeURIComponent(c.category)}${kScope()}">Open</a>` : ''}
                     ${isStale ? `<button class="btn btn-sm btn-dark" data-act="knowledge-build" data-cat="${esc(c.category)}" ${!c.summarised || !ai.ready_for.summarize ? 'disabled' : ''} title="${!c.summarised ? 'Summarise at least one video in this category first' : !ai.ready_for.summarize ? 'Set up an AI for summaries first' : 'Update knowledge page'}">Update</button>`
+                      : c.wrong_language ? `<button class="btn btn-sm btn-dark" data-act="knowledge-build" data-cat="${esc(c.category)}" ${!c.summarised || !ai.ready_for.summarize ? 'disabled' : ''} title="${!c.summarised ? 'Summarise at least one video in this category first' : !ai.ready_for.summarize ? 'Set up an AI for summaries first' : `Rebuild knowledge page in ${curLang}`}">Redo in ${esc(curLang)}</button>`
                       : isReady ? `<button class="btn btn-sm btn-text" data-act="knowledge-build" data-cat="${esc(c.category)}" ${!c.summarised || !ai.ready_for.summarize ? 'disabled' : ''} title="${!c.summarised ? 'Summarise at least one video in this category first' : !ai.ready_for.summarize ? 'Set up an AI for summaries first' : 'Rebuild knowledge page'}">Rebuild</button>`
                       : c.summarised >= 3 ? `<button class="btn btn-sm btn-dark" data-act="knowledge-build" data-cat="${esc(c.category)}" ${!ai.ready_for.summarize ? 'disabled' : ''} title="Build knowledge page">Build</button>` : ''}
                   </div>
@@ -1629,6 +1633,7 @@ function viewKnowledgePage(cat) {
   }
 
   const p = data.page;
+  const curLang = ai.language || 'English';
   const sources = data.sources || [];
   const srcMap = Object.fromEntries(sources.map(s => [s.n, s]));
   const catItem = (S.knowledge.list || []).find(c => c.category === cat);
@@ -1656,6 +1661,7 @@ function viewKnowledgePage(cat) {
     <p class="kv-line" style="margin-top:6px">
       ${[p.created_at ? 'Built ' + fmtDate(p.created_at) : '', data.model ? 'Model: ' + data.model : '', isStale ? 'Update available (summaries changed)' : ''].filter(Boolean).map(esc).join(' · ')}
     </p>
+    ${otherLang(data.language) ? `<div class="kv-line lang-note" style="margin-top:6px">Page in ${esc(data.language)} · <button class="btn-text" style="padding:0;height:auto" data-act="knowledge-build" data-cat="${esc(cat)}" data-job-btn>Redo in ${esc(curLang)}</button></div>` : ''}
     ${p.shortened ? `<p class="note faint" style="margin-top:8px">Older videos were shortened to fit the model.</p>` : ''}
     <div id="job"></div>
   </section>
@@ -1791,7 +1797,13 @@ function viewAI() {
         : `<option value="none" ${value === 'none' ? 'selected' : ''}>Off (keywords only)</option>`}
       ${Object.entries(ai.providers).map(([k, p]) => `<option value="${k}" ${value === k ? 'selected' : ''} ${p.ready ? '' : 'disabled'}>${esc(p.label)}${p.ready ? ` · ${esc(p.model)}` : p.blocked ? ' (blocked: local only)' : ' (not set up)'}</option>`).join('')}
     </select>`;
-  const cloud = providerCards(Object.entries(ai.providers).filter(([, p]) => !p.local)) + usageCard() + `<section class="section card"><label class="field">Daily budget (USD)<input type="number" min="0" step="0.5" value="${ai.daily_cap ?? ''}" data-change="daily-cap" aria-label="Daily budget (USD)"></label></section>`;
+  const cloud = providerCards(Object.entries(ai.providers).filter(([, p]) => !p.local)) + usageCard() + `
+  <section class="section card">
+    <h2 class="h">Daily budget</h2>
+    <div class="route" style="margin-top:8px"><label class="field-label" style="margin:0" for="daily-cap">Daily budget (USD)</label>
+      <input id="daily-cap" type="number" min="0" max="1000" step="0.5" value="${ai.daily_cap ?? ''}" data-change="daily-cap" aria-label="Daily budget (USD)" placeholder="No cap" style="width:100%"></div>
+    <p class="hint">Applies to all cloud AI (Claude included) and resets at local midnight; leave empty for no cap.</p>
+  </section>`;
   const media = ai.media_tasks || {};
   const pickMedia = (t, meta) => `<select id="media-${esc(t)}" data-media-task="${esc(t)}" aria-label="${esc(meta.label)} runs on" style="width:100%">
       ${meta.providers.map(k => { const p = ai.providers[k], ready = k === 'local' || p?.ready;
@@ -2343,7 +2355,7 @@ function drawerRating(v) {
     ${!hasSummary && r.points.length && !(r.minutes || []).length ? `<ul>${r.points.map(p => p.t != null
       ? `<li><button class="chap" data-act="seek" data-t="${p.t}"><time>${clock(p.t)}</time><span>${esc(p.text)}</span></button></li>`
       : `<li class="chap" style="cursor:default"><time></time><span>${esc(p.text)}</span></li>`).join('')}</ul>` : ''}
-    <div class="kv-line">${r.basis === 'metadata' ? 'Rated from title and description only' : 'Rated from the transcript'} · ${esc(r.model || '')}
+    <div class="kv-line">${r.basis === 'metadata' ? 'Rated from title and description only' : r.basis === 'summary' ? 'Rated from the summary' : 'Rated from the transcript'} · ${esc(r.model || '')}
       · <button class="btn-text" style="padding:0;height:auto;font-size:12.5px" data-act="rate-one" data-id="${esc(v.video_id)}" data-job-btn>Rate again</button></div>
   </div>`;
 }
@@ -2564,9 +2576,19 @@ function viewPath(id) {
     <div class="actions" style="margin-top:14px">
       <select data-change="path-pace" data-id="${esc(id)}" aria-label="Learning path pace">${courseOptions(selectedCoursePace(p))}</select>
       ${tip('One pace for every part of every video in this path, in the order shown. The videos’ own course paces are not used here.')}
+      <a class="btn btn-sm" href="/api/path/markdown?id=${encodeURIComponent(id)}&speed=${S.speed}" download>Export Markdown</a>
+      ${p.video_ids.length > 1 ? `<button class="btn btn-sm" data-act="path-reorder-toggle" data-id="${esc(id)}">${S.pathReorder[id] ? 'Done reordering' : 'Reorder videos'}</button>` : ''}
       <button class="btn btn-sm" data-act="path-rename" data-id="${esc(id)}">Rename</button>
       <button class="btn-text" data-act="path-delete" data-id="${esc(id)}">Delete path</button>
     </div></section>
+    ${S.pathReorder[id] ? `<section class="section card"><h2 class="h">Video order</h2>
+      <p class="hint" style="margin-top:0">Move videos up or down; weeks and dates update right away.</p>
+      <ol class="course-parts">${p.video_ids.map((vid, idx) => `<li class="course-part path-item"><div class="course-head">
+        <span><b>${idx + 1}.</b> ${esc(title(vid) || vid)}</span>
+        <span class="path-actions">
+          <button class="btn btn-sm" data-act="path-move" data-id="${esc(id)}" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+          <button class="btn btn-sm" data-act="path-move" data-id="${esc(id)}" data-idx="${idx}" data-dir="1" ${idx === p.video_ids.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+        </span></div></li>`).join('')}</ol></section>` : ''}
     ${groups.map((group, w) => {
       const toWatch = group.filter(it => !it.missing && !watched(it)).length;
       const secs = group.reduce((t, it) => t + (it.missing ? 0 : it.part.end - it.part.start), 0);
@@ -2968,6 +2990,34 @@ document.addEventListener('click', async e => {
         S.data.paths = (S.data.paths || []).filter(pr => pr.id !== +id);
         location.hash = '#/home';
         toast('Learning path deleted');
+      } catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'path-reorder-toggle': S.pathReorder[id] = !S.pathReorder[id]; refresh(); break;
+    case 'path-move': {
+      const path = S.paths[id];
+      const idx = +el.dataset.idx, dir = +el.dataset.dir, next = idx + dir;
+      if (!path?.video_ids || next < 0 || next >= path.video_ids.length) break;
+      const reordered = [...path.video_ids];
+      [reordered[idx], reordered[next]] = [reordered[next], reordered[idx]];
+      try {
+        const r = await api('/api/path/update', { id: +id, video_ids: reordered });
+        S.paths[id] = { ...path, ...r.path };
+        const row = (S.data.paths || []).find(pr => pr.id === +id); if (row) row.video_ids = r.path.video_ids;
+        refresh();
+      } catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'pl-path': {
+      const chosen = videos().filter(v => srcEntry(v, id))
+        .sort((a, b) => (srcEntry(a, id).position ?? 0) - (srcEntry(b, id).position ?? 0));
+      if (chosen.length < 2) { toast('A learning path needs at least 2 videos', true); break; }
+      if (chosen.length > 50) { toast('Paths hold up to 50 videos; select videos in Library instead', true); break; }
+      try {
+        const res = await api('/api/path', { title: playlistName(id), ids: chosen.map(v => v.video_id), per_week: 2, daily_minutes: null });
+        if (res.id) await queued(res, 'Learning path'); else toast('Learning path ready');
+        await load({ keepEdits: true });
+        location.hash = `#/path?id=${res.path_id}`;
       } catch (err) { toast(err.message, true); }
       break;
     }
@@ -3405,7 +3455,7 @@ document.addEventListener('change', async e => {
     const daily_cap = el.value === '' ? null : +el.value;
     try {
       S.data.ai = await saveAi({ daily_cap });
-      toast(daily_cap == null ? 'No daily budget' : `Daily budget: $${daily_cap}`);
+      toast(S.data.ai.daily_cap == null ? 'No daily budget' : `Daily budget: $${S.data.ai.daily_cap}`);
     } catch (err) { toast(err.message, true); }
     return;
   }

@@ -15,6 +15,7 @@ import os
 import re
 import time
 import json
+import contextlib
 import threading
 import contextvars
 import base64
@@ -34,7 +35,11 @@ PROVIDERS: Dict[str, Dict[str, Any]] = {
     },
     "gemini": {
         "label": "Gemini (Google)", "kind": "gemini", "needs_key": True, "env": "GEMINI_API_KEY",
-        "model": "gemini-2.5-flash", "models": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite"],
+        "model": "gemini-2.5-flash", "models": [
+            "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon",
+            "gemini-3.5-flash-lite",
+            "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite",
+        ],
     },
     "groq": {
         "label": "Groq", "kind": "openai", "needs_key": True, "env": "GROQ_API_KEY",
@@ -97,8 +102,19 @@ def language_rule(language: str) -> str:
 # Approximate USD per 1M tokens (input, output), for cost estimates only
 PRICES = {
     "claude-opus-5-5": (4.00, 20.00), "claude-sonnet-5-5": (2.00, 10.00), "claude-haiku-5-5": (0.10, 0.50),
+    "gemini-4-carbon": (4.00, 20.00), "gemini-4-neon": (3.00, 15.00), "gemini-4-hydrogen": (1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.8-flash": (0.75, 3.75),
     "gemini-2.5-pro": (1.25, 10.00), "gemini-2.5-flash": (0.30, 2.50), "gemini-2.5-flash-lite": (0.10, 0.40),
     "gpt-5.4-mini": (0.75, 4.50),
+}
+
+# Approximate USD per 1M cached tokens (cache_read, cache_write)
+CACHE_PRICES = {
+    "claude-opus-5-5": (0.20, 5.00), "claude-sonnet-5-5": (0.10, 2.50), "claude-haiku-5-5": (0.01, 0.125),
+    "gemini-4-carbon": (0.20, 4.00), "gemini-4-neon": (0.15, 3.00), "gemini-4-hydrogen": (0.075, 1.50),
+    "gemini-3.5-flash-lite": (0.03, 0.30), "gemini-3.8-flash": (0.075, 0.75),
+    "gemini-2.5-pro": (0.125, 1.25), "gemini-2.5-flash": (0.03, 0.30), "gemini-2.5-flash-lite": (0.01, 0.10),
+    "gpt-5.4-mini": (0.075, 0.75),
 }
 
 MEDIA_PRICES = {
@@ -431,24 +447,58 @@ def estimate_cost(settings: Dict[str, Any], task: str, tokens_in: int, tokens_ou
 
 # --- usage tracking --------------------------------------------------------------
 
+class CachedPrompt(str):
+    """A prompt split into a fixed cacheable prefix and a variable suffix, still usable as a plain str."""
+
+    def __new__(cls, prefix: str, suffix: str):
+        joined = f"{prefix}\n\n{suffix}" if prefix and suffix else (prefix or suffix)
+        obj = super().__new__(cls, joined)
+        obj.prefix = prefix
+        obj.suffix = suffix
+        return obj
+
+
+def _prompt_parts(prompt: Any) -> Optional[List[str]]:
+    if isinstance(prompt, CachedPrompt):
+        return [p for p in (prompt.prefix, prompt.suffix) if p]
+    if isinstance(prompt, (tuple, list)):
+        return [str(p) for p in prompt if p]
+    return None
+
+
+def _prompt_text(prompt: Any) -> str:
+    if isinstance(prompt, (tuple, list)):
+        return "\n\n".join(str(p) for p in prompt if p)
+    return str(prompt or "")
+
+
 _CALL = threading.local()   # the tokens the provider call that just returned on this thread reported
 _RUN: contextvars.ContextVar = contextvars.ContextVar("ai_run_usage", default=None)   # totals of the running task
+_VIDEO: contextvars.ContextVar = contextvars.ContextVar("ai_run_video", default=None)   # active video_id for ai_usage
 _RUN_LOCK = threading.Lock()
 
-def _reported(tokens_in: Any, tokens_out: Any) -> None:
+def _reported(tokens_in: Any, tokens_out: Any, cached_in: Any = 0, cache_write_in: Any = 0) -> None:
     """Called by a provider with the token counts from its reply."""
     _CALL.last = (int(tokens_in or 0), int(tokens_out or 0))
+    _CALL.cache = (int(cached_in or 0), int(cache_write_in or 0))
 
-def price_of(provider: str, model: str, tokens_in: int, tokens_out: int) -> Optional[float]:
-    """Approximate USD from PRICES (text) or MEDIA_PRICES (embeddings, per 1M tokens in); None when unknown."""
+def price_of(provider: str, model: str, tokens_in: int, tokens_out: int,
+             cached_in: int = 0, cache_write_in: int = 0) -> Optional[float]:
+    """Approximate USD from PRICES (text, with CACHE_PRICES discounts) or MEDIA_PRICES; None when unknown."""
     text = PRICES.get(model)
     if text:
-        return round(tokens_in / 1e6 * text[0] + tokens_out / 1e6 * text[1], 6)
+        in_rate, out_rate = text
+        read_rate, write_rate = CACHE_PRICES.get(model, (in_rate * 0.1, in_rate))
+        cached = min(max(0, int(cached_in or 0)), max(0, int(tokens_in)))
+        written = min(max(0, int(cache_write_in or 0)), max(0, int(tokens_in) - cached))
+        normal = max(0, int(tokens_in) - cached - written)
+        return round((normal * in_rate + cached * read_rate + written * write_rate + tokens_out * out_rate) / 1e6, 6)
     per_m = MEDIA_PRICES.get((provider, model))
     return round(tokens_in / 1e6 * per_m, 6) if per_m is not None else None
 
 def record_usage(task: str, provider: str, model: str, tokens_in: int, tokens_out: int,
-                 cost: Optional[float] = None, exact: bool = True) -> None:
+                 cost: Optional[float] = None, exact: bool = True,
+                 video_id: Optional[str] = None, cached_in: int = 0, cache_write_in: int = 0) -> None:
     """
     Saves one cloud AI call (storage.ai_usage) and adds it to the running task's totals (start_run). Calls to a
     model on this computer are free and not recorded. Never raises: a missing usage row must not fail the AI call.
@@ -456,10 +506,11 @@ def record_usage(task: str, provider: str, model: str, tokens_in: int, tokens_ou
     if PROVIDERS.get(provider, {}).get("local"):
         return
     if cost is None:
-        cost = price_of(provider, model, tokens_in, tokens_out)
+        cost = price_of(provider, model, tokens_in, tokens_out, cached_in=cached_in, cache_write_in=cache_write_in)
+    vid = video_id or _VIDEO.get()
     try:
         import storage
-        storage.record_usage(task, provider, model, tokens_in, tokens_out, cost, exact)
+        storage.record_usage(task, provider, model, tokens_in, tokens_out, cost, exact, video_id=vid)
     except Exception:
         import applog
         applog.get("llm").exception("Could not save AI usage")
@@ -474,14 +525,32 @@ def record_usage(task: str, provider: str, model: str, tokens_in: int, tokens_ou
             run["estimated"] += not exact
             run["models"].add(model)
 
+@contextlib.contextmanager
+def video_context(video_id: Optional[str]):
+    """Tags cloud AI usage recorded inside the block with `video_id`."""
+    token = _VIDEO.set(video_id)
+    try:
+        yield
+    finally:
+        _VIDEO.reset(token)
+
+
 def start_run() -> Dict[str, Any]:
     """Starts counting this task's cloud AI use; helper threads started with copy_context() add to the same totals."""
-    run = {"calls": 0, "tokens_in": 0, "tokens_out": 0, "cost": 0.0, "unpriced": 0, "estimated": 0, "models": set()}
+    run = {"calls": 0, "tokens_in": 0, "tokens_out": 0, "cost": 0.0, "unpriced": 0, "estimated": 0,
+           "models": set(), "estimated_cost": None}
     _RUN.set(run)
     return run
 
+def set_run_estimate(cost: Optional[float]) -> None:
+    """Records the pre-run estimated cost on the active run so the final usage line can compare actual vs estimated."""
+    run = _RUN.get()
+    if run is not None and cost is not None:
+        with _RUN_LOCK:
+            run["estimated_cost"] = float(cost)
+
 def run_usage_line(run: Dict[str, Any]) -> str:
-    """'AI use: 12 cloud calls, 48.2k tokens in, 3.1k out (model), about $0.02' or '' when nothing was sent."""
+    """'AI use: 12 cloud calls, 48.2k tokens in, 3.1k out, about $0.02 (estimated $0.03).' or '' when nothing was sent."""
     if not run["calls"]:
         return ""
     k = lambda n: f"{n / 1e6:.2f}M" if n >= 1e6 else f"{n / 1e3:.1f}k" if n >= 1e3 else str(n)
@@ -489,8 +558,13 @@ def run_usage_line(run: Dict[str, Any]) -> str:
     cost = (f", price unknown for {', '.join(sorted(run['models']))}" if run["unpriced"] == run["calls"]
             else (", under $0.01" if 0 < run["cost"] < 0.01 else f", about ${run['cost']:.2f}")
             + (" (some calls unpriced)" if run["unpriced"] else ""))
+    est = run.get("estimated_cost")
+    est_note = ""
+    if est is not None and run["unpriced"] < run["calls"]:
+        est_str = "under $0.01" if 0 < est < 0.01 else f"${est:.2f}"
+        est_note = f" (estimated {est_str})"
     return (f"AI use: {run['calls']} cloud call{'' if run['calls'] == 1 else 's'}, {approx}{k(run['tokens_in'])} tokens in, "
-            f"{approx}{k(run['tokens_out'])} out{cost}.")
+            f"{approx}{k(run['tokens_out'])} out{cost}{est_note}.")
 
 
 # --- HTTP helper ---------------------------------------------------------------
@@ -582,7 +656,12 @@ def _open(req: urllib.request.Request, timeout: int) -> Dict[str, Any]:
 
 # --- providers ---------------------------------------------------------------
 
-def _anthropic(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
+def _int_attr(obj: Any, name: str) -> int:
+    val = getattr(obj, name, 0)
+    return int(val) if isinstance(val, (int, float)) and not isinstance(val, bool) else 0
+
+
+def _anthropic(cfg: Dict[str, Any], key: str, system: str, prompt: Any) -> str:
     check_cap(load_settings())
     try:
         import anthropic
@@ -590,9 +669,16 @@ def _anthropic(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
         raise LLMError("The Claude provider needs the anthropic package. Run: bash scripts/setup.sh") from None
     client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT)
     model = cfg["model"]
+    parts = _prompt_parts(prompt)
+    if parts and len(parts) >= 2:
+        content: Any = [{"type": "text", "text": parts[0], "cache_control": {"type": "ephemeral"}}] + [
+            {"type": "text", "text": p} for p in parts[1:]
+        ]
+    else:
+        content = _prompt_text(prompt)
     kwargs: Dict[str, Any] = dict(
         model=model, max_tokens=16000, system=system,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{"role": "user", "content": content}],
         output_config={"effort": "low"},  # short, well-specified classification
     )
     if model in _FALLBACK_MODELS:
@@ -614,19 +700,22 @@ def _anthropic(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
         raise LLMError("Could not reach the Claude API. Check your connection.") from None
     usage = getattr(response, "usage", None)
     if usage is not None:   # cache reads and writes are billed input tokens too
-        _reported(sum(getattr(usage, f, 0) or 0 for f in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")),
-                  getattr(usage, "output_tokens", 0))
+        inp = _int_attr(usage, "input_tokens")
+        cache_read = _int_attr(usage, "cache_read_input_tokens")
+        cache_write = _int_attr(usage, "cache_creation_input_tokens")
+        _reported(inp + cache_read + cache_write, _int_attr(usage, "output_tokens"),
+                  cached_in=cache_read, cache_write_in=cache_write)
     if response.stop_reason == "refusal":
         raise LLMError("Claude declined this request")
     if response.stop_reason == "max_tokens":
         raise LLMError("Claude's reply was cut off (max_tokens)")
     return "".join(b.text for b in response.content if b.type == "text")
 
-def _gemini(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
+def _gemini(cfg: Dict[str, Any], key: str, system: str, prompt: Any) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['model']}:generateContent"
     data = _post_json(url, {
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "contents": [{"role": "user", "parts": [{"text": _prompt_text(prompt)}]}],
         "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
     }, {"x-goog-api-key": key})
     _gemini_usage(data)
@@ -639,19 +728,22 @@ def _gemini(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
 
 def _gemini_usage(data: Dict[str, Any]) -> None:
     u = data.get("usageMetadata") if isinstance(data, dict) else None
-    if isinstance(u, dict):   # thinking tokens are billed as output
-        _reported(u.get("promptTokenCount"), (u.get("candidatesTokenCount") or 0) + (u.get("thoughtsTokenCount") or 0))
+    if isinstance(u, dict):   # thinking tokens are billed as output; cachedContentTokenCount is inside promptTokenCount
+        _reported(u.get("promptTokenCount"), (u.get("candidatesTokenCount") or 0) + (u.get("thoughtsTokenCount") or 0),
+                  cached_in=u.get("cachedContentTokenCount") or 0)
 
 def _openai_usage(data: Dict[str, Any]) -> None:
     u = data.get("usage") if isinstance(data, dict) else None
     if isinstance(u, dict):
-        _reported(u.get("prompt_tokens"), u.get("completion_tokens"))
+        details = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
+        _reported(u.get("prompt_tokens"), u.get("completion_tokens"),
+                  cached_in=details.get("cached_tokens") or 0)
 
-def _openai(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
+def _openai(cfg: Dict[str, Any], key: str, system: str, prompt: Any) -> str:
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     data = _post_json(cfg["base_url"].rstrip("/") + "/chat/completions", {
         "model": cfg["model"], "temperature": 0,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": _prompt_text(prompt)}],
     }, headers)
     _openai_usage(data)
     try:
@@ -669,12 +761,14 @@ def see(settings: Dict[str, Any], provider: str, image_bytes: bytes, prompt: str
         raise LLMError(f"{PROVIDERS[provider]['label']} is not configured")
     encoded = base64.b64encode(image_bytes).decode("ascii")
     kind = PROVIDERS[provider]["kind"]
-    _CALL.last = None
+    _CALL.last, _CALL.cache = None, (0, 0)
     try:
         return _see(kind, cfg, key, encoded, prompt)
     finally:   # recorded even when the reply can't be read: the tokens were billed
         if _CALL.last:
-            record_usage("slides", provider, cfg["model"], *_CALL.last)
+            cached_in, cache_write_in = getattr(_CALL, "cache", (0, 0))
+            record_usage("slides", provider, cfg["model"], *_CALL.last,
+                         cached_in=cached_in, cache_write_in=cache_write_in)
 
 def _see(kind: str, cfg: Dict[str, Any], key: str, encoded: str, prompt: str) -> str:
     if kind == "anthropic":
@@ -716,10 +810,10 @@ def _see(kind: str, cfg: Dict[str, Any], key: str, encoded: str, prompt: str) ->
     except (KeyError, IndexError, TypeError):
         raise LLMError("Unexpected response from vision provider") from None
 
-def _ollama(cfg: Dict[str, Any], key: str, system: str, prompt: str) -> str:
+def _ollama(cfg: Dict[str, Any], key: str, system: str, prompt: Any) -> str:
     body: Dict[str, Any] = {
         "model": cfg["model"], "stream": False, "format": "json",
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": _prompt_text(prompt)}],
         "options": {"temperature": 0, "num_ctx": int(cfg.get("num_ctx") or OLLAMA_NUM_CTX)},
         "keep_alive": cfg.get("keep_alive") or OLLAMA_KEEP_ALIVE,
         "think": False,  # thinking models answer faster and still follow the JSON format
@@ -746,7 +840,7 @@ def context_chars(settings: Dict[str, Any], task: Optional[str] = None, remote: 
     num_ctx = int(settings["providers"][provider].get("num_ctx") or OLLAMA_NUM_CTX)
     return max(4_000, (num_ctx - 2_500) * 3)  # leave room for instructions and the reply
 
-def make_completer(settings: Dict[str, Any], task: Optional[str] = None) -> Callable[[str, str], str]:
+def make_completer(settings: Dict[str, Any], task: Optional[str] = None) -> Callable[[str, Any], str]:
     """Returns complete(system, prompt) -> text for the provider this task uses."""
     provider = provider_for(settings, task)
     if provider not in PROVIDERS:
@@ -761,16 +855,18 @@ def make_completer(settings: Dict[str, Any], task: Optional[str] = None) -> Call
         raise LLMError(f"Local only is on: {PROVIDERS[provider]['label']} is a cloud service. Choose a local model.")
     call = _CALLS[PROVIDERS[provider]["kind"]]
 
-    def complete(system: str, prompt: str) -> str:
-        _CALL.last, text = None, None
+    def complete(system: str, prompt: Any) -> str:
+        _CALL.last, _CALL.cache, text = None, (0, 0), None
         try:
             text = call(cfg, key, system, prompt)
             return text
         finally:   # also when the reply was unusable but its tokens were reported (billed)
             if _CALL.last or text is not None:
                 # a host that reports no usage: about 4 characters per token, marked as estimated
-                used = _CALL.last or ((len(system) + len(prompt)) // 4, len(text) // 4)
-                record_usage(task or "default", provider, cfg["model"], *used, exact=bool(_CALL.last))
+                used = _CALL.last or ((len(system) + len(_prompt_text(prompt))) // 4, len(text) // 4)
+                cached_in, cache_write_in = getattr(_CALL, "cache", (0, 0))
+                record_usage(task or "default", provider, cfg["model"], *used, exact=bool(_CALL.last),
+                             cached_in=cached_in, cache_write_in=cache_write_in)
     return complete
 
 def list_models(provider: str, settings: Dict[str, Any]) -> List[str]:

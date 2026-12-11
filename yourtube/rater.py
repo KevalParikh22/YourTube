@@ -74,9 +74,30 @@ def _date(upload_date: Optional[str], today: Optional[dt.date] = None) -> str:
 _FILLER = re.compile(r"\b(intro|introduction|introductory|fluff|filler|sponsor|outro|recap|padding|skip|skippable|ad|ads)\b", re.I)
 
 
+def _summary_text(summary: Optional[Dict[str, Any]]) -> str:
+    """Compact text form of an existing summary so ratings don't resend the full transcript."""
+    if not isinstance(summary, dict):
+        return ""
+    lines: List[str] = []
+    if (summary.get("tldr") or "").strip():
+        lines.append(f"TL;DR: {summary['tldr'].strip()}")
+    for m in summary.get("minutes") or []:
+        t = _clock(m.get("t")) if m.get("t") is not None else "0:00"
+        notes = "; ".join(n.strip() for n in m.get("notes") or [] if isinstance(n, str) and n.strip())
+        topic = (m.get("topic") or "").strip()
+        line = f"[{t}] {topic}" + (f": {notes}" if notes else "")
+        if line.strip():
+            lines.append(line)
+    takeaways = [x.strip() for x in summary.get("takeaways") or [] if isinstance(x, str) and x.strip()]
+    if takeaways:
+        lines.append("Takeaways: " + "; ".join(takeaways))
+    return "\n".join(lines)
+
+
 def build_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], settings: Dict[str, Any],
-                 budget: int = RATE_CHAR_BUDGET, today: Optional[dt.date] = None) -> (str, str):
-    """Returns (prompt, basis) where basis is 'transcript' or 'metadata'."""
+                 budget: int = RATE_CHAR_BUDGET, today: Optional[dt.date] = None,
+                 summary: Optional[Dict[str, Any]] = None) -> (str, str):
+    """Returns (prompt, basis) where basis is 'summary', 'transcript' or 'metadata'."""
     today = today or dt.date.today()
     language = settings.get("language") or "English"
     presets = set(settings.get("presets") or [])
@@ -93,7 +114,11 @@ def build_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], settings
                   for x in slides]
         slide_text, _ = fit_transcript(blocks, budget // 4)   # slides get at most a quarter of the room
         budget -= len(slide_text)
-    if segments:
+    summary_body = _summary_text(summary)
+    if summary_body:
+        basis = "summary"
+        source = f"Summary of the video:\n{summary_body[:budget]}"
+    elif segments:
         text, sampled = fit_transcript(transcript_blocks(segments), budget)
         basis = "transcript"
         source = f"Transcript{' (evenly sampled excerpts)' if sampled else ''}:\n{text}"
@@ -101,7 +126,7 @@ def build_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], settings
         basis = "metadata"
         source = "No transcript is available. Judge from the title, channel, description and chapters, and be conservative."
 
-    prompt = f"""Score four factors from 0 to 10, each with a short reason (at most 18 words) that names something specific in this video:
+    prefix = f"""Score four factors from 0 to 10, each with a short reason (at most 18 words) that names something specific in this video:
 - depth: real substance and accuracy, versus hype, clickbait or padding. 8 or more only for expert-level, detailed content;
   generic tips or listicles are 3 to 5.
 - fit: how well it matches the learner's stated interests. 9 or 10 only when the topic is named in their interests;
@@ -134,9 +159,9 @@ Reply with JSON in this shape (replace every <...>):
 Today is {today.isoformat()}.
 
 The learner's interests: {interests}
-Their library's categories: {cats}
+Their library's categories: {cats}"""
 
-Now the video to rate:
+    suffix = f"""Now the video to rate:
 Video
 Title: {video.get('title')}
 Channel: {video.get('channel')}
@@ -149,7 +174,7 @@ Chapters:
 
 {source}
 {f"{chr(10)}On-screen text (slides, code, whiteboard), read from video frames:{chr(10)}{slide_text}{chr(10)}" if slide_text else ""}"""
-    return prompt, basis
+    return llm.CachedPrompt(prefix, suffix), basis
 
 
 def parse_time(x: Any) -> Optional[int]:
@@ -293,8 +318,9 @@ def validate(raw: Any, duration: int, formula: Optional[Dict[str, float]] = None
 
 
 def rate_video(video: Dict[str, Any], segments: List[Dict[str, Any]], settings: Dict[str, Any],
-               complete: Callable[[str, str], str], budget: int = RATE_CHAR_BUDGET) -> Dict[str, Any]:
-    prompt, basis = build_prompt(video, segments, settings, budget=budget)
+               complete: Callable[[str, str], str], budget: int = RATE_CHAR_BUDGET,
+               summary: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    prompt, basis = build_prompt(video, segments, settings, budget=budget, summary=summary)
     rating = validate(parse_json(complete(SYSTEM, prompt)), video.get('duration_seconds') or 0, formula_of(settings))
     return {**rating, "basis": basis, "language": settings.get("language") or "English"}
 
@@ -321,9 +347,22 @@ def _rate_one(video: Dict[str, Any], complete: Callable[[str, str], str], budget
     """Rates a single video, saves to DB and returns the rating dict."""
     import storage
     with storage.video_step(video['video_id'], "rate", model):
-        rating = rate_video(video, storage.get_segments(video['video_id']), context, complete, budget=budget)
+        summary = storage.get_summary(video['video_id'])
+        segments = [] if _summary_text(summary) else storage.get_segments(video['video_id'])
+        rating = rate_video(video, segments, context, complete, budget=budget, summary=summary)
         storage.save_rating(video['video_id'], rating, model=model)
     return rating
+
+def _estimate_tokens(videos: List[Dict[str, Any]], settings: Dict[str, Any], context: Callable[[Dict[str, Any]], Dict[str, Any]],
+                     budget: int) -> tuple:
+    import storage
+    chars = with_transcript = 0
+    for v in videos:
+        summary = storage.get_summary(v['video_id'])
+        segments = storage.get_segments(v['video_id'])
+        with_transcript += bool(segments)
+        chars += len(build_prompt(v, [] if _summary_text(summary) else segments, context(v), budget=budget, summary=summary)[0]) + len(SYSTEM)
+    return with_transcript, chars // 4, OUTPUT_TOKENS * len(videos)
 
 def estimate(video_ids: Optional[List[str]] = None) -> Dict[str, Any]:
     """What a rating run would send: videos, approximate tokens and price for the chosen model."""
@@ -334,12 +373,7 @@ def estimate(video_ids: Optional[List[str]] = None) -> Dict[str, Any]:
     context = _contexts(settings)
     budget = min(llm.context_chars(settings, "rate", CHAR_BUDGET_REMOTE), RATE_CHAR_BUDGET)
     videos = [{**v, "slides": storage.get_visuals(v["video_id"])} for v in storage.videos_for_rating(video_ids)]
-    chars = with_transcript = 0
-    for v in videos:
-        segments = storage.get_segments(v['video_id'])
-        with_transcript += bool(segments)
-        chars += len(build_prompt(v, segments, context(v), budget=budget)[0]) + len(SYSTEM)
-    tokens_in, tokens_out = chars // 4, OUTPUT_TOKENS * len(videos)
+    with_transcript, tokens_in, tokens_out = _estimate_tokens(videos, settings, context, budget)
     cost = llm.estimate_cost(settings, "rate", tokens_in, tokens_out)
     uses = llm.describe(settings, "rate")
     helper = llm.helper_for(settings, "rate")
@@ -388,6 +422,9 @@ def run_rate(video_ids: Optional[List[str]] = None, should_stop: Callable[[], bo
         print(f"Error: {e}")
         return False
     budget, model = min(llm.context_chars(settings, "rate", CHAR_BUDGET_REMOTE), RATE_CHAR_BUDGET), llm.model_for(settings, "rate")
+    if llm._RUN.get() is not None:
+        _, est_in, est_out = _estimate_tokens(videos, settings, context, budget)
+        llm.set_run_estimate(llm.estimate_cost(settings, "rate", est_in, est_out))
     no_transcript = sum(1 for v in videos if v.get('details_status') != 'done')
     if no_transcript:
         print(f"   {no_transcript} have no transcript, so they are rated from title and description only. "

@@ -34,7 +34,7 @@ import files
 import voice
 import interests_ai
 from classifier import load_taxonomy, save_taxonomy, classify_video, FALLBACK_CATEGORY
-from exporter import videos_to_csv, video_markdown, course_markdown, markdown_zip, safe_filename
+from exporter import videos_to_csv, video_markdown, course_markdown, path_markdown, markdown_zip, safe_filename
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB_DIR = os.path.join(ROOT_DIR, "web")
@@ -1139,6 +1139,27 @@ class Handler(BaseHTTPRequestHandler):
             files.save_export(name, data)
             return self._send(200, data, "text/markdown; charset=utf-8",
                               extra_headers={"Content-Disposition": _attachment(name)})
+        if url.path == "/api/path/markdown":
+            try:
+                path_id = int((qs.get("id") or [""])[0])
+            except (TypeError, ValueError):
+                path_id = None
+            path = storage.get_path(path_id) if path_id is not None else None
+            if path is None:
+                return self._error("Unknown learning path", 404)
+            try:
+                speed = float((qs.get("speed") or ["1"])[0])
+            except ValueError:
+                speed = 1.0
+            if not 0.5 <= speed <= 4:
+                speed = 1.0
+            videos_by_id = {v["video_id"]: v for v in storage.get_library()}
+            courses_by_id = {vid: storage.get_course(vid) for vid in path["video_ids"]}
+            name = safe_filename("Path " + path["title"]) + ".md"
+            data = path_markdown(path, videos_by_id, courses_by_id, speed).encode("utf-8")
+            files.save_export(name, data)
+            return self._send(200, data, "text/markdown; charset=utf-8",
+                              extra_headers={"Content-Disposition": _attachment(name)})
         if url.path == "/api/video/activity":
             return self._json({"activity": storage.get_activity((qs.get("id") or [""])[0])})
         if url.path == "/api/video":
@@ -1754,6 +1775,15 @@ class Handler(BaseHTTPRequestHandler):
                     if daily is not None and (type(daily) is not int or not 15 <= daily <= 240):
                         return self._error("daily_minutes must be 15 to 240, or null")
                     fields["daily_minutes"] = daily
+                if "video_ids" in body:
+                    vids = body["video_ids"]
+                    existing = storage.get_path(pid)
+                    if existing is None:
+                        return self._error("Unknown learning path", 404)
+                    if (not isinstance(vids, list) or len(vids) != len(existing["video_ids"])
+                            or not all(isinstance(x, str) for x in vids) or set(vids) != set(existing["video_ids"])):
+                        return self._error("video_ids must reorder the path's existing videos")
+                    fields["video_ids"] = vids
                 if not storage.update_path(pid, **fields):
                     return self._error("Unknown learning path", 404)
                 return self._json({"ok": True, "path": storage.get_path(pid)})

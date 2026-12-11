@@ -246,7 +246,7 @@ On **Settings → Cloud AI**, click **Set up** next to a provider, paste the key
 | Provider | Key from | Environment variable | Example models |
 |---|---|---|---|
 | Claude (Anthropic) | console.anthropic.com | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` (cheapest), `claude-sonnet-5-5`, `claude-opus-5-5` |
-| Gemini (Google) | aistudio.google.com | `GEMINI_API_KEY` | `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro` |
+| Gemini (Google) | aistudio.google.com | `GEMINI_API_KEY` | `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro` |
 | Groq | console.groq.com | `GROQ_API_KEY` | `llama-3.3-70b-versatile`; also cloud transcription (`whisper-large-v3-turbo`, about $0.04 per audio hour) |
 | OpenAI | platform.openai.com | `OPENAI_API_KEY` | `gpt-5.4-mini`; also cloud transcription (`whisper-1`, about $0.36 per audio hour, shuts down 26 Feb 2027) and the meaning index (`text-embedding-3-small`) |
 | Open-weight (OpenAI-compatible: OpenRouter, Together…) | the host's site | `OPENAI_COMPAT_API_KEY` | depends on the host; set the Server URL too |

@@ -175,3 +175,37 @@ class UsageTest(unittest.TestCase):
         self.assertIn("AI use: 5 cloud calls, about 4.5k tokens in, about 400 out", line)
         self.assertIn("(some calls unpriced)", line)
         self.assertEqual(llm.run_usage_line(llm.start_run()), "")   # nothing sent: no line
+
+
+class CostTest(unittest.TestCase):
+    def setUp(self):
+        import storage
+        self.storage = storage
+        storage.init_db()
+        with storage.get_connection() as conn:
+            conn.execute("DELETE FROM ai_usage")
+            conn.commit()
+
+    def test_gemini_35_flash_lite_is_priced_and_counted_by_daily_cap(self):
+        s = llm.default_settings()
+        s["provider"] = "gemini"
+        s["providers"]["gemini"]["model"] = "gemini-3.5-flash-lite"
+        s["daily_cap"] = 0.01
+
+        self.assertEqual(llm.price_of("gemini", "gemini-3.5-flash-lite", 1_000_000, 1_000_000), 2.8)
+        self.assertEqual(llm.estimate_cost(s, "rate", 1_000_000, 1_000_000), 2.8)
+        self.assertEqual(llm.price_of("gemini", "gemini-3.8-flash", 1_000_000, 1_000_000), 4.5)
+        self.assertIsNone(llm.price_of("gemini", "unknown-model", 1000, 1000))
+
+        reply = {"candidates": [{"content": {"parts": [{"text": "{}"}]}}],
+                 "usageMetadata": {"promptTokenCount": 30_000, "candidatesTokenCount": 1_000}}
+        with mock.patch.object(llm, "_post_json", return_value=reply):
+            s["providers"]["gemini"]["api_key"] = "test-key"
+            llm.make_completer(s, "rate")("system", "prompt")
+
+        [row] = self.storage.usage_summary("2000-01-01 00:00:00")
+        self.assertEqual(row["unpriced"], 0)
+        self.assertAlmostEqual(row["cost"], 0.0115, places=6)   # 30k * 0.30/M + 1k * 2.50/M
+        with mock.patch.object(llm, "_today_start", return_value="2000-01-01 00:00:00"):
+            with self.assertRaises(llm.QuotaError):
+                llm.check_cap(s)

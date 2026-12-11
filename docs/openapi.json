@@ -2032,7 +2032,8 @@
                   "id": {"type": "integer", "description": "Learning path ID"},
                   "title": {"type": "string", "minLength": 1, "maxLength": 120},
                   "per_week": {"type": "integer", "minimum": 1, "maximum": 7},
-                  "daily_minutes": {"type": ["integer", "null"], "minimum": 15, "maximum": 240}
+                  "daily_minutes": {"type": ["integer", "null"], "minimum": 15, "maximum": 240},
+                  "video_ids": {"type": "array", "items": {"type": "string"}, "description": "Reordered video IDs of this path"}
                 },
                 "required": ["id"]
               }
@@ -2126,6 +2127,26 @@
         "responses": {
           "200": {
             "description": "Markdown: weeks, parts with watch links, key points and actions as checkboxes",
+            "content": {"text/markdown": {"schema": {"type": "string"}}}
+          },
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
+    "/api/path/markdown": {
+      "get": {
+        "tags": ["Export"],
+        "summary": "Export a learning path as Markdown",
+        "operationId": "exportPathMarkdown",
+        "parameters": [
+          {"name": "id", "in": "query", "required": true, "description": "Learning path ID", "schema": {"type": "integer"}},
+          {"name": "speed", "in": "query", "required": false, "description": "Playback speed used to group days (0.5 to 4, default 1)", "schema": {"type": "number", "minimum": 0.5, "maximum": 4, "default": 1}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Markdown: weeks or days across the path's videos, with watch links, key points and actions as checkboxes",
             "content": {"text/markdown": {"schema": {"type": "string"}}}
           },
           "401": {"$ref": "#/components/responses/Error401"},

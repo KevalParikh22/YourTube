@@ -144,17 +144,20 @@ def build_page(library: int, category: str, settings: Optional[Dict[str, Any]] =
         raise LLMError("No video in this category has a summary yet. Summarise some first.")
     budget = max(4_000, llm.context_chars(settings, "summarize") - 6_000)
     items, shortened = sources(pairs, budget)
+    language = settings.get("language") or "English"
     complete = complete or llm.make_completer(settings, "summarize")
-    page = validate(parse_json(complete(SYSTEM, build_prompt(category, items, settings.get("language") or "English"))), len(items))
+    page = validate(parse_json(complete(SYSTEM, build_prompt(category, items, language))), len(items))
     page["shortened"] = shortened
-    storage.save_page(library, page_key(category, channel), page, items, digest, llm.model_for(settings, "summarize"))
+    storage.save_page(library, page_key(category, channel), page, items, digest, llm.model_for(settings, "summarize"),
+                      language=language)
     return page
 
 
-def status(library: int, channel: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Per category: {'category', 'videos', 'summarised', 'page': 'none'|'ready'|'stale', 'built_at'}."""
+def status(library: int, channel: Optional[str] = None, language: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Per category: {'category', 'videos', 'summarised', 'page': 'none'|'ready'|'stale', 'built_at', 'language', 'wrong_language'}."""
     import storage
     from classifier import FALLBACK_CATEGORY, load_taxonomy
+    current_lang = (language or llm.load_settings().get("language") or "English").strip().lower()
     videos = _in_scope(library, channel)
     done = storage.summary_times()   # one query, not one library load per category
     prefix = page_key("", channel)
@@ -169,8 +172,11 @@ def status(library: int, channel: Optional[str] = None) -> List[Dict[str, Any]]:
         page = pages.get(name)
         digest = _digest({v["video_id"]: done[v["video_id"]] for v in in_cat if v["video_id"] in done})
         state = "none" if not page else ("ready" if page["video_ids_hash"] == digest else "stale")
+        page_lang = (page.get("language") or "").strip() if page else ""
+        wrong_lang = bool(page_lang and page_lang.lower() != current_lang)
         out.append({"category": name, "videos": len(in_cat), "summarised": sum(v["video_id"] in done for v in in_cat),
-                    "page": state, "built_at": page["created_at"] if page else None})
+                    "page": state, "built_at": page["created_at"] if page else None,
+                    "language": page_lang or None, "wrong_language": wrong_lang})
     return out
 
 
@@ -192,7 +198,7 @@ def run_build_all(library: int, channel: Optional[str] = None) -> bool:
     """Build every stale page and every unbuilt topic with enough summaries."""
     rows = status(library, channel)
     categories = [row["category"] for row in rows
-                  if row["page"] == "stale" or (row["page"] == "none" and row["summarised"] >= 3)]
+                  if row["page"] == "stale" or (row["page"] == "none" and row["summarised"] >= 3) or row.get("wrong_language")]
     print(f"Knowledge pages: {len(categories)} to build.")
     if not categories:
         print("Nothing to build: every page is up to date.")

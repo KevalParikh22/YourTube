@@ -261,10 +261,13 @@ def init_db(db_path: str = DB_PATH) -> None:
                 sources TEXT NOT NULL DEFAULT '[]',
                 video_ids_hash TEXT,
                 model TEXT,
+                language TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (library_id, category)
             )
         """)
+        if "language" not in _columns(cursor, "topic_pages"):
+            cursor.execute("ALTER TABLE topic_pages ADD COLUMN language TEXT")
         # Explainable ratings: per-factor scores, meeting-style minutes and takeaways
         rating_cols = _columns(cursor, "video_ratings")
         for col, ddl in (("breakdown", "TEXT DEFAULT '{}'"), ("minutes", "TEXT DEFAULT '[]'"), ("takeaways", "TEXT DEFAULT '[]'")):
@@ -299,12 +302,15 @@ def init_db(db_path: str = DB_PATH) -> None:
                 task TEXT NOT NULL,
                 provider TEXT NOT NULL,
                 model TEXT NOT NULL,
+                video_id TEXT,
                 tokens_in INTEGER NOT NULL DEFAULT 0,
                 tokens_out INTEGER NOT NULL DEFAULT 0,
                 cost REAL,
                 exact INTEGER NOT NULL DEFAULT 1
             )
         """)
+        if "video_id" not in _columns(cursor, "ai_usage"):
+            cursor.execute("ALTER TABLE ai_usage ADD COLUMN video_id TEXT")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_usage_at ON ai_usage(at)")
         # Followed channels: their new uploads go to the source '_channel-<id>' (dashboard._check_channels).
         # seen: the newest upload IDs already handled (added, or there when following began), newest first.
@@ -1889,13 +1895,15 @@ def unfollow_channel(channel_id: str, db_path: str = DB_PATH) -> bool:
     return bool(gone)
 
 def record_usage(task: str, provider: str, model: str, tokens_in: int, tokens_out: int, cost: Optional[float],
-                 exact: bool = True, db_path: str = DB_PATH) -> None:
+                 exact: bool = True, video_id: Optional[str] = None, db_path: str = DB_PATH) -> None:
+    step = _STEP.get()
+    vid = video_id or (step.get("video_id") if step else None)
     init_db(db_path)
     with get_connection(db_path) as conn:
-        conn.execute("INSERT INTO ai_usage (task, provider, model, tokens_in, tokens_out, cost, exact) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                     (task, provider, model, int(tokens_in), int(tokens_out), cost, int(bool(exact))))
+        conn.execute("INSERT INTO ai_usage (task, provider, model, video_id, tokens_in, tokens_out, cost, exact) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                     (task, provider, model, vid, int(tokens_in), int(tokens_out), cost, int(bool(exact))))
         conn.commit()
-    step = _STEP.get()
     if step is not None:   # the video being worked on (video_step) gets this call's tokens and cost
         step["tokens_in"] += int(tokens_in)
         step["tokens_out"] += int(tokens_out)
@@ -1906,8 +1914,8 @@ def record_usage(task: str, provider: str, model: str, tokens_in: int, tokens_ou
 
 _STEP: contextvars.ContextVar = contextvars.ContextVar("video_step", default=None)   # cloud AI use of the current video
 
-def _new_step() -> Dict[str, Any]:
-    return {"tokens_in": 0, "tokens_out": 0, "cost": None, "models": set()}
+def _new_step(video_id: Optional[str] = None) -> Dict[str, Any]:
+    return {"video_id": video_id, "tokens_in": 0, "tokens_out": 0, "cost": None, "models": set()}
 
 def add_activity(video_id: str, kind: str, ok: bool, model: Optional[str] = None, note: Optional[str] = None,
                  step: Optional[Dict[str, Any]] = None, db_path: str = DB_PATH) -> None:
@@ -1924,7 +1932,7 @@ def add_activity(video_id: str, kind: str, ok: bool, model: Optional[str] = None
 @contextlib.contextmanager
 def video_step(video_id: str, kind: str, model: Optional[str] = None, db_path: str = DB_PATH):
     """Records the block as one step on the video when it ends (failed when it raises), with its cloud AI use."""
-    step = _new_step()
+    step = _new_step(video_id)
     token = _STEP.set(step)
     ok, note = True, None
     try:
@@ -2103,10 +2111,12 @@ def get_path(path_id: int, db_path: str = DB_PATH) -> Optional[Dict[str, Any]]:
     return r and {**dict(r), "video_ids": json.loads(r["video_ids"] or "[]")}
 
 def update_path(path_id: int, title=_UNSET, per_week=_UNSET, daily_minutes=_UNSET,
-                db_path: str = DB_PATH) -> bool:
+                video_ids=_UNSET, db_path: str = DB_PATH) -> bool:
     """Changes only the fields passed; daily_minutes=None clears it. False when the path does not exist."""
     fields = {k: v for k, v in (("title", title), ("per_week", per_week), ("daily_minutes", daily_minutes))
               if v is not _UNSET}
+    if video_ids is not _UNSET:
+        fields["video_ids"] = json.dumps(list(video_ids), ensure_ascii=False)
     init_db(db_path)
     with get_connection(db_path) as conn:
         if fields:
@@ -2148,27 +2158,27 @@ def list_paths(library_id: Optional[int] = None, db_path: str = DB_PATH) -> List
 # --- Knowledge pages (Phase 3) -------------------------------------------------------------
 
 def save_page(library_id: int, category: str, page: Dict[str, Any], sources: List[Dict[str, Any]], video_ids_hash: str,
-              model: str = "", db_path: str = DB_PATH) -> None:
+              model: str = "", language: Optional[str] = None, db_path: str = DB_PATH) -> None:
     init_db(db_path)
     with get_connection(db_path) as conn:
-        conn.execute("INSERT OR REPLACE INTO topic_pages (library_id, category, content, sources, video_ids_hash, model, created_at) "
-                     "VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
+        conn.execute("INSERT OR REPLACE INTO topic_pages (library_id, category, content, sources, video_ids_hash, model, language, created_at) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
                      (int(library_id), category, json.dumps(page, ensure_ascii=False), json.dumps(sources, ensure_ascii=False),
-                      video_ids_hash, model))
+                      video_ids_hash, model, language))
         conn.commit()
 
 def get_page(library_id: int, category: str, db_path: str = DB_PATH) -> Optional[Dict[str, Any]]:
-    """{'page', 'sources', 'video_ids_hash', 'model', 'created_at'} or None."""
+    """{'page', 'sources', 'video_ids_hash', 'model', 'language', 'created_at'} or None."""
     init_db(db_path)
     with get_connection(db_path) as conn:
         r = conn.execute("SELECT * FROM topic_pages WHERE library_id = ? AND category = ?", (int(library_id), category)).fetchone()
     if not r:
         return None
     return {"page": {**json.loads(r["content"] or "{}"), "created_at": r["created_at"]}, "sources": json.loads(r["sources"] or "[]"),
-            "video_ids_hash": r["video_ids_hash"], "model": r["model"], "created_at": r["created_at"]}
+            "video_ids_hash": r["video_ids_hash"], "model": r["model"], "language": r["language"], "created_at": r["created_at"]}
 
 def list_pages(library_id: int, db_path: str = DB_PATH) -> List[Dict[str, Any]]:
     init_db(db_path)
     with get_connection(db_path) as conn:
-        return [dict(r) for r in conn.execute("SELECT category, video_ids_hash, model, created_at FROM topic_pages WHERE library_id = ?",
+        return [dict(r) for r in conn.execute("SELECT category, video_ids_hash, model, language, created_at FROM topic_pages WHERE library_id = ?",
                                               (int(library_id),))]
