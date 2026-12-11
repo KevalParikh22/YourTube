@@ -52,6 +52,18 @@ class DiscoverTest(unittest.TestCase):
         self.assertEqual(by["Cooking"]["keywords"], ["air fryer", "pasta", "recipe"])  # user's keywords kept
         self.assertFalse(by["Rust Programming"]["existing"])
 
+    def test_new_names_follow_the_output_language_but_keywords_and_existing_names_do_not(self):
+        reply = json.dumps({"categories": [{"name": "Kochen", "keywords": ["pasta"]}]})
+        complete = fake(reply)
+        discover_categories(self.VIDEOS, complete, presets=["Cooking"], language="German")
+        prompt = complete.calls[0]
+        self.assertIn("Write the names of new categories and every description in German.", prompt)
+        self.assertIn("Keep existing and protected category names exactly as written", prompt)
+        self.assertIn("in the exact language and script of the matching video titles", prompt)
+        complete = fake(reply)
+        discover_categories(self.VIDEOS, complete)
+        self.assertNotIn("Write the names of new categories", complete.calls[0])   # no language set: no rule
+
     def test_samples_large_libraries(self):
         videos = [{"video_id": str(i), "title": f"T{i}", "channel": ""} for i in range(2000)]
         complete = fake('{"categories": []}')
@@ -177,6 +189,19 @@ class DiscoverTest(unittest.TestCase):
              mock.patch("llm.save_settings") as save:
             self.assertFalse(ai_classifier.run_discover(library=1, should_stop=lambda: next(answers)))
             save.assert_not_called()
+
+    def test_run_discover_asks_for_new_names_in_the_output_language(self):
+        import ai_classifier
+        with mock.patch("llm.load_settings", return_value={"provider": "ollama"}), \
+             mock.patch("llm.for_library", return_value={"language": "German"}), \
+             mock.patch("llm.context_chars", return_value=20_000), \
+             mock.patch("storage.get_library", return_value=[{"library": 1, "status": "new"}]), \
+             mock.patch("llm.make_completer"), \
+             mock.patch("ai_classifier.discover_categories", return_value=[]) as discover, \
+             mock.patch("llm.describe", return_value="fake"), mock.patch("llm.set_library_settings"), \
+             mock.patch("llm.save_settings"):
+            ai_classifier.run_discover(library=1)
+        self.assertEqual(discover.call_args.kwargs["language"], "German")
 
 
 class AssignTest(unittest.TestCase):

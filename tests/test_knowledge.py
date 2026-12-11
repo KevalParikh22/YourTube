@@ -93,6 +93,15 @@ class PageTest(unittest.TestCase):
         self.assertEqual((row["category"], row["videos"], row["summarised"], row["page"]), (CAT, 1, 1, "ready"))
         self.assertNotIn(knowledge.page_key(CAT, cid), [c["category"] for c in knowledge.status(1)])   # not among the library's
 
+    def test_page_in_an_old_language_is_flagged_for_redo(self):
+        reply = json.dumps({"sections": [{"heading": "Methoden", "points": [{"text": "LoRA trainiert Adapter.", "cites": [1]}]}]})
+        knowledge.build_page(1, CAT, settings={**llm.load_settings(), "language": "German"}, complete=lambda s, p: reply)
+        row = next(c for c in knowledge.status(1, language="English") if c["category"] == CAT)
+        self.assertEqual((row["language"], row["wrong_language"]), ("German", True))
+        same = next(c for c in knowledge.status(1, language="german") if c["category"] == CAT)   # case does not matter
+        self.assertFalse(same["wrong_language"])
+        self.assertIn(CAT, [c["category"] for c in knowledge.status(1, language="English") if c["wrong_language"]])
+
     def test_nothing_summarised(self):
         with self.assertRaises(LLMError):
             knowledge.build_page(1, "NoSuchCategory", complete=lambda s, p: "{}")

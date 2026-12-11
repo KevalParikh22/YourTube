@@ -85,10 +85,13 @@ def discover_categories(
     max_chars: int = 60_000,
     interests: str = "",
     only_new: bool = False,
+    language: str = "",
 ) -> List[Dict[str, Any]]:
     """
     Proposes a category set: every preset kept verbatim, plus new categories the library needs, led by the
-    user's learning interests (About you) when they are set.
+    user's learning interests (About you) when they are set. New names and descriptions are written in `language`
+    (Settings → Language) when given; existing names stay as they are, and keywords stay in the titles' language
+    because they are matched against the titles.
     max_chars caps the video list so the prompt and the reply fit the model's context (a local model
     with an 8k context cut its reply off at 317 videos). Returns [{'name', 'description', 'keywords', 'preset', 'existing'}].
     """
@@ -115,6 +118,7 @@ each topic they name that these videos cover, using their words where they fit:
         task = (f"Categories in use now. Keep, rename, merge or drop them as the videos suggest:\n{current}\n\n"
                 f"Propose at most {max_categories} categories in total, protected ones included, that together cover most of these videos.\n"
                 "Add new categories only for topics that none of the existing ones cover. To keep an existing category, use its name exactly.")
+    new_language = f"Write the names of new categories and every description in {language.strip()}.\n" if language.strip() else ""
     prompt = f"""{wants}Here are {len(sample)} videos (title | channel) from a library of {len(videos)}:
 
 {chr(10).join(_line(v) for v in sample)}
@@ -126,8 +130,8 @@ category for the same topic (no near-copies such as "X Strategy" next to "X"):
 {task}
 Each category is ONE topic (for example "Fitness", "Mental Health", "Personal Finance", "Podcasts"). Never join two topics in
 one name with "&", "and" or a comma: "Health & Fitness" must be two categories. Never return a variant of an existing name.
-Keep category names in their own language (do not translate existing category names or the user's interests).
-Do not include a catch-all such as "{FALLBACK_CATEGORY}"; it always exists.
+Keep existing and protected category names exactly as written, in their own language (do not translate them or the user's interests).
+{new_language}Do not include a catch-all such as "{FALLBACK_CATEGORY}"; it always exists.
 For each category give a one-sentence description and 5-12 lowercase keywords or short phrases in the exact language and script of the matching video titles or channel names (do not translate keywords into another language).
 
 Reply with JSON:
@@ -405,7 +409,8 @@ def _suggest_library(scope: str, library: int, libs: Dict[str, int],
             budget = max(3_000, llm.context_chars(settings, "categorize") - 4_000)
             cats = discover_categories(leftover_videos, complete, presets=settings.get("presets"),
                                        taxonomy=taxonomy, interests=settings.get("interests") or "",
-                                       only_new=True, max_categories=5, max_chars=budget)
+                                       only_new=True, max_categories=5, max_chars=budget,
+                                       language=settings.get("language") or "")
             if cats and not should_stop():
                 settings = llm.load_settings()
                 llm.set_library_settings(settings, library,
@@ -440,7 +445,8 @@ def run_discover(max_categories: int = 12, library: Optional[int] = None,
         # Leave room for the instructions and a reply of ~12 categories with keywords
         budget = max(3_000, llm.context_chars(settings, "categorize") - 4_000)
         cats = discover_categories(videos, complete, presets=settings.get("presets"), taxonomy=load_taxonomy(library=library),
-                                   max_categories=max_categories, max_chars=budget, interests=settings.get("interests") or "")
+                                   max_categories=max_categories, max_chars=budget, interests=settings.get("interests") or "",
+                                   language=settings.get("language") or "")
     except LLMError as e:
         print(f"Error: {e}")
         return False
