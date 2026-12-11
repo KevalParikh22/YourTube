@@ -270,6 +270,7 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(body["today"], body["days30"])
         self.assertEqual([(r["task"], r["calls"], r["tokens_in"], r["estimated"]) for r in body["today"]],
                          [("rate", 2, 4000, 0), ("embed", 1, 500, 1)])
+        self.assertIsInstance(body["limits"], list)   # learned rate limits (llm.pace_status)
 
     def test_night_queue_setting_and_split(self):
         saved = llm.load_settings()
@@ -606,6 +607,23 @@ class DashboardTest(unittest.TestCase):
         with mock.patch.object(dashboard.JOB, "busy", side_effect=lambda kind, lane: (kind, lane) == ("asr", "local")):
             code, r = self.call("/api/ask", {"question": "lora?"})
         self.assertEqual((code, "Transcribing" in r["error"]), (409, True))
+
+    def test_ask_updates_the_index_first_unless_an_update_is_running(self):
+        from unittest import mock
+        import asker
+        import embedder
+        with mock.patch.object(llm, "is_configured", return_value=True), \
+                mock.patch.object(asker, "ask", return_value={"answer": "ok"}), \
+                mock.patch.object(embedder, "catch_up") as catch_up:
+            with mock.patch.object(dashboard.JOB, "busy", return_value=False):
+                self.assertEqual(self.call("/api/ask", {"question": "lora?"}), (200, {"answer": "ok"}))
+            catch_up.assert_called_once()
+            with mock.patch.object(dashboard.JOB, "busy", side_effect=lambda kind, lane: kind == "embed"):
+                self.call("/api/ask", {"question": "lora?"})
+            catch_up.assert_called_once()   # not again: the running update covers the new pieces
+            catch_up.side_effect = RuntimeError("Ollama down")
+            with mock.patch.object(dashboard.JOB, "busy", return_value=False):
+                self.assertEqual(self.call("/api/ask", {"question": "lora?"})[0], 200)   # still answers
 
     def test_cancel_without_job(self):
         self.assertEqual(self.call("/api/job/cancel", {})[1], {"ok": False, "stopping": False})

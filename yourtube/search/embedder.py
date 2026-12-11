@@ -281,3 +281,27 @@ def run_embed(
     storage.record_index_activity(model, saved_hashes)
     print(f"Meaning index updated ({done} pieces).")
     return True
+
+
+ASK_CATCH_UP = 200   # pieces; about 15 s with the default local model. Larger gaps are left to Update index.
+
+
+def catch_up(settings: Optional[Dict[str, Any]] = None, limit: int = ASK_CATCH_UP) -> int:
+    """
+    Called right before an Ask: embeds the few pieces added since the last index update (new notes, a fresh transcript),
+    so the answer can cite them. Returns how many were embedded. Does nothing when the gap is larger than `limit`
+    (Search and Ask offer Update index for that), or when the index is in the cloud and automatic updates are off,
+    because then each update costs money the user has not agreed to.
+    """
+    import llm
+    import storage
+
+    settings = settings or llm.load_settings()
+    if llm.media_provider(settings, "embed") != "local" and not settings.get("auto_index"):
+        return 0
+    if not available(settings):
+        return 0
+    missing = storage.docs_missing_embeddings(embedder_for(settings).model, limit=limit + 1)
+    if not missing or len(missing) > limit:
+        return 0
+    return len(missing) if run_embed(quiet=True, settings=settings) else 0

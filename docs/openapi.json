@@ -3265,7 +3265,19 @@
                   "type": "object",
                   "properties": {
                     "today": {"type": "array", "items": {"$ref": "#/components/schemas/AiUsageRow"}},
-                    "days30": {"type": "array", "items": {"$ref": "#/components/schemas/AiUsageRow"}}
+                    "days30": {"type": "array", "items": {"$ref": "#/components/schemas/AiUsageRow"}},
+                    "limits": {
+                      "type": "array",
+                      "description": "Rate limits learned since the dashboard started: endpoints slowed down after a rate-limit reply, slowest first",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "service": {"type": "string", "description": "Provider, with the model or 'embeddings' when known"},
+                          "seconds": {"type": "integer", "description": "Current gap between calls"}
+                        },
+                        "required": ["service", "seconds"]
+                      }
+                    }
                   },
                   "required": ["today", "days30"]
                 }

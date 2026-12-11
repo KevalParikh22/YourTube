@@ -31,7 +31,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | 6 | **One output language, rest** | S | `classifier.py`, `knowledge.py` | Category names and keywords stay in their language (keywords must match the videos' own titles); knowledge pages made in an old language are not flagged. Details: [language-consistency.md](language-consistency.md). |
 | 7 | **Channel follow, rest** | S–M | `dashboard.py`, `app.js` | Suggest channels to follow from the ones you watch most (step 5). Details: [channel-follow.md](channel-follow.md). |
 | 8 | **Night queue limits** | S | `dashboard.py` (`Job`) | Tasks waiting for the night live in memory and are lost when the dashboard restarts; there is no end time, so a night task that starts runs to the end. Details: [off-peak-queue.md](off-peak-queue.md). |
-| 9 | **Small leftovers from the fixes** | S | see [README.md](README.md) fix table | Fix 2: update the meaning index right before an Ask. Fix 3: show the learned rate limit in Settings → AI. Fix 6: "other parallel problems" need steps to reproduce first; ask the user before working on it. |
+| 9 **Fixes 2 and 3 done 2026-12-11** (fix 6 still needs steps to reproduce) | **Small leftovers from the fixes** | S | see [README.md](README.md) fix table | Fix 2: update the meaning index right before an Ask. Fix 3: show the learned rate limit in Settings → AI. Fix 6: "other parallel problems" need steps to reproduce first; ask the user before working on it. |
 | 10 | **Recommendations from how you choose and drop videos** | XL | [taste-model.md](taste-model.md) | Last. Needs a few hundred real keep/skip decisions before it can beat the AI ratings. |
 
 ## 3. Rules every AI working here follows (from the local `AGENTS.md`)

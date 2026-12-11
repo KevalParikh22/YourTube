@@ -1867,6 +1867,11 @@ function usageCard() {
   return `<section class="section card">${head}
     <p class="hint">Every call to a cloud AI, as the service reported it. ${tip('≈ marks counts estimated from the text length, for services that report none (Gemini embeddings). Costs use approximate list prices; models without one show price unknown. Models on this computer are free and not counted. Check the provider console for the exact bill.')}</p>
     ${table('Today', U.today)}${table('Last 30 days', U.days30)}
+    <h3 style="font-size:14px;margin:18px 0 0">Rate limits</h3>
+    ${(U.limits || []).length ? `<ul class="note" style="margin:6px 0 0;padding-left:18px">${U.limits.map(l =>
+        `<li>${esc(l.service)}: one request every ${l.seconds} s</li>`).join('')}</ul>`
+      : '<p class="note">No AI has asked us to slow down since the dashboard started.</p>'}
+    <p class="hint">When a cloud AI replies that its limit is reached, calls to it are spaced out, then sped up again as they succeed. ${tip('Learned while the dashboard runs and forgotten when it restarts. A used-up daily quota is different: the task stops and Retry picks it up later.')}</p>
     <div class="actions"><button class="btn btn-sm" data-act="usage-refresh">Refresh</button></div></section>`;
 }
 function providerCards(providers) {

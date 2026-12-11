@@ -932,7 +932,8 @@ class Handler(BaseHTTPRequestHandler):
             midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)   # this computer's day
             utc = lambda t: t.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             return self._json({"today": storage.usage_summary(utc(midnight)),
-                               "days30": storage.usage_summary(utc(midnight - timedelta(days=29)))})
+                               "days30": storage.usage_summary(utc(midnight - timedelta(days=29))),
+                               "limits": llm.pace_status()})
         if url.path == "/api/openapi.json":
             spec_path = os.path.join(ROOT_DIR, "docs", "openapi.json")
             if not os.path.isfile(spec_path):
@@ -1604,8 +1605,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._error("follow_up_of must be a number")
                 if JOB.busy("asr", "local"):   # Ollama would reload into the GPU whisper is using
                     return self._error("Transcribing on the GPU right now. Ask again when it finishes.", 409)
-                if not llm.is_configured(llm.load_settings(), "ask"):
+                settings = llm.load_settings()
+                if not llm.is_configured(settings, "ask"):
                     return self._error("Choose an AI for questions and answers in Settings → AI first")
+                if not JOB.busy("embed", lane_for("embed", settings)):   # a running index update covers them already
+                    import embedder
+                    try:
+                        embedder.catch_up(settings)
+                    except Exception:   # an answer from the slightly older index beats no answer
+                        applog.get("ask").exception("Could not update the meaning index before Ask")
                 return self._json(asker.ask(question.strip()[:1000], filters=filters, follow_up_of=follow))
 
             if path == "/api/ask/delete":

@@ -620,6 +620,23 @@ def _pace_after(service: str, limited: bool) -> None:
     if limited and p["gap"] != old:
         print(f"   Slowing down to one request every {p['gap']:.0f} s to stay under this AI's rate limit.")
 
+_SERVICE_NAMES = {"generativelanguage.googleapis.com": "Gemini", "api.openai.com": "OpenAI",
+                  "api.groq.com": "Groq", "api.anthropic.com": "Claude"}
+
+def pace_status() -> List[Dict[str, Any]]:
+    """The rate limits learned since the dashboard started: [{'service', 'seconds'}], slowest first.
+    Only endpoints currently slowed to one call per second or slower are listed."""
+    with _PACE_LOCK:
+        slowed = [(s, p["gap"]) for s, p in _PACE.items() if p["gap"] >= 1]
+    out = []
+    for service, gap in slowed:
+        url = urllib.parse.urlsplit(service)
+        name = _SERVICE_NAMES.get(url.hostname or "", url.hostname or service)
+        model = re.search(r"/models/([^/:]+)", url.path)
+        detail = model.group(1) if model else "embeddings" if "embedding" in url.path else ""
+        out.append({"service": f"{name} · {detail}" if detail else name, "seconds": round(gap)})
+    return sorted(out, key=lambda x: -x["seconds"])
+
 def _today_start() -> str:
     """Local midnight, expressed as UTC for the usage table."""
     midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)

@@ -48,6 +48,25 @@ class RetryTest(unittest.TestCase):
         self.assertNotIsInstance(caught.exception, llm.QuotaError)   # a 400 is not a used-up quota
 
 
+class PaceStatusTest(unittest.TestCase):
+    def setUp(self):
+        saved = dict(llm._PACE)
+        self.addCleanup(lambda: (llm._PACE.clear(), llm._PACE.update(saved)))
+        llm._PACE.clear()
+
+    def test_lists_only_slowed_services_with_readable_names(self):
+        llm._PACE.update({
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent": {"gap": 8.4, "next": 0},
+            "https://api.openai.com/v1/embeddings": {"gap": 16.0, "next": 0},
+            "https://api.groq.com/openai/v1/chat/completions": {"gap": 0.0, "next": 0},   # never limited: not listed
+        })
+        self.assertEqual(llm.pace_status(), [{"service": "OpenAI · embeddings", "seconds": 16},
+                                             {"service": "Gemini · gemini-2.5-flash", "seconds": 8}])
+
+    def test_nothing_slowed(self):
+        self.assertEqual(llm.pace_status(), [])
+
+
 class PaceTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(llm._PACE.clear)
