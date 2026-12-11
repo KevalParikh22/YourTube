@@ -48,3 +48,8 @@ GEMINI.md
 HANDOFF.md
 .mcp.json
 # <<< conductor
+
+# Local only: renamed conductor folder, Syncthing conflict copies, recovered chat logs
+.conductor-ai/
+*.sync-conflict-*
+recovered-conversation-*.md
