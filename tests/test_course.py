@@ -631,6 +631,40 @@ class PathEndpointTest(test_summarizer.EndpointTest):
             self.assertEqual(self.call("/api/path/update", {"id": unknown})[0], 404, unknown)
             self.assertEqual(self.call("/api/path/delete", {"id": unknown})[0], 404, unknown)
 
+    def test_reorder_path_videos(self):
+        storage.save_playlist(playlist("PLPATHORD"), [video(f"po{i}", f"Order {i}", duration=HOUR) for i in range(3)])
+        pid = storage.create_path("Order", ["po0", "po1", "po2"])
+        code, r = self.call("/api/path/update", {"id": pid, "video_ids": ["po2", "po0", "po1"]})
+        self.assertEqual((code, r["path"]["video_ids"]), (200, ["po2", "po0", "po1"]))
+        for bad in (["po2", "po0"], ["po2", "po0", "po1", "po1"], ["po2", "po0", "zz"], ["po2", "po0", 1], "po0,po1,po2"):
+            code, r = self.call("/api/path/update", {"id": pid, "video_ids": bad})
+            self.assertEqual((code, r.get("error")), (400, "video_ids must reorder the path's existing videos"), bad)
+        self.assertEqual(storage.get_path(pid)["video_ids"], ["po2", "po0", "po1"])   # bad orders changed nothing
+        self.assertEqual(self.call("/api/path/update", {"id": 999999, "video_ids": ["po0"]})[0], 404)
+
+    def test_path_markdown_export(self):
+        import urllib.error
+        import urllib.request
+        storage.save_playlist(playlist("PLPATHMD"), [video("pmd-a", "First *video*", duration=HOUR),
+                                                     video("pmd-b", "Second video", duration=HOUR)])
+        storage.save_parts("pmd-a", [{"start": 0, "end": 1800, "title": "Setup"}, {"start": 1800, "end": 3600, "title": "Deploy"}])
+        pid = storage.create_path("My [path]", ["pmd-b", "pmd-a"], per_week=1)
+        with urllib.request.urlopen(f"{self.base}/api/path/markdown?id={pid}&speed=abc") as r:   # a bad speed: normal speed
+            text, kind, disposition = r.read().decode(), r.headers["Content-Type"], r.headers["Content-Disposition"]
+        self.assertTrue(kind.startswith("text/markdown"))
+        self.assertIn("attachment", disposition)
+        self.assertTrue(text.startswith("# Learning path: My \\[path\\]"))   # the title is escaped
+        self.assertIn("2 videos · 2 parts", text)
+        self.assertIn("### Second video (being split into parts)", text)  # no course yet
+        self.assertLess(text.index("Second video"), text.index("Setup"))   # in the path's order, not the library's
+        self.assertIn("First \\*video\\* · ", text)
+        self.assertLess(text.index("Setup"), text.index("Deploy"))
+        for bad in ("", "abc", "999999"):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(f"{self.base}/api/path/markdown?id={bad}")
+            self.assertEqual(e.exception.code, 404, bad)
+            e.exception.close()
+
     def test_build_state_includes_paths_for_its_library(self):
         import dashboard
         pid = storage.create_path("State", ["sx1", "sx2"])

@@ -33,7 +33,7 @@ CourseIt turns a YouTube video or playlist (up to 20 h) into lessons with notes 
 
 CourseIt does not offer export, reminders or offline/local AI; YourTube already has Markdown export and runs locally. Its splitting method is not described on the site, so splitting at topic changes with the LLM stays an open idea (step 1 of the plan uses chapters and pauses).
 
-## Pending (2026-11-22)
+## Pending (2026-11-22, updated 2026-12-11)
 
 Everything above marked **Done** is merged (PRs #6 and #7). What is left:
 
@@ -48,7 +48,7 @@ Every course feature so far was tested with a fake AI on a scratch copy. Still t
 - Night queue: a course on a long video waits for the night start time.
 
 ### 2. Roadmap of several courses (idea 5): done 2026-11-22
-Built as **learning paths**: `course_paths` table (title, library, video order, pace), `GET/POST /api/path`, `/api/path/update`, `/api/path/delete`, a `#/path?id=` page with one pace and finish date over every part, and Home → Learning paths. Still open: a path's own Markdown export, reordering videos after it is made, and making a path from a playlist in one click (select all in the playlist instead).
+Built as **learning paths**: `course_paths` table (title, library, video order, pace), `GET/POST /api/path`, `/api/path/update`, `/api/path/delete`, a `#/path?id=` page with one pace and finish date over every part, and Home → Learning paths. Also done (in `f2bdaab`, tests 2026-12-11): **Export Markdown** for the whole path (`GET /api/path/markdown?id=&speed=`, `exporter.path_markdown`, weeks or days across every video in the path's order), **Reorder videos** on the path page (↑/↓, `POST /api/path/update {video_ids}`, which accepts only a reordering of the same videos), and **Learning path** on a playlist row (Playlists page and Library header; 2 to 50 active videos, named after the playlist, in playlist order). Tests: `PathEndpointTest` in `tests/test_course.py`.
 
 ### 3. Reminders (plan step 4)
 A nudge when today's or this week's parts are due. Needs notifications, which the app does not have yet.
