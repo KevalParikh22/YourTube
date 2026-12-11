@@ -24,7 +24,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | # | Task | Size | Where | Notes |
 |---|---|---|---|---|
 | 1 **Done** | **Price for Gemini 3.5 Flash-Lite** (and any other model you use) | XS | `yourtube/ai/llm.py` `PRICES` | Added `gemini-3.5-flash-lite` (`$0.30` / `$2.50` per 1M tokens) and `gemini-3.8-flash` (`$0.75` / `$3.75`) to `PRICES`, plus `CostTest` in `tests/test_llm.py`. |
-| 2 | **Run the manual tests** S18–S24 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
+| 2 | **Run the manual tests** S18–S25 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
 | 3 **Done 2026-12-11** (Haiku 5.5 long-prompt price checked 2026-12-11) | **Token saving, rest** | M | `yourtube/ai/llm.py`, `rater.py`, `summarizer.py`, `storage.py` | (a) Claude prompt caching: the prompt must be sent as two text blocks (fixed instructions with `cache_control: {"type": "ephemeral"}`, then the video), which means `build_prompt` returns the two parts and `make_completer`/`_anthropic` accept them. (b) Count cached tokens at their lower price: Gemini `usageMetadata.cachedContentTokenCount`, OpenAI `usage.prompt_tokens_details.cached_tokens`, Claude `usage.cache_read_input_tokens` (today they are all priced as normal input, so Usage over-reports). (c) Rate from an existing summary instead of the transcript. (d) `video_id` column in `ai_usage`. (e) Show actual vs estimated cost after a run. Details: [token-tracking.md](token-tracking.md). |
 | 4 **Done** | **Daily budget field polish** | XS | `web/static/app.js` (`viewAI`, search `daily-cap`) | Added the **Daily budget** heading, `.route` field row (`max="1000"`, `placeholder="No cap"`), and the hint covering all cloud AI (Claude included), local midnight reset, and empty = no cap. |
 | 5 **Done 2026-12-11** (reminders still need notifications) | **Courses and learning paths, rest** | M | `summarizer.py`, `storage.py`, `exporter.py`, `app.js` | Markdown export of a whole learning path; reorder videos in a path after it is made; make a path from a playlist in one click. Reminders need a notification mechanism first (none exists; the dashboard only runs locally). Idea: split parts at topic changes with the LLM instead of chapters/pauses. Details: [video-course.md](video-course.md). |
@@ -67,7 +67,7 @@ What we learned:
 - Tasks that touch the same files (`app.js`, `dashboard.py`) should depend on each other, not run in parallel.
 - Always check the worker's claims: one docs worker wrote "stale or ready pages" where it meant "stale or unbuilt"; one filter counted every video with details as "has a transcript" (the right check is `v.details.sources`, the saved transcripts).
 
-## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S24)
+## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S25)
 
 Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note what you saw in the Result column, especially anything confusing, wrong or slow.
 
@@ -80,6 +80,7 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S22 · Token saving | ~20 min | A cloud AI key; Settings → Cloud AI → Usage open in a second tab |
 | S23 · Merged side work | ~25 min | Two dashboards on two ports; a followed channel under 50 videos; a cloud AI key |
 | S24 · Learning paths | ~15 min | 2–3 videos with a weekly course, or long videos to make them |
+| S25 · Night queue, Ask, rate limits, channel suggestions, paths | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
 
 ### S18 · Video activity history (2026-11-21)
 
@@ -173,3 +174,21 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S24.3 | Shared ticks | Tick a part on the path, then open that video's course page | The same part is ticked there, and the other way round | |
 | S24.4 | Home | Open Home | The path is listed; its videos are not repeated under Courses | |
 | S24.5 | Rename and delete | Rename the path; then Delete it | Renamed everywhere; after Delete each video keeps its own course and ticks | |
+
+### S25 · Night queue, Ask, rate limits, channel suggestions, paths (2026-12-11)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S25.1 | Night tasks survive a restart | Settings → AI by task → Night queue: on, Longer than 10 min, Start at 5 min from now, End at 20 min from now → Summarise one video over 10 min → restart the dashboard (`bash scripts/service.sh restart`, or stop and start it) | The task list still shows it as Later with the same start time; the start line says "1 task waiting for the night queued again"; it starts on its own at the start time | |
+| S25.2 | Night end | Same set-up with several long videos and an End at only a few minutes after Start at | At the end time the task stops, its log says "The night window has ended…", the finished summaries stay, and the rest shows as Later for the next night | |
+| S25.3 | Missed while off | Queue a night task, stop the dashboard, start it again after the night window has ended | The task waits for the next night instead of running in the daytime | |
+| S25.4 | Run now | Queue a night task → Run now in the task list during the day | It runs to the end even past the End at time | |
+| S25.5 | Ask finds new text | Local meaning index (Settings → AI by task → Media). Add a note with an unusual word to a video, then Ask about that word at once (no Update index click) | The answer cites that video; Ask takes only a few seconds longer | |
+| S25.6 | Ask with a cloud index | Cloud meaning index with "Update the meaning index automatically" off; add a note and Ask about it | No index update runs before Ask (it costs money); Ask shows "N pieces not in the meaning index yet · Update index" | |
+| S25.7 | Rate limits shown | Gemini free key: Rate 20–30 videos in one batch → Settings → Cloud AI → Usage | "Rate limits" lists "Gemini · <model>: one request every N s"; after a dashboard restart it says no AI has asked to slow down | |
+| S25.8 | Usage matches the console | After S25.7, compare today's Usage cost with the provider's console (Gemini, OpenAI or Claude) | Within a few percent; with Claude, note whether the console shows cache reads (our rating instructions may be too short for Claude to cache) | |
+| S25.9 | New categories in your language | Settings → About you → Response language: another language (e.g. German) → Categories → Sort unsorted with AI on a library where 3+ videos fit no category | Proposed new category names and descriptions are in that language; existing and protected names are unchanged; keywords stay in the titles' language | |
+| S25.10 | Channel suggestions | Mark 3+ videos of one channel watched → Playlists → Followed channels | "Suggested from what you watch" lists it with "N watched of M"; Follow adds it to the followed list (a task runs) and it leaves the suggestions | |
+| S25.11 | Not interested | Not interested on another suggestion → reload, then restart the dashboard | It stays hidden | |
+| S25.12 | Path from a playlist | Playlists → Learning path on a playlist of 3–10 videos (some without a course; real AI) | The path opens named after the playlist, in its order; videos without a course get one in one task | |
+| S25.13 | Reorder and export | On that path: Reorder videos → move one up → Done reordering → Export Markdown | Weeks and the finish date change at once; the .md file has the same order and weeks as the page | |

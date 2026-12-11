@@ -20,6 +20,25 @@ Section 1 is done (2026-10-24: all working). Do the rest as sessions, one at a t
 | **S10 · Speak your interests** | S10 below | ~10 min | A microphone; local AI set up |
 | **S11 · Home, Library ratings, Split** | S11 below | ~20 min | Local AI set up; a few rated videos |
 | **S12 · Run anywhere** (one session per computer you have) | S12 below | ~20 min each | The computer to test; for S12.6–S12.8 Docker installed |
+| **S25 · Night queue, Ask, rate limits, channel suggestions, paths** | S25 below | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
+
+### S25 · Night queue, Ask, rate limits, channel suggestions, paths (2026-12-11)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S25.1 | Night tasks survive a restart | Settings → AI by task → Night queue: on, Longer than 10 min, Start at 5 min from now, End at 20 min from now → Summarise one video over 10 min → restart the dashboard (`bash scripts/service.sh restart`, or stop and start it) | The task list still shows it as Later with the same start time; the start line says "1 task waiting for the night queued again"; it starts on its own at the start time | |
+| S25.2 | Night end | Same set-up with several long videos and an End at only a few minutes after Start at | At the end time the task stops, its log says "The night window has ended…", the finished summaries stay, and the rest shows as Later for the next night | |
+| S25.3 | Missed while off | Queue a night task, stop the dashboard, start it again after the night window has ended | The task waits for the next night instead of running in the daytime | |
+| S25.4 | Run now | Queue a night task → Run now in the task list during the day | It runs to the end even past the End at time | |
+| S25.5 | Ask finds new text | Local meaning index (Settings → AI by task → Media). Add a note with an unusual word to a video, then Ask about that word at once (no Update index click) | The answer cites that video; Ask takes only a few seconds longer | |
+| S25.6 | Ask with a cloud index | Cloud meaning index with "Update the meaning index automatically" off; add a note and Ask about it | No index update runs before Ask (it costs money); Ask shows "N pieces not in the meaning index yet · Update index" | |
+| S25.7 | Rate limits shown | Gemini free key: Rate 20–30 videos in one batch → Settings → Cloud AI → Usage | "Rate limits" lists "Gemini · <model>: one request every N s"; after a dashboard restart it says no AI has asked to slow down | |
+| S25.8 | Usage matches the console | After S25.7, compare today's Usage cost with the provider's console (Gemini, OpenAI or Claude) | Within a few percent; with Claude, note whether the console shows cache reads (our rating instructions may be too short for Claude to cache) | |
+| S25.9 | New categories in your language | Settings → About you → Response language: another language (e.g. German) → Categories → Sort unsorted with AI on a library where 3+ videos fit no category | Proposed new category names and descriptions are in that language; existing and protected names are unchanged; keywords stay in the titles' language | |
+| S25.10 | Channel suggestions | Mark 3+ videos of one channel watched → Playlists → Followed channels | "Suggested from what you watch" lists it with "N watched of M"; Follow adds it to the followed list (a task runs) and it leaves the suggestions | |
+| S25.11 | Not interested | Not interested on another suggestion → reload, then restart the dashboard | It stays hidden | |
+| S25.12 | Path from a playlist | Playlists → Learning path on a playlist of 3–10 videos (some without a course; real AI) | The path opens named after the playlist, in its order; videos without a course get one in one task | |
+| S25.13 | Reorder and export | On that path: Reorder videos → move one up → Done reordering → Export Markdown | Weeks and the finish date change at once; the .md file has the same order and weeks as the page | |
 
 ### S1 extra checks (new ratings, 2026-10-24)
 
