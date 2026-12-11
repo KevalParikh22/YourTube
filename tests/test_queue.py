@@ -240,3 +240,112 @@ class StartTimeTest(unittest.TestCase):
         from datetime import datetime
         self.assertEqual(dashboard._next_time("01:00", datetime(2026, 11, 19, 15, 30)), "2026-11-20T01:00:00")
         self.assertEqual(dashboard._next_time("23:30", datetime(2026, 11, 19, 15, 30)), "2026-11-19T23:30:00")
+
+
+class NightQueueTest(unittest.TestCase):
+    """Night tasks survive a restart, only start inside the window and stop at its end, the rest waiting a day."""
+    WINDOW = {"on": True, "minutes": 90, "start": "01:00", "end": "06:00"}
+
+    def setUp(self):
+        import storage
+        self.storage = storage
+        storage.init_db()
+        with storage.get_connection() as conn:
+            conn.execute("DELETE FROM queued_tasks")
+            conn.commit()
+        patcher = mock.patch.object(llm, "night_settings", return_value=dict(self.WINDOW))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def at(self, seconds):
+        from datetime import datetime, timedelta
+        return (datetime.now() + timedelta(seconds=seconds)).isoformat(timespec="seconds")
+
+    def rows(self):
+        return self.storage.list_queued_tasks()
+
+    def test_in_window(self):
+        from datetime import datetime
+        day = lambda h, m: datetime(2026, 12, 11, h, m)
+        self.assertTrue(dashboard._in_window(day(1, 0), "01:00", "06:00"))
+        self.assertFalse(dashboard._in_window(day(6, 0), "01:00", "06:00"))
+        self.assertFalse(dashboard._in_window(day(15, 0), "01:00", "06:00"))
+        self.assertTrue(dashboard._in_window(day(23, 30), "22:00", "05:00"))   # passes midnight
+        self.assertTrue(dashboard._in_window(day(4, 59), "22:00", "05:00"))
+        self.assertFalse(dashboard._in_window(day(12, 0), "22:00", "05:00"))
+
+    def test_saved_while_waiting_and_forgotten_when_done(self):
+        job, ran = dashboard.Job(), []
+        with mock.patch.object(dashboard, "_in_window", return_value=True):
+            job.start("rate", "Rate at night", lambda: ran.append(1) or True, lane="cloud", not_before=self.at(1),
+                      resume={"since": "s", "ids": ["v1"]})
+            self.assertEqual([(r["kind"], r["args"]["ids"]) for r in self.rows()], [("rate", ["v1"])])
+            self.assertTrue(wait_until(lambda: ran == [1]))
+            self.assertTrue(wait_until(lambda: self.rows() == []))
+
+    def test_removed_waiting_task_is_forgotten(self):
+        job = dashboard.Job()
+        task = job.start("rate", "Rate at night", lambda: True, lane="cloud", not_before=self.at(3600),
+                         resume={"since": "s", "ids": ["v1"]})
+        self.assertEqual(len(self.rows()), 1)
+        self.assertTrue(job.request_stop(task["id"]))
+        self.assertEqual(self.rows(), [])
+
+    def test_due_outside_the_window_waits_for_the_next_night(self):
+        job, ran = dashboard.Job(), []
+        with mock.patch.object(dashboard, "_in_window", return_value=False):
+            job.start("rate", "Rate at night", lambda: ran.append(1) or True, lane="cloud", not_before=self.at(-60),
+                      resume={"since": "s", "ids": ["v1"]})
+            self.assertTrue(wait_until(lambda: self.rows() and self.rows()[0]["not_before"] > self.at(0)))
+            time.sleep(0.2)
+        self.assertEqual(ran, [])
+        [waiting] = job.snapshot()["queue"]
+        self.assertTrue(waiting["not_before"].endswith("T01:00:00"))
+        self.assertEqual(self.rows()[0]["not_before"], waiting["not_before"])
+
+    def test_window_end_stops_the_task_and_queues_the_rest_for_the_next_night(self):
+        job, started = dashboard.Job(), []
+        def task():
+            started.append(1)
+            return wait_until(job.stop_requested, timeout=5)
+        later = {"06:00": self.at(1), "01:00": self.at(3600)}   # the window ends in a second; the next night in an hour
+        with mock.patch.object(dashboard, "_in_window", return_value=True), \
+                mock.patch.object(dashboard, "_next_time", side_effect=lambda hh_mm, now=None: later[hh_mm]):
+            job.start("rate", "Rate at night", task, lane="cloud", not_before=self.at(0), resume={"since": "s", "ids": ["v1"]})
+            self.assertTrue(wait_until(lambda: started and job.snapshot()["queue"], timeout=8))
+        self.assertIn("The night window has ended", job.snapshot()["log"])
+        [waiting] = job.snapshot()["queue"]
+        self.assertEqual(waiting["not_before"], later["01:00"])
+        self.assertEqual([r["not_before"] for r in self.rows()], [later["01:00"]])   # same saved row, new time
+
+    def test_run_now_runs_to_the_end_outside_the_window(self):
+        job, ran = dashboard.Job(), []
+        with mock.patch.object(dashboard, "_in_window", return_value=False):
+            task = job.start("rate", "Rate at night", lambda: ran.append(1) or True, lane="cloud",
+                             not_before=self.at(3600), resume={"since": "s", "ids": ["v1"]})
+            self.assertTrue(job.run_now(task["id"]))
+            self.assertTrue(wait_until(lambda: ran == [1]))
+            self.assertTrue(wait_until(lambda: self.rows() == []))
+
+    def test_restart_queues_saved_tasks_again(self):
+        job = dashboard.Job()
+        self.storage.save_queued_task("rate", "Rate at night: 1 video", {"since": "s", "ids": ["v1"]}, self.at(-3600))
+        self.storage.save_queued_task("summarize", "Later", {"since": "s", "ids": ["v2"]}, self.at(7200))
+        self.storage.save_queued_task("unknown-kind", "Old", {"ids": ["v3"]}, self.at(60))
+        self.storage.save_queued_task("course", "Broken", {"ids": ["v4"]}, self.at(60))   # per_week missing
+        with mock.patch.object(dashboard, "JOB", job), mock.patch.object(dashboard, "_in_window", return_value=False):
+            self.assertEqual(dashboard.restore_queued_tasks(), 2)
+        queue = {t["label"]: t["not_before"] for t in job.snapshot()["queue"]}
+        self.assertTrue(queue["Rate at night: 1 video"].endswith("T01:00:00"))   # missed while off: next night
+        self.assertEqual(queue["Later"], self.rows()[1]["not_before"])           # still ahead: unchanged
+        self.assertEqual([r["kind"] for r in self.rows()], ["rate", "summarize"])   # unreadable rows dropped
+
+    def test_restart_inside_the_window_runs_a_missed_task_now(self):
+        import rater
+        job = dashboard.Job()
+        self.storage.save_queued_task("rate", "Rate at night", {"since": "s", "ids": ["v1"]}, self.at(-3600))
+        with mock.patch.object(dashboard, "JOB", job), mock.patch.object(dashboard, "_in_window", return_value=True), \
+                mock.patch.object(rater, "run_rate", return_value=True) as run:
+            self.assertEqual(dashboard.restore_queued_tasks(), 1)
+            self.assertTrue(wait_until(lambda: run.called and self.rows() == []))
+        self.assertEqual(run.call_args.args[0], ["v1"])

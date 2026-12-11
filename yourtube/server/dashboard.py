@@ -170,8 +170,11 @@ class Job:
         """Stops a running task, or takes a waiting one off its queue. Without an id: stops every running task."""
         with self.lock:
             for lane in self.lanes.values():
-                if task_id is not None and any(t["id"] == task_id for t in lane.pending):
+                removed = next((t for t in lane.pending if task_id is not None and t["id"] == task_id), None)
+                if removed is not None:
                     lane.pending = [t for t in lane.pending if t["id"] != task_id]
+                    if removed.get("saved") is not None:
+                        storage.delete_queued_task(removed["saved"])
                     return True
             hit = False
             for lane in self.lanes.values():
@@ -201,12 +204,15 @@ class Job:
             snap["dismissed"] = bool(snap.get("dismissed"))
         return snap
 
-    def start(self, kind, label, fn, key=None, lane=None, not_before=None):
+    def start(self, kind, label, fn, key=None, lane=None, not_before=None, resume=None, saved=None):
         """
         Queues a task in its lane (lane_for(kind) unless given). Returns {'id', 'position', 'lane'} (position 0 =
         started now), or None when the same task (kind + key, default the label) is already waiting or running.
         not_before (local time, ISO 'YYYY-MM-DDTHH:MM:SS'): the task waits until then; tasks queued after it that
         are due run first.
+        resume (with not_before): makes it a night task. It is saved in storage.queued_tasks so a restart doesn't
+        lose it (resume holds the ids and what _RESUME needs to rebuild fn; saved = its row when already there),
+        it only starts inside the night window, and it stops at the window's end, the rest waiting a day.
         """
         lane = lane or lane_for(kind, llm.load_settings())
         retry_key = key if key is not None else label
@@ -215,9 +221,13 @@ class Job:
             for l in self.lanes.values():
                 if (l.state["running"] and l.state.get("key") == key) or any(t["key"] == key for t in l.pending):
                     return None
+            night = resume is not None and not_before is not None
+            if night and saved is None:   # a small insert; under the lock so the duplicate check above still holds
+                saved = storage.save_queued_task(kind, label, resume, not_before)
             target = self.lanes[lane]
             task = {"id": self._next, "kind": kind, "label": label, "fn": fn, "key": key, "retry_key": retry_key, "lane": lane,
-                    "queued_at": datetime.now().isoformat(timespec="seconds"), "not_before": not_before}
+                    "queued_at": datetime.now().isoformat(timespec="seconds"), "not_before": not_before,
+                    "night": night, "resume": resume, "saved": saved if night else None}
             self._next += 1
             target.pending.append(task)
             position = len(target.pending) - (0 if target.state["running"] else 1)
@@ -234,6 +244,7 @@ class Job:
                 for t in lane.pending:
                     if t["id"] == task_id and t.get("not_before"):
                         t["not_before"] = None
+                        t["night"] = False   # run now means now, and to the end; still saved until it finishes
                         lane.wake.set()
                         return True
         return False
@@ -261,11 +272,20 @@ class Job:
         if not isinstance(sys.stdout, _RoutedStdout):
             sys.stdout = _RoutedStdout(sys.stdout)
         while True:
+            window = llm.night_settings(llm.load_settings())   # read outside the lock: it opens settings.json
+            moved = []
             with self.lock:
                 if not lane.pending:
                     lane.worker = None
                     return
-                now = datetime.now().isoformat(timespec="seconds")
+                clock = datetime.now()
+                now = clock.isoformat(timespec="seconds")
+                if not _in_window(clock, window["start"], window["end"]):
+                    # a night task that became due while the lane was busy past the window waits for the next night
+                    for t in lane.pending:
+                        if t.get("night") and t["not_before"] and t["not_before"] <= now:
+                            t["not_before"] = _next_time(window["start"], clock)
+                            moved.append(t)
                 task = next((t for t in lane.pending if not t.get("not_before") or t["not_before"] <= now), None)
                 if task is None:   # only tasks waiting for a start time: sleep until the first, or until woken
                     first = min(datetime.fromisoformat(t["not_before"]) for t in lane.pending)
@@ -279,10 +299,48 @@ class Job:
                     lane.stop = threading.Event()
                     lane.state = {**_idle(lane.name), "id": task["id"], "key": task["key"], "running": True, "kind": task["kind"],
                                   "label": task["label"], "started_at": datetime.now().isoformat(timespec="seconds")}
+            for t in moved:
+                if t.get("saved") is not None:
+                    storage.set_queued_task_time(t["saved"], t["not_before"])
             if task is None:
                 lane.wake.wait(wait)
                 continue
+            timer = None
+            if task.get("night"):   # started inside the window (checked above): stop it when the window ends
+                ends = datetime.fromisoformat(_next_time(window["end"], clock))
+                timer = threading.Timer(max((ends - datetime.now()).total_seconds(), 0), self._end_night, (lane, task))
+                timer.daemon = True
+                timer.start()
             self._run(lane, task["fn"])
+            if timer is not None:
+                timer.cancel()
+            self._after_night(task)
+
+    def _end_night(self, lane, task):
+        """The night window ended while this night task runs: stop it cleanly; _after_night queues the rest."""
+        with self.lock:
+            if lane.state["running"] and lane.state["id"] == task["id"]:
+                task["ended"] = True
+                lane.buf.write("\nThe night window has ended. Videos not done yet wait for the next night.\n")
+                lane.stop.set()
+
+    def _after_night(self, task):
+        """A saved night task finished: forget it, or, when the window ended first, queue it again for the next night.
+        Its task function skips videos already done, so running it again only does the rest."""
+        saved = task.get("saved")
+        if saved is None:
+            return
+        try:
+            if task.get("ended"):
+                at = _next_time(llm.night_settings(llm.load_settings())["start"])
+                storage.set_queued_task_time(saved, at)
+                if self.start(task["kind"], task["label"], task["fn"], key=task["retry_key"], lane=task["lane"],
+                              not_before=at, resume=task["resume"], saved=saved) is None:
+                    storage.delete_queued_task(saved)
+            else:   # done, failed or stopped by the user: Retry covers a failure
+                storage.delete_queued_task(saved)
+        except Exception:   # never let this end the lane's worker thread
+            applog.get("job").exception("Could not update the night queue")
 
     def _run(self, lane, fn):
         ok = False
@@ -425,6 +483,12 @@ def _next_time(hh_mm, now=None):
     at = now.replace(hour=int(hh_mm[:2]), minute=int(hh_mm[3:]), second=0, microsecond=0)
     return (at if at > now else at + timedelta(days=1)).isoformat(timespec="seconds")
 
+def _in_window(now, start, end):
+    """True when local time `now` is inside the night window start–end ('HH:MM'); the window may pass midnight."""
+    minute = now.hour * 60 + now.minute
+    s, e = int(start[:2]) * 60 + int(start[3:]), int(end[:2]) * 60 + int(end[3:])
+    return s <= minute < e if s < e else minute >= s or minute < e
+
 def _night_split(ids):
     """
     With Settings → Night queue on: (ids to run now, ids of videos longer than its limit, when those start).
@@ -443,7 +507,8 @@ def _queue_split(kind, action, ids, run):
     that waits for the night. Returns (task now, night task, long ids, their start time); a task is None when not queued.
     """
     now_ids, late, at = _night_split(ids)
-    night = JOB.start(kind, _label(f"{action} at night", late), run(late), key=["night"] + late, not_before=at) if late else None
+    night = JOB.start(kind, _label(f"{action} at night", late), run(late), key=["night"] + late, not_before=at,
+                      resume=_resume_args(run, late)) if late else None
     started = JOB.start(kind, _label(action, now_ids), run(now_ids), key=now_ids) if now_ids or not night else None
     return started, night, late, at
 
@@ -633,7 +698,8 @@ def _import_channel(channel_id):
     for i in range(0, len(todo), 50):   # summaries take at most 50 videos per task
         chunk, run = todo[i:i + 50], _summarize_task(_utc_now())
         if at:
-            JOB.start("summarize", _label(f"Summarise {ch['title']} at night", chunk), run(chunk), key=["night"] + chunk, not_before=at)
+            JOB.start("summarize", _label(f"Summarise {ch['title']} at night", chunk), run(chunk), key=["night"] + chunk,
+                      not_before=at, resume=_resume_args(run, chunk))
         else:
             _queue_split("summarize", f"Summarise {ch['title']}", chunk, run)
     retry_at = (datetime.now() + timedelta(minutes=CHANNEL_PAGES_RETRY_MINUTES)).isoformat(timespec="seconds")
@@ -645,17 +711,65 @@ def _import_channel(channel_id):
     return True
 
 # Task functions for _queue_split: run(since)(ids) -> the task. since: videos done after it are skipped (Retry, overlaps)
+# Task builders: builder(ids) -> task function. Each carries .resume, the arguments _RESUME needs to make the same
+# builder again after a restart (night tasks are saved in storage.queued_tasks).
 def _rate_task(since):
     import rater
-    return lambda ids: lambda: rater.run_rate(ids, should_stop=JOB.stop_requested, done_since=since)
+    build = lambda ids: lambda: rater.run_rate(ids, should_stop=JOB.stop_requested, done_since=since)
+    build.resume = {"since": since}
+    return build
 
 def _summarize_task(since):
     import summarizer
-    return lambda ids: lambda: summarizer.run_summarize(ids, should_stop=JOB.stop_requested, done_since=since)
+    build = lambda ids: lambda: summarizer.run_summarize(ids, should_stop=JOB.stop_requested, done_since=since)
+    build.resume = {"since": since}
+    return build
 
 def _course_task(per_week, daily_minutes=None):
     import summarizer
-    return lambda ids: lambda: summarizer.run_course(ids, per_week, should_stop=JOB.stop_requested, daily_minutes=daily_minutes)
+    build = lambda ids: lambda: summarizer.run_course(ids, per_week, should_stop=JOB.stop_requested, daily_minutes=daily_minutes)
+    build.resume = {"per_week": per_week, "daily_minutes": daily_minutes}
+    return build
+
+_RESUME = {
+    "rate": lambda a: _rate_task(a["since"]),
+    "summarize": lambda a: _summarize_task(a["since"]),
+    "course": lambda a: _course_task(a["per_week"], a.get("daily_minutes")),
+}
+
+def _resume_args(build, ids):
+    """What to save for a night task made by `build` (one of the builders above); None: it can't be rebuilt."""
+    args = getattr(build, "resume", None)
+    return {**args, "ids": list(ids)} if args is not None else None
+
+def restore_queued_tasks(now=None):
+    """
+    At start: queues again the night tasks saved before the dashboard stopped. A start time missed while it was
+    off becomes now when the night window is still open, else the next night. Returns how many were queued.
+    """
+    now = now or datetime.now()
+    window = llm.night_settings(llm.load_settings())
+    restored = 0
+    for row in storage.list_queued_tasks():
+        args, build = row["args"], _RESUME.get(row["kind"])
+        ids = args.get("ids")
+        try:
+            if build is None or not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+                raise ValueError("unknown task")
+            run = build(args)(ids)
+        except (KeyError, TypeError, ValueError):   # saved by another version: drop it rather than guess
+            storage.delete_queued_task(row["id"])
+            continue
+        at = row["not_before"]
+        if at <= now.isoformat(timespec="seconds"):
+            at = (now.isoformat(timespec="seconds") if _in_window(now, window["start"], window["end"])
+                  else _next_time(window["start"], now))
+            storage.set_queued_task_time(row["id"], at)
+        if JOB.start(row["kind"], row["label"], run, key=["night"] + ids, not_before=at, resume=args, saved=row["id"]):
+            restored += 1
+        else:   # the same task is already queued
+            storage.delete_queued_task(row["id"])
+    return restored
 
 def _utc_now():
     """Now in SQLite's CURRENT_TIMESTAMP form, to compare with created_at columns."""
@@ -1948,10 +2062,14 @@ class Handler(BaseHTTPRequestHandler):
             if "night" in body:
                 night = body["night"] if isinstance(body["night"], dict) else {}
                 minutes, start = night.get("minutes"), night.get("start")
+                end = night.get("end", llm.night_settings(settings)["end"])   # older pages send no end: keep the saved one
+                hh_mm = lambda x: isinstance(x, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x)
                 if (not isinstance(minutes, int) or isinstance(minutes, bool) or not 10 <= minutes <= 1440
-                        or not isinstance(start, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start)):
-                    return self._error("night needs on, minutes (10 to 1440) and start (HH:MM)")
-                settings["night"] = {"on": bool(night.get("on")), "minutes": minutes, "start": start}
+                        or not hh_mm(start) or not hh_mm(end)):
+                    return self._error("night needs on, minutes (10 to 1440), start and end (HH:MM)")
+                if start == end:
+                    return self._error("The night window needs different start and end times")
+                settings["night"] = {"on": bool(night.get("on")), "minutes": minutes, "start": start, "end": end}
             if "daily_cap" in body:
                 cap = body["daily_cap"]
                 if cap is not None and (not isinstance(cap, (int, float)) or isinstance(cap, bool) or not 0 <= cap <= 1000):
@@ -2160,6 +2278,12 @@ def main(argv=None):
 
     clean_media_cache()
     storage.init_db()
+    try:
+        restored = restore_queued_tasks()
+        if restored:
+            print(f"{restored} task{'' if restored == 1 else 's'} waiting for the night queued again.")
+    except Exception:   # a bad row must not stop the dashboard from starting
+        applog.get("dashboard").exception("Could not restore the night queue")
     _schedule_channel_check(minutes=CHANNEL_FIRST_CHECK_MINUTES)   # followed channels: first check soon after a start
     import platform
     applog.get("dashboard").info("Dashboard started: port=%s, python=%s, yt-dlp=%s, platform=%s, db=%s",

@@ -1835,7 +1835,9 @@ function viewAI() {
       <input type="number" id="night-min" data-change="night" min="10" max="1440" step="5" value="${ai.night.minutes}" style="width:100%"></div>
     <div class="route"><label class="field-label" style="margin:0" for="night-at">Start at</label>
       <input type="time" id="night-at" data-change="night" value="${esc(ai.night.start)}" style="width:100%"></div>
-    <p class="hint">Long videos use a big share of a cloud AI's limits. With this on, Rate and Summarise run the shorter videos now and queue the long ones for this time, so daytime work isn't held up. The task list shows them with <b>Run now</b>. ${tip('The dashboard must be running then (for example as a background service: bash scripts/service.sh install). Tasks waiting in the queue are lost if it is stopped or restarted.')}</p>
+    <div class="route"><label class="field-label" style="margin:0" for="night-end">End at</label>
+      <input type="time" id="night-end" data-change="night" value="${esc(ai.night.end)}" style="width:100%"></div>
+    <p class="hint">Long videos use a big share of a cloud AI's limits. With this on, Rate and Summarise run the shorter videos now and queue the long ones for the night, so daytime work isn't held up. At the end time a night task stops, and the videos it hasn't done wait for the next night. The task list shows them with <b>Run now</b>. ${tip('The dashboard must be running at night (for example as a background service: bash scripts/service.sh install). Waiting tasks are kept if it is stopped or restarted; one whose start time passed while it was off runs if the night is still on, else the next night.')}</p>
   </section>`;
   return { cloud, routing };
 }
@@ -3470,8 +3472,8 @@ document.addEventListener('change', async e => {
     return;
   }
   if (ch === 'night') {
-    const night = { on: $('#night-on').checked, minutes: Math.round(+$('#night-min').value), start: $('#night-at').value };
-    try { S.data.ai = await saveAi({ night }); toast(night.on ? `Videos over ${night.minutes} min are rated and summarised from ${night.start}` : 'Night queue off: long videos run right away'); }
+    const night = { on: $('#night-on').checked, minutes: Math.round(+$('#night-min').value), start: $('#night-at').value, end: $('#night-end').value };
+    try { S.data.ai = await saveAi({ night }); toast(night.on ? `Videos over ${night.minutes} min are rated and summarised from ${night.start} to ${night.end}` : 'Night queue off: long videos run right away'); }
     catch (err) { toast(err.message, true); refresh(); }
     return;
   }

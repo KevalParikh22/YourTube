@@ -3312,11 +3312,12 @@
                   "auto_index": {"type": "boolean", "description": "Update the meaning index after every sync, details, transcription, slide reading, rating and summary task (default false: update on request)"},
                   "night": {
                     "type": "object",
-                    "description": "Night queue: Rate and Summarise of videos longer than minutes wait for start (local time)",
+                    "description": "Night queue: Rate and Summarise of videos longer than minutes wait for start (local time); a night task still running at end stops and the rest waits for the next night",
                     "properties": {
                       "on": {"type": "boolean"},
                       "minutes": {"type": "integer", "minimum": 10, "maximum": 1440},
-                      "start": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"}
+                      "start": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"},
+                      "end": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "description": "Default 06:00; kept unchanged when omitted; must differ from start"}
                     },
                     "required": ["on", "minutes", "start"]
                   },

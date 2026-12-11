@@ -312,6 +312,18 @@ def init_db(db_path: str = DB_PATH) -> None:
         if "video_id" not in _columns(cursor, "ai_usage"):
             cursor.execute("ALTER TABLE ai_usage ADD COLUMN video_id TEXT")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_usage_at ON ai_usage(at)")
+        # Tasks waiting for the night (dashboard.Job, not_before): kept here so a restart doesn't lose them.
+        # args: JSON with the video ids and what the dashboard needs to rebuild the task (dashboard._RESUME).
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS queued_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind TEXT NOT NULL,
+                label TEXT NOT NULL,
+                args TEXT NOT NULL,
+                not_before TEXT NOT NULL,
+                queued_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         # Followed channels: their new uploads go to the source '_channel-<id>' (dashboard._check_channels).
         # seen: the newest upload IDs already handled (added, or there when following began), newest first.
         cursor.execute("""
@@ -1893,6 +1905,42 @@ def unfollow_channel(channel_id: str, db_path: str = DB_PATH) -> bool:
         gone = conn.execute("DELETE FROM channels WHERE id = ?", (channel_id,)).rowcount
         conn.commit()
     return bool(gone)
+
+def save_queued_task(kind: str, label: str, args: Dict[str, Any], not_before: str, db_path: str = DB_PATH) -> int:
+    """Keeps a task waiting for the night; returns its row id."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        cur = conn.execute("INSERT INTO queued_tasks (kind, label, args, not_before) VALUES (?, ?, ?, ?)",
+                           (kind, label, json.dumps(args), not_before))
+        conn.commit()
+        return cur.lastrowid
+
+def set_queued_task_time(task_id: int, not_before: str, db_path: str = DB_PATH) -> None:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        conn.execute("UPDATE queued_tasks SET not_before = ? WHERE id = ?", (not_before, task_id))
+        conn.commit()
+
+def delete_queued_task(task_id: int, db_path: str = DB_PATH) -> None:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        conn.execute("DELETE FROM queued_tasks WHERE id = ?", (task_id,))
+        conn.commit()
+
+def list_queued_tasks(db_path: str = DB_PATH) -> List[Dict[str, Any]]:
+    """[{'id', 'kind', 'label', 'args' (dict), 'not_before'}], oldest first. Rows whose args can't be read are skipped."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        rows = conn.execute("SELECT id, kind, label, args, not_before FROM queued_tasks ORDER BY id").fetchall()
+    out = []
+    for r in rows:
+        try:
+            args = json.loads(r["args"])
+        except (TypeError, ValueError):
+            continue
+        if isinstance(args, dict):
+            out.append({**dict(r), "args": args})
+    return out
 
 def record_usage(task: str, provider: str, model: str, tokens_in: int, tokens_out: int, cost: Optional[float],
                  exact: bool = True, video_id: Optional[str] = None, db_path: str = DB_PATH) -> None:

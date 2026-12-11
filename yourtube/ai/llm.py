@@ -191,7 +191,8 @@ def default_settings() -> Dict[str, Any]:
         "use_descriptions": True, # search video descriptions and send them to the AI (they are fetched either way)
         "show_descriptions": False,
         "auto_index": False,      # update the meaning index after every sync/details/AI task; off: Update index on click
-        "night": {"on": False, "minutes": 90, "start": "01:00"},   # Rate/Summarise of longer videos wait for this time
+        # Rate/Summarise of longer videos wait for start; a night task still running at end stops and waits a day
+        "night": {"on": False, "minutes": 90, "start": "01:00", "end": "06:00"},
         "rating_formula": {},     # overrides of rater.DEFAULT_FORMULA (weights, interest penalty and bonus)
     }
 

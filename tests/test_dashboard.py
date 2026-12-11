@@ -275,19 +275,28 @@ class DashboardTest(unittest.TestCase):
     def test_night_queue_setting_and_split(self):
         saved = llm.load_settings()
         self.addCleanup(llm.save_settings, saved)
-        for bad in ({"on": True, "minutes": 5, "start": "01:00"}, {"on": True, "minutes": 90, "start": "25:00"}, "on"):
+        for bad in ({"on": True, "minutes": 5, "start": "01:00"}, {"on": True, "minutes": 90, "start": "25:00"}, "on",
+                    {"on": True, "minutes": 90, "start": "01:00", "end": "6am"},
+                    {"on": True, "minutes": 90, "start": "01:00", "end": "01:00"}):   # an empty window
             self.assertEqual(self.call("/api/ai/settings", {"night": bad})[0], 400, bad)
-        code, body = self.call("/api/ai/settings", {"night": {"on": True, "minutes": 90, "start": "01:00"}})
-        self.assertEqual((code, body["ai"]["night"]), (200, {"on": True, "minutes": 90, "start": "01:00"}))
+        code, body = self.call("/api/ai/settings", {"night": {"on": True, "minutes": 90, "start": "01:00", "end": "05:30"}})
+        self.assertEqual((code, body["ai"]["night"]), (200, {"on": True, "minutes": 90, "start": "01:00", "end": "05:30"}))
+        code, body = self.call("/api/ai/settings", {"night": {"on": True, "minutes": 90, "start": "01:00"}})   # older page: no end
+        self.assertEqual((code, body["ai"]["night"]["end"]), (200, "05:30"))
         storage.save_playlist(playlist("PL_NIGHT"), [video("n_short", "Short talk", duration=20 * 60),
                                                      video("n_long", "Four hour course", duration=4 * 3600)])
         calls = []
-        fake = lambda kind, label, fn, key=None, not_before=None: calls.append((label, not_before)) or {"id": 100 + len(calls), "position": 0}
+        resumes = []
+        fake = lambda kind, label, fn, key=None, not_before=None, resume=None: (
+            calls.append((label, not_before)) or resumes.append(resume) or {"id": 100 + len(calls), "position": 0})
         with mock.patch("llm.is_configured", return_value=True), mock.patch.object(dashboard.JOB, "start", side_effect=fake):
             code, body = self.call("/api/summarize", {"ids": ["n_short", "n_long"]})
             self.assertEqual(code, 200)
             self.assertEqual([(label, at is not None) for label, at in calls],
                              [("Summarise at night: Four hour course", True), ("Summarise: Short talk", False)])
+            self.assertEqual(resumes[0]["ids"], ["n_long"])   # saved so a restart can queue it again
+            self.assertIn("since", resumes[0])
+            self.assertIsNone(resumes[1])                     # the daytime task is not saved
             self.assertEqual((body["night"]["videos"], body["night"]["only"], body["night"]["at"][11:]), (1, False, "01:00:00"))
             calls.clear()
             code, body = self.call("/api/rate", {"ids": ["n_long"]})   # only long videos: one task, at night
@@ -359,7 +368,7 @@ class DashboardTest(unittest.TestCase):
         started = []
         with mock.patch.object(dashboard, "CHANNEL_BIG", 1), mock.patch("enrich.run_enrich"), \
                 mock.patch("llm.is_configured", return_value=True), \
-                mock.patch.object(dashboard.JOB, "start", side_effect=lambda kind, label, fn, key=None, not_before=None: started.append((kind, not_before))), \
+                mock.patch.object(dashboard.JOB, "start", side_effect=lambda kind, label, fn, key=None, not_before=None, resume=None: started.append((kind, not_before))), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertTrue(dashboard._import_channel(cid))
         self.assertEqual([(k, at is not None) for k, at in started], [("summarize", True), ("knowledge", True)])
