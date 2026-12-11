@@ -243,6 +243,16 @@ class CacheTest(unittest.TestCase):
         # gemini-2.5-flash: $0.30 in, $0.03 cached, $2.50 out per million
         self.assertAlmostEqual(row["cost"], (400 * 0.30 + 600 * 0.03 + 100 * 2.50) / 1e6, places=9)
 
+    def test_haiku_55_is_priced_by_prompt_length(self):
+        # up to 100k input tokens: $0.10 in, $0.01 cache read, $0.125 cache write, $0.50 out per million
+        self.assertAlmostEqual(llm.price_of("anthropic", "claude-haiku-5-5", 100_000, 1000),
+                               (100_000 * 0.10 + 1000 * 0.50) / 1e6, places=5)
+        # over 100k: $0.50 in, $0.05 cache read, $0.625 cache write, $2.50 out per million
+        self.assertAlmostEqual(llm.price_of("anthropic", "claude-haiku-5-5", 100_001, 1000),
+                               (100_001 * 0.50 + 1000 * 2.50) / 1e6, places=5)
+        self.assertAlmostEqual(llm.price_of("anthropic", "claude-haiku-5-5", 200_000, 0, cached_in=150_000),
+                               (50_000 * 0.50 + 150_000 * 0.05) / 1e6, places=5)
+
     def test_cache_counts_never_exceed_the_prompt(self):
         self.assertAlmostEqual(llm.price_of("openai", "gpt-5.4-mini", 1000, 0, cached_in=5000),
                                round(1000 * 0.075 / 1e6, 6))

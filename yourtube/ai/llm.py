@@ -117,6 +117,10 @@ CACHE_PRICES = {
     "gpt-5.4-mini": (0.075, 0.75),
 }
 
+# Models priced by prompt length: above the threshold the rates are (in, out, cache read, cache write) per million.
+# The prompt length counts every input token, cache reads and writes included (Anthropic pricing page, 2026-12-11).
+LONG_PROMPT_PRICES = {"claude-haiku-5-5": (100_000, (0.50, 2.50, 0.05, 0.625))}
+
 MEDIA_PRICES = {
     # Transcription: USD per audio hour
     ("groq", "whisper-large-v3-turbo"): 0.04,
@@ -489,7 +493,10 @@ def price_of(provider: str, model: str, tokens_in: int, tokens_out: int,
     if text:
         in_rate, out_rate = text
         read_rate, write_rate = CACHE_PRICES.get(model, (in_rate * 0.1, in_rate))
-        cached = min(max(0, int(cached_in or 0)), max(0, int(tokens_in)))
+        tier = LONG_PROMPT_PRICES.get(model)
+        if tier and int(tokens_in) > tier[0]:
+            in_rate, out_rate, read_rate, write_rate = tier[1]
+        cached =min(max(0, int(cached_in or 0)), max(0, int(tokens_in)))
         written = min(max(0, int(cache_write_in or 0)), max(0, int(tokens_in) - cached))
         normal = max(0, int(tokens_in) - cached - written)
         return round((normal * in_rate + cached * read_rate + written * write_rate + tokens_out * out_rate) / 1e6, 6)
