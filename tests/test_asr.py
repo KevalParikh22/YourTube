@@ -392,6 +392,6 @@ class IsolatedRunTest(unittest.TestCase):
 
     def test_dashboard_never_loads_whisper_itself(self):
         import subprocess, sys
-        code = "import sys; sys.path.insert(0, 'yourtube'); import dashboard, voice, local_asr; print('faster_whisper' in sys.modules)"
+        code = "import sys; sys.path[:0] = ['yourtube/' + g for g in ('core', 'sources', 'ai', 'search', 'media', 'server', 'cli')]; import dashboard, voice, local_asr; print('faster_whisper' in sys.modules)"
         result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout.strip(), "False")

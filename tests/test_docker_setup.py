@@ -23,7 +23,7 @@ print(json.dumps([storage.DB_PATH, llm.SETTINGS_PATH, classifier.TAXONOMY_PATH,
 
     def clean_env(self):
         env = {"PATH": os.environ.get("PATH", ""),
-               "PYTHONPATH": os.path.join(ROOT, "yourtube") + os.pathsep + ROOT}
+               "PYTHONPATH": os.pathsep.join([os.path.join(ROOT, "yourtube", g) for g in ("core", "sources", "ai", "search", "media", "server", "cli")] + [ROOT])}
         env.update({k: v for k, v in os.environ.items() if k.startswith("SYSTEMROOT")})
         return env
 

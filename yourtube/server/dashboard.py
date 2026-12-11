@@ -36,7 +36,7 @@ import interests_ai
 from classifier import load_taxonomy, save_taxonomy, classify_video, FALLBACK_CATEGORY
 from exporter import videos_to_csv, video_markdown, course_markdown, path_markdown, markdown_zip, safe_filename
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB_DIR = os.path.join(ROOT_DIR, "web")
 # The only files /download/ serves (name -> path, content type); nothing else on disk is reachable
 DOWNLOADS = {

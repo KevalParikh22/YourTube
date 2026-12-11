@@ -15,7 +15,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 
 - **Your data is not in git:** `yt_kb.db`, `settings.json` (AI keys and settings), `taxonomy.json` (categories) live in the repo folder (or in `YTKB_DATA_DIR`). Copy them from the old machine if you want the same library. Never commit them.
 - **Testing without touching real data:** copy the three files into a scratch folder and start with `YTKB_DATA_DIR=<scratch folder> .venv/bin/python dashboard.py --no-open --port 8799`. The start line prints a link with `?t=<token>`; open that link (the login cookie is per port, so two dashboards on two ports don't log each other out).
-- **Not in git on purpose** (commit `8583117`: development notes stay local): `docs/MANUAL-TESTS.md`, `docs/plan/`, `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `.conductor/`. The parts of them that matter for the next work are copied into this file (sections 3, 4 and the appendix). Copy the old machine's `docs/MANUAL-TESTS.md` too if you can; it also has the older sessions S1–S17.
+- **Not in git on purpose** (commit `8583117`: development notes stay local): `docs/internal/future/MANUAL-TESTS.md`, `docs/internal/future/`, `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `.conductor/`. The parts of them that matter for the next work are copied into this file (sections 3, 4 and the appendix). Copy the old machine's `docs/internal/future/MANUAL-TESTS.md` too if you can; it also has the older sessions S1–S17.
 - **Git on the old machine** had no identity set; commits used `git -c "user.name=Keval Parikh" -c "user.email=73889148+KevalParikh22@users.noreply.github.com" commit …`. The `gh` CLI was not installed, so pull requests were opened from the GitHub compare page.
 - In a git worktree there is no `.venv`; use the main checkout's (`/path/to/YourTube/.venv/bin/python`).
 
@@ -23,9 +23,9 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 
 | # | Task | Size | Where | Notes |
 |---|---|---|---|---|
-| 1 **Done** | **Price for Gemini 3.5 Flash-Lite** (and any other model you use) | XS | `yourtube/llm.py` `PRICES` | Added `gemini-3.5-flash-lite` (`$0.30` / `$2.50` per 1M tokens) and `gemini-3.8-flash` (`$0.75` / `$3.75`) to `PRICES`, plus `CostTest` in `tests/test_llm.py`. |
+| 1 **Done** | **Price for Gemini 3.5 Flash-Lite** (and any other model you use) | XS | `yourtube/ai/llm.py` `PRICES` | Added `gemini-3.5-flash-lite` (`$0.30` / `$2.50` per 1M tokens) and `gemini-3.8-flash` (`$0.75` / `$3.75`) to `PRICES`, plus `CostTest` in `tests/test_llm.py`. |
 | 2 | **Run the manual tests** S18–S24 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
-| 3 | **Token saving, rest** | M | `yourtube/llm.py`, `rater.py`, `summarizer.py`, `storage.py` | (a) Claude prompt caching: the prompt must be sent as two text blocks (fixed instructions with `cache_control: {"type": "ephemeral"}`, then the video), which means `build_prompt` returns the two parts and `make_completer`/`_anthropic` accept them. (b) Count cached tokens at their lower price: Gemini `usageMetadata.cachedContentTokenCount`, OpenAI `usage.prompt_tokens_details.cached_tokens`, Claude `usage.cache_read_input_tokens` (today they are all priced as normal input, so Usage over-reports). (c) Rate from an existing summary instead of the transcript. (d) `video_id` column in `ai_usage`. (e) Show actual vs estimated cost after a run. Details: [token-tracking.md](token-tracking.md). |
+| 3 | **Token saving, rest** | M | `yourtube/ai/llm.py`, `rater.py`, `summarizer.py`, `storage.py` | (a) Claude prompt caching: the prompt must be sent as two text blocks (fixed instructions with `cache_control: {"type": "ephemeral"}`, then the video), which means `build_prompt` returns the two parts and `make_completer`/`_anthropic` accept them. (b) Count cached tokens at their lower price: Gemini `usageMetadata.cachedContentTokenCount`, OpenAI `usage.prompt_tokens_details.cached_tokens`, Claude `usage.cache_read_input_tokens` (today they are all priced as normal input, so Usage over-reports). (c) Rate from an existing summary instead of the transcript. (d) `video_id` column in `ai_usage`. (e) Show actual vs estimated cost after a run. Details: [token-tracking.md](token-tracking.md). |
 | 4 **Done** | **Daily budget field polish** | XS | `web/static/app.js` (`viewAI`, search `daily-cap`) | Added the **Daily budget** heading, `.route` field row (`max="1000"`, `placeholder="No cap"`), and the hint covering all cloud AI (Claude included), local midnight reset, and empty = no cap. |
 | 5 | **Courses and learning paths, rest** | M | `summarizer.py`, `storage.py`, `exporter.py`, `app.js` | Markdown export of a whole learning path; reorder videos in a path after it is made; make a path from a playlist in one click. Reminders need a notification mechanism first (none exists; the dashboard only runs locally). Idea: split parts at topic changes with the LLM instead of chapters/pauses. Details: [video-course.md](video-course.md). |
 | 6 | **One output language, rest** | S | `classifier.py`, `knowledge.py` | Category names and keywords stay in their language (keywords must match the videos' own titles); knowledge pages made in an old language are not flagged. Details: [language-consistency.md](language-consistency.md). |
@@ -38,12 +38,12 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 
 - Stack: Python 3 standard library only (`http.server`, `sqlite3`) in `yourtube/`; vanilla JS single-page app in `web/static/app.js` + `app.css`; yt-dlp for YouTube. No new dependencies or JS/CSS libraries without asking.
 - Tests: `unittest` in `tests/`, one file per module; `tests/__init__.py` points every module at throwaway files. `tests/test_retrieval.py` fails when run alone but passes in the full suite (known, old).
-- Every `/api/` route in `yourtube/dashboard.py` must be in `docs/openapi.json` (`tests/test_openapi.py` checks both ways; new tags must also be added to `ALLOWED_TAGS` there). Edit `openapi.json` by hand in small hunks; never rewrite it with `json.dump` (that reformats 4,000 lines).
+- Every `/api/` route in `yourtube/server/dashboard.py` must be in `docs/openapi.json` (`tests/test_openapi.py` checks both ways; new tags must also be added to `ALLOWED_TAGS` there). Edit `openapi.json` by hand in small hunks; never rewrite it with `json.dump` (that reformats 4,000 lines).
 - Settings: `llm.load_settings()`; defaults in `llm.default_settings()`, sent to the UI by `llm.public_settings()`, saved through `POST /api/ai/settings` (validate every new field there).
 - Cloud AI calls go through `llm._open` (pacing, retries, `QuotaError`, daily budget) except Claude, which uses the SDK in `llm._anthropic` (it calls `check_cap` itself). Every cloud call records usage with `llm.record_usage`.
 - Long-running work is a task in `dashboard.Job` (`JOB.start(kind, label, fn, key=…, not_before=…)`); AI tasks run in the AI lane (`lane_for`), which may be "local" or "cloud".
 - UI text: plain English, short sentences. Keep the existing patterns (`data-act` click handlers, `data-change` change handlers, `toast`, `queued`, `saveAi`).
-- Manual tests: anything a person must check by hand gets rows in `docs/MANUAL-TESTS.md` (session table row + `| # | Test | Steps | Expect | Result |` table, dated). Number new sessions after the highest S-number (next: **S25**).
+- Manual tests: anything a person must check by hand gets rows in `docs/internal/future/MANUAL-TESTS.md` (session table row + `| # | Test | Steps | Expect | Result |` table, dated). Number new sessions after the highest S-number (next: **S25**).
 - Never touch `yt_kb.db`, `settings.json`, `taxonomy.json`.
 
 ## 4. Working with conductor-ai (how the roadmap was built)
@@ -54,20 +54,20 @@ Claude Code plans and reviews; `conductor-ai` (installed globally with npm, v0.1
 conductor-ai doctor                                        # providers ready?
 conductor-ai init --controller claude-code --verify "<path>/.venv/bin/python -m unittest"
 # then fill section 1 of the generated AGENTS.md with the rules in section 3 above
-conductor-ai plan check docs/plan/<feature>.md             # every task needs files, checkable acceptance, verify, ≤4 files besides tests
-conductor-ai batch --plan docs/plan/<feature>.md --tasks T1,T2   # parallel, one worktree each, branch conductor/<id>
+conductor-ai plan check docs/internal/future/<feature>.md             # every task needs files, checkable acceptance, verify, ≤4 files besides tests
+conductor-ai batch --plan docs/internal/future/<feature>.md --tasks T1,T2   # parallel, one worktree each, branch conductor/<id>
 conductor-ai diff conductor/T1                             # review before merging
 git merge --no-ff conductor/T1 && conductor-ai worktree rm T1
 ```
 
 What we learned:
-- Write concrete **Design notes** in the plan (function names, signatures, exact behaviour): workers must not make design decisions. Template: `docs/plan/_TEMPLATE.md` (created by `init`).
+- Write concrete **Design notes** in the plan (function names, signatures, exact behaviour): workers must not make design decisions. Template: `docs/internal/_TEMPLATE.md` (created by `init`).
 - codex-cli's sandbox blocks local sockets, so the dashboard's HTTP tests fail inside it and it reports **PARTIAL** even when the work is complete; conductor's own verify still says PASS. Read the diff, merge it yourself, and run the full suite. Because of this, `batch --all` stops its dependency chain; run dependent tasks one batch at a time instead.
 - A `repro:` line must be a command that **fails** before the fix, or conductor refuses the task (`--allow-no-repro` skips the check).
 - Tasks that touch the same files (`app.js`, `dashboard.py`) should depend on each other, not run in parallel.
 - Always check the worker's claims: one docs worker wrote "stale or ready pages" where it meant "stale or unbuilt"; one filter counted every video with details as "has a transcript" (the right check is `v.details.sources`, the saved transcripts).
 
-## Appendix: pending manual tests (copy of `docs/MANUAL-TESTS.md` S18–S24)
+## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S24)
 
 Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note what you saw in the Result column, especially anything confusing, wrong or slow.
 

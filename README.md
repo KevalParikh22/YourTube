@@ -83,7 +83,7 @@ For manual setup, GPU drivers, and detailed configuration, see [docs/SETUP.md](d
 ## Project layout
 
 ```text
-yourtube/          Application modules (ingest, storage, classifier, AI, search, etc.)
+yourtube/          Application modules, grouped by area (core, sources, ai, search, media, server, cli); see yourtube/README.md
 dashboard.py       Dashboard server entry point shim
 main.py            CLI and sync pipeline entry point shim
 local_setup.py     Local AI and GPU detection entry point shim

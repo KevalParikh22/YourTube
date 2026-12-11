@@ -38,7 +38,7 @@ CourseIt does not offer export, reminders or offline/local AI; YourTube already 
 Everything above marked **Done** is merged (PRs #6 and #7). What is left:
 
 ### 1. Check the course with a real AI
-Every course feature so far was tested with a fake AI on a scratch copy. Still to check by hand (local list S13.1–S13.12 in `docs/MANUAL-TESTS.md`, which is not in git):
+Every course feature so far was tested with a fake AI on a scratch copy. Still to check by hand (local list S13.1–S13.12 in `docs/internal/future/MANUAL-TESTS.md`, which is not in git):
 - Parts are 20–40 min and start at sensible places (chapters or topic changes), not mid-sentence.
 - Part summaries, key points and actions are useful; the quiz questions are fair and their "Replay the moment" times are right.
 - Parts appear one by one while the course is written; Stop then **Continue** writes only the missing ones.

@@ -28,8 +28,7 @@ docs/plan/
 docs/PRD-*.md
 docs/PLAN-*.md
 docs/Phase-0-Research-and-Improvements.md
-docs/MANUAL-TESTS.md
-docs/future/
+docs/internal/
 spikes/
 
 # >>> conductor: local files, not committed (conductor init --share keeps them in git)

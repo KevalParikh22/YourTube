@@ -20,7 +20,7 @@ import time
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _DATA_DIR = os.environ.get("YTKB_DATA_DIR") or ROOT
 CACHE = os.path.join(_DATA_DIR, "media_cache", "asr")   # git-ignored; emptied at the start of each run
 
@@ -512,8 +512,10 @@ def run_asr_isolated(video_ids: Optional[List[str]] = None, should_stop: Callabl
     import subprocess
     import sys
     import threading
+    child_path = os.pathsep.join(os.path.join(ROOT, "yourtube", g) for g in ("core", "sources", "ai", "search", "media", "server", "cli"))
+    child_env = dict(os.environ, PYTHONPATH=child_path + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""))
     child = subprocess.Popen([sys.executable, "-u", os.path.abspath(__file__), _json.dumps(video_ids)],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=child_env)
 
     def _watch():
         while child.poll() is None:

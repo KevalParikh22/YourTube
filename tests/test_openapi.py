@@ -16,7 +16,7 @@ import dashboard
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEC_PATH = os.path.join(ROOT_DIR, "docs", "openapi.json")
-DASHBOARD_PATH = os.path.join(ROOT_DIR, "yourtube", "dashboard.py")
+DASHBOARD_PATH = os.path.join(ROOT_DIR, "yourtube", "server", "dashboard.py")
 
 ALLOWED_TAGS = {
     "Library", "Videos", "Categories", "AI", "Ask", "Search",
@@ -83,7 +83,7 @@ class OpenApiTest(unittest.TestCase):
         for key in ("YTKB_DB", "YTKB_DATA_DIR", "YTKB_SETTINGS", "YTKB_TAXONOMY", "YTKB_LOG_DIR"):
             env.pop(key, None)
         code = (
-            f"import sys; sys.path.insert(0, {os.path.join(ROOT_DIR, 'yourtube')!r}); "
+            f"import sys; sys.path[:0] = {[os.path.join(ROOT_DIR, 'yourtube', g) for g in ("core", "sources", "ai", "search", "media", "server", "cli")]!r}; "
             "import os, storage, dashboard; "
             f"root = {ROOT_DIR!r}; "
             "assert storage.DB_PATH == os.path.join(root, 'yt_kb.db'), storage.DB_PATH; "

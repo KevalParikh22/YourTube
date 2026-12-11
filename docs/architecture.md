@@ -5,9 +5,9 @@ Map of the codebase. The user guide is `docs/SETUP.md`.
 ## Folders
 
 - **Project root:** Entry point shims (`dashboard.py`, `main.py`, `local_setup.py`), dependency manifests (`requirements.txt`, `requirements-local.txt`, `requirements-nvidia.txt`), configuration, and local data files (`yt_kb.db`, `settings.json`, `taxonomy.json`).
-- **`yourtube/`:** Application modules (one module per pipeline stage: ingest, storage, classifier, AI, search, etc.). Added to `sys.path` by entry points and tests.
+- **`yourtube/<area>/`:** Application modules grouped by area (`core/` (storage, classifier, metrics, exporter, files, applog, parallel), `sources/` (extractor, enrich: reads YouTube), `ai/` (llm and the AI tasks: rating, summaries, knowledge, Ask, interests), `search/` (embedder, retrieval), `media/` (local and cloud transcription, slides, voice, local AI setup), `server/` (dashboard), `cli/` (main)). Every area folder is added to `sys.path` by entry points and tests.
 - **`web/`:** Dashboard frontend: `web/index.html` (markup), `web/static/app.js` and `app.css` (the app, served no-cache), fonts and icon, `web/static/api.html` plus the pinned `swagger/` bundle for `/docs/api`. Everything under `/static/` goes through the `dashboard.STATIC` allow-list.
-- **`yourtube/files.py`:** Settings → Storage: `usage()`, `backup()` / `restore()` (SQLite backup API; never settings.json), `clear(key)`, `save_export()` (every export is also kept in `exports/`).
+- **`yourtube/core/files.py`:** Settings → Storage: `usage()`, `backup()` / `restore()` (SQLite backup API; never settings.json), `clear(key)`, `save_export()` (every export is also kept in `exports/`).
 - **`docs/openapi.json`:** OpenAPI 3.1 description of every `/api/` route; `tests/test_openapi.py` fails when a route is added without it.
 - **`docs/`:** Documentation index (`docs/README.md`), setup guide (`docs/SETUP.md`), architecture map and the API description (`docs/openapi.json`).
 - **`scripts/`:** Linux/macOS and Windows setup and service scripts (`scripts/setup.sh`, `scripts/service.sh`, `scripts/setup.ps1`, `scripts/service.ps1`).
@@ -15,21 +15,21 @@ Map of the codebase. The user guide is `docs/SETUP.md`.
 
 ## Data flow
 
-1. **Ingest:** The root `main.py` runs `yourtube/main.py`, which calls `extractor.extract_playlist_metadata` (or dashboard sync routes through the same pipeline). `extractor.py` uses `yt-dlp` to read playlist metadata; private playlists and Watch Later can use browser or file cookies.
-2. **Classify and persist:** `yourtube/classifier.py` applies taxonomy rules; `yourtube/storage.py` saves playlist/video state to SQLite. Missing source videos are flagged as removed and kept locally.
-3. **Enrich and analyze:** `yourtube/enrich.py` fetches descriptions, chapters, and captions; `yourtube/local_asr.py` optionally transcribes locally with Whisper; `yourtube/local_visual.py` reads slide frames. `yourtube/ai_classifier.py` proposes category suggestions, while `yourtube/rater.py` rates videos. `yourtube/llm.py` provides configurable AI providers.
-4. **Search and ask:** `yourtube/storage.py` maintains text search (SQLite FTS5) and transcript sources; `yourtube/embedder.py` builds meaning-based vector indexes; `yourtube/retrieval.py` retrieves matching material; `yourtube/asker.py` answers with cited moments.
-5. **Present and export:** `dashboard.py` (via `yourtube/dashboard.py`) serves the local API and `web/index.html`; `yourtube/metrics.py` and `yourtube/exporter.py` provide watch-time calculations and export formats (CSV, JSON, Markdown notes).
+1. **Ingest:** The root `main.py` runs `yourtube/cli/main.py`, which calls `extractor.extract_playlist_metadata` (or dashboard sync routes through the same pipeline). `extractor.py` uses `yt-dlp` to read playlist metadata; private playlists and Watch Later can use browser or file cookies.
+2. **Classify and persist:** `yourtube/core/classifier.py` applies taxonomy rules; `yourtube/core/storage.py` saves playlist/video state to SQLite. Missing source videos are flagged as removed and kept locally.
+3. **Enrich and analyze:** `yourtube/sources/enrich.py` fetches descriptions, chapters, and captions; `yourtube/media/local_asr.py` optionally transcribes locally with Whisper; `yourtube/media/local_visual.py` reads slide frames. `yourtube/ai/ai_classifier.py` proposes category suggestions, while `yourtube/ai/rater.py` rates videos. `yourtube/ai/llm.py` provides configurable AI providers.
+4. **Search and ask:** `yourtube/core/storage.py` maintains text search (SQLite FTS5) and transcript sources; `yourtube/search/embedder.py` builds meaning-based vector indexes; `yourtube/search/retrieval.py` retrieves matching material; `yourtube/ai/asker.py` answers with cited moments.
+5. **Present and export:** `dashboard.py` (via `yourtube/server/dashboard.py`) serves the local API and `web/index.html`; `yourtube/core/metrics.py` and `yourtube/core/exporter.py` provide watch-time calculations and export formats (CSV, JSON, Markdown notes).
 
 ## Key modules
 
-- **Root entry points:** `dashboard.py`, `main.py`, and `local_setup.py` are thin shims that insert `yourtube/` onto `sys.path` and run the corresponding module via `runpy`.
-- **`yourtube/main.py`:** CLI and sync pipeline; options include browser/cookies, playlist listing, details, AI suggestions, and embedding.
-- **`yourtube/dashboard.py`:** Local HTTP server, API handlers, and queued background jobs (`dashboard.Job`).
-- **`yourtube/storage.py`:** SQLite schema/migrations and persistence for playlists, video details, transcripts, search, embeddings, Q&A, and libraries.
-- **`yourtube/classifier.py`, `enrich.py`, `local_asr.py`, `local_visual.py`, `ai_classifier.py`, `rater.py`:** Categorization, metadata/caption fetching, optional local transcription and visual analysis, AI category proposals, and ratings.
-- **`yourtube/llm.py`, `embedder.py`, `retrieval.py`, `asker.py`:** AI provider configuration, embedding, retrieval, and question answering.
-- **`yourtube/metrics.py`, `exporter.py`, `tools.py`, `knowledge.py`, `voice.py`:** Watch-time metrics, exports, playlist tools, knowledge synthesis pages, and voice recording transcription.
+- **Root entry points:** `dashboard.py`, `main.py`, and `local_setup.py` are thin shims that insert the `yourtube/<area>/` folders onto `sys.path` and run the corresponding module via `runpy`.
+- **`yourtube/cli/main.py`:** CLI and sync pipeline; options include browser/cookies, playlist listing, details, AI suggestions, and embedding.
+- **`yourtube/server/dashboard.py`:** Local HTTP server, API handlers, and queued background jobs (`dashboard.Job`).
+- **`yourtube/core/storage.py`:** SQLite schema/migrations and persistence for playlists, video details, transcripts, search, embeddings, Q&A, and libraries.
+- **`yourtube/core/classifier.py`, `enrich.py`, `local_asr.py`, `local_visual.py`, `ai_classifier.py`, `rater.py`:** Categorization, metadata/caption fetching, optional local transcription and visual analysis, AI category proposals, and ratings.
+- **`yourtube/ai/llm.py`, `embedder.py`, `retrieval.py`, `asker.py`:** AI provider configuration, embedding, retrieval, and question answering.
+- **`yourtube/core/metrics.py`, `exporter.py`, `tools.py`, `knowledge.py`, `voice.py`:** Watch-time metrics, exports, playlist tools, knowledge synthesis pages, and voice recording transcription.
 
 ## Run and test
 
