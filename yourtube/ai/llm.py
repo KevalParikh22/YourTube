@@ -193,6 +193,7 @@ def default_settings() -> Dict[str, Any]:
         "auto_index": False,      # update the meaning index after every sync/details/AI task; off: Update index on click
         # Rate/Summarise of longer videos wait for start; a night task still running at end stops and waits a day
         "night": {"on": False, "minutes": 90, "start": "01:00", "end": "06:00"},
+        "channel_suggestions_hidden": [],   # channel names the user said Not interested to (Followed channels)
         "rating_formula": {},     # overrides of rater.DEFAULT_FORMULA (weights, interest penalty and bonus)
     }
 

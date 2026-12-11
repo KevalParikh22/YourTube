@@ -2,12 +2,13 @@
 
 **Problem:** You only get summaries for videos you add by hand. Following a channel should bring its new videos in and summarise them for you.
 
-**Status (2026-11-20):** steps 1 to 4 are done; step 5 is open.
+**Status (2026-12-11):** steps 1 to 5 are done.
 - `channels` table (`storage.follow_channel`, `get_channels`, `set_channel`, `unfollow_channel`). Following (`extractor.resolve_channel`: channel link, @handle, channel ID, or a video) records the channel's 15 newest uploads as seen, so only later uploads are added.
 - `dashboard._check_channels` reads each channel's uploads playlist (`UU…`, newest 15, `extractor.read_latest_uploads`), adds new videos to the source `_channel-<id>` (no URL, so a re-sync can't pull the whole history), sorts them, fetches details, and queues Rate/Summarise per channel (`auto`: add, details, rate, summarize), through the night queue when that is on.
 - Each check queues the next (`not_before`, every 1/3/6/12/24 h, default 6); the first runs 2 min after the dashboard starts. Checks only run while the dashboard runs.
 - UI: **Follow channel** in the video panel; Playlists → **Followed channels** (follow by link, what happens to new videos, interval, Check now, Unfollow); Home shows a **New from followed channels** card (up to 5 unwatched uploads from the last 7 days).
-- Not done: channel suggestions (step 5). A followed channel is shown as followed in the video panel by its name, not its ID.
+- Channel suggestions (step 5, done 2026-12-11): Playlists → Followed channels → **Suggested from what you watch** lists up to 5 channels with 3 or more videos completed or in progress (`storage.channel_suggestions`, `suggestions` in `GET /api/channels`), most watched first. **Follow** follows through one of those videos (the existing `/api/channels/follow`); **Not interested** adds the name to `settings.channel_suggestions_hidden` (`POST /api/channels/hide-suggestion`).
+- Still open: channels are matched by name, not ID (no channel ID is stored per video), both for "Following" in the video panel and for leaving followed channels out of the suggestions; a renamed channel would show up again.
 
 **Plan**
 1. Data: `channels` table (id, title, url, followed_at, last_checked, auto: none / details / summarise / rate+summarise, library).

@@ -2313,9 +2313,23 @@
                     },
                     "hours": {"type": "integer"},
                     "hour_choices": {"type": "array", "items": {"type": "integer"}},
-                    "next_check": {"type": ["string", "null"], "description": "Local time of the waiting check"}
+                    "next_check": {"type": ["string", "null"], "description": "Local time of the waiting check"},
+                    "suggestions": {
+                      "type": "array",
+                      "description": "Up to 5 channels to suggest following: 3 or more of their videos watched or in progress, not followed and not hidden, most watched first",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "channel": {"type": "string", "description": "Channel name as on its videos"},
+                          "watched": {"type": "integer", "description": "Its videos completed or in progress"},
+                          "total": {"type": "integer", "description": "Its videos in the library"},
+                          "video_id": {"type": "string", "description": "One watched video; POST /api/channels/follow with it as value"}
+                        },
+                        "required": ["channel", "watched", "total", "video_id"]
+                      }
+                    }
                   },
-                  "required": ["channels", "hours", "hour_choices", "next_check"]
+                  "required": ["channels", "hours", "hour_choices", "next_check", "suggestions"]
                 }
               }
             }
@@ -2401,6 +2415,24 @@
           "401": {"$ref": "#/components/responses/Error401"},
           "403": {"$ref": "#/components/responses/Error403"},
           "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
+    "/api/channels/hide-suggestion": {
+      "post": {
+        "tags": ["Channels"],
+        "summary": "Stop suggesting a channel to follow (Not interested); kept in settings.json as channel_suggestions_hidden",
+        "operationId": "hideChannelSuggestion",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Channel name as in suggestions"}}, "required": ["name"]}}}
+        },
+        "responses": {
+          "200": {"description": "Hidden", "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}}}},
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"}
         }
       }
     },

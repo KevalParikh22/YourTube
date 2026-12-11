@@ -1040,8 +1040,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({**files.usage(), "backups": files.list_backups(), "exports": files.list_exports()})
         if url.path == "/api/channels":
             next_check = next((t["not_before"] for t in JOB.snapshot()["queue"] if t["kind"] == "channels" and t["not_before"]), None)
-            return self._json({"channels": [{k: v for k, v in c.items() if k != "seen"} for c in storage.get_channels()],
-                               "hours": _channel_hours(), "hour_choices": list(CHANNEL_HOURS), "next_check": next_check})
+            channels = storage.get_channels()
+            hidden = [n for n in llm.load_settings().get("channel_suggestions_hidden") or [] if isinstance(n, str)]
+            return self._json({"channels": [{k: v for k, v in c.items() if k != "seen"} for c in channels],
+                               "hours": _channel_hours(), "hour_choices": list(CHANNEL_HOURS), "next_check": next_check,
+                               "suggestions": storage.channel_suggestions([c["title"] for c in channels] + list(hidden))})
         if url.path == "/api/ai/usage":
             midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)   # this computer's day
             utc = lambda t: t.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -1402,6 +1405,17 @@ class Handler(BaseHTTPRequestHandler):
                     for t in JOB.snapshot()["queue"]:
                         if t["kind"] == "channels" and t["not_before"]:
                             JOB.request_stop(t["id"])
+                return self._json({"ok": True})
+
+            if path == "/api/channels/hide-suggestion":
+                name = body.get("name")
+                if not isinstance(name, str) or not name.strip() or len(name) > 200:
+                    return self._error("Give the channel name (up to 200 characters)")
+                settings = llm.load_settings()
+                hidden = [n for n in settings.get("channel_suggestions_hidden") or []
+                          if isinstance(n, str) and n.lower() != name.strip().lower()]
+                settings["channel_suggestions_hidden"] = (hidden + [name.strip()])[-200:]   # newest 200
+                llm.save_settings(settings)
                 return self._json({"ok": True})
 
             if path in ("/api/channels/estimate", "/api/channels/import"):

@@ -485,6 +485,25 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(job.snapshot()["queue"], [])                 # last channel gone: its check too
         self.assertEqual(self.call("/api/channels/unfollow", {"id": cid})[0], 404)
 
+    def test_channel_suggestions_leave_out_followed_and_hidden(self):
+        self._no_channels()
+        self.addCleanup(self._no_channels)
+        saved = llm.load_settings()
+        self.addCleanup(llm.save_settings, saved)
+        storage.save_playlist(playlist("PL_SUGGEST"), [video(f"sg{i}", channel="Suggest Me") for i in range(3)]
+                              + [video(f"sf{i}", channel="Followed Already") for i in range(3)])
+        storage.update_videos([f"sg{i}" for i in range(3)] + [f"sf{i}" for i in range(3)], status="completed")
+        storage.follow_channel("UC" + "f" * 22, "followed already", seen=[])   # matched by name, any case
+        names = lambda: [s["channel"] for s in self.call("/api/channels")[1]["suggestions"]]
+        self.assertIn("Suggest Me", names())
+        self.assertNotIn("Followed Already", names())
+        for bad in ({}, {"name": ""}, {"name": "  "}, {"name": "x" * 201}, {"name": 3}):
+            self.assertEqual(self.call("/api/channels/hide-suggestion", bad)[0], 400, bad)
+        self.assertEqual(self.call("/api/channels/hide-suggestion", {"name": "Suggest Me"}), (200, {"ok": True}))
+        self.assertEqual(self.call("/api/channels/hide-suggestion", {"name": "suggest me"}), (200, {"ok": True}))
+        self.assertNotIn("Suggest Me", names())
+        self.assertEqual(llm.load_settings()["channel_suggestions_hidden"], ["suggest me"])   # one entry, newest spelling
+
     def test_run_now_endpoint(self):
         self.assertEqual(self.call("/api/job/run-now", {"id": "x"})[0], 400)
         self.assertEqual(self.call("/api/job/run-now", {"id": 987654})[0], 404)

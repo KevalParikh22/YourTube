@@ -753,6 +753,13 @@ function viewChannels() {
   return `<section class="section card">${head}
     <p class="note">New uploads from these channels are added to your library by themselves${tip('Every few hours while the dashboard runs, YourTube reads the newest uploads of each channel (anonymously) and adds the new ones to a source named after the channel, then fetches their details and rates or summarises them as chosen. The videos already there when you follow are not added. Unfollowing keeps the videos.')}</p>
     ${list}
+    ${(C.suggestions || []).length ? `<h3 style="font-size:14px;margin:18px 0 0">Suggested from what you watch</h3>
+    <div class="tbl-wrap"><table class="tbl tbl-cards"><tbody>${C.suggestions.map(s => `<tr>
+      <td data-label="Channel">${esc(s.channel)}<div class="faint" style="font-size:12px">${s.watched} watched of ${s.total} in your library</div></td>
+      <td data-label="Actions" class="r"><span style="display:inline-flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-text" data-act="channel-follow" data-value="${esc(s.video_id)}" data-job-btn title="Add this channel's new uploads to your library by themselves">Follow</button>
+        <button class="btn-text" data-act="channel-hide" data-name="${esc(s.channel)}">Not interested</button></span></td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Channels with at least 3 videos you watched or are watching. Follow uses the New videos choice below.</p>` : ''}
     <div class="route" style="margin-top:14px"><label class="field-label" style="margin:0" for="ch-value">Follow</label>
       <input type="text" id="ch-value" placeholder="Channel link, @handle or a video link" style="width:100%"></div>
     <div class="route"><label class="field-label" style="margin:0" for="ch-auto">New videos</label>${auto('summarize', 'id="ch-auto"')}</div>
@@ -2819,6 +2826,10 @@ document.addEventListener('click', async e => {
       catch (err) { toast(err.message, true); }
       break;
     }
+    case 'channel-hide':
+      try { await api('/api/channels/hide-suggestion', { name: el.dataset.name }); await loadChannels(); toast(`${el.dataset.name} won't be suggested again`); }
+      catch (err) { toast(err.message, true); }
+      break;
     case 'channel-unfollow':
       if (!confirm(`Stop following ${el.dataset.title}? Its videos already in your library stay.`)) break;
       try { await api('/api/channels/unfollow', { id: el.dataset.id }); await loadChannels(); toast(`Unfollowed ${el.dataset.title}`); } catch (err) { toast(err.message, true); }

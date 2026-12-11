@@ -1906,6 +1906,27 @@ def unfollow_channel(channel_id: str, db_path: str = DB_PATH) -> bool:
         conn.commit()
     return bool(gone)
 
+CHANNEL_SUGGEST_MIN = 3   # watched videos before a channel is suggested to follow
+
+def channel_suggestions(exclude: Iterable[str] = (), limit: int = 5, min_watched: int = CHANNEL_SUGGEST_MIN,
+                        db_path: str = DB_PATH) -> List[Dict[str, Any]]:
+    """
+    Channels to suggest following, from what was watched: [{'channel', 'watched', 'total', 'video_id'}], most watched
+    first. watched = completed or in progress; video_id is one of those, enough to follow the channel. Channels are
+    matched by name, as followed ones are; exclude holds names to leave out (followed or hidden), any case.
+    """
+    skip = {(name or "").strip().lower() for name in exclude}
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        rows = conn.execute("""
+            SELECT channel, SUM(status IN ('completed', 'in_progress')) AS watched, COUNT(*) AS total,
+                   MAX(CASE WHEN status IN ('completed', 'in_progress') THEN video_id END) AS video_id
+            FROM videos
+            WHERE TRIM(COALESCE(channel, '')) != '' AND channel != 'Unknown Channel'
+            GROUP BY channel HAVING watched >= ?
+            ORDER BY watched DESC, total DESC, channel""", (int(min_watched),)).fetchall()
+    return [dict(r) for r in rows if r["channel"].strip().lower() not in skip][:max(0, int(limit))]
+
 def save_queued_task(kind: str, label: str, args: Dict[str, Any], not_before: str, db_path: str = DB_PATH) -> int:
     """Keeps a task waiting for the night; returns its row id."""
     init_db(db_path)

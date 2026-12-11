@@ -659,3 +659,29 @@ class IndexActivityTest(unittest.TestCase):
         for a in all_acts:
             self.assertEqual(a["kind"], "index")
             self.assertEqual(a["ok"], 1)
+
+
+class ChannelSuggestionTest(unittest.TestCase):
+    def setUp(self):
+        self.db = temp_db()
+        vids = ([video(f"a{i}", channel="Andrej") for i in range(5)] + [video(f"b{i}", channel="Bob Talks") for i in range(4)]
+                + [video(f"c{i}", channel="Casual") for i in range(6)] + [video(f"u{i}", channel="Unknown Channel") for i in range(4)])
+        storage.save_playlist(playlist("PLS"), vids, db_path=self.db)
+        storage.update_videos(["a0", "a1", "a2", "a3"], status="completed", db_path=self.db)
+        storage.update_videos(["b0", "b1"], status="completed", db_path=self.db)
+        storage.update_videos(["b2"], status="in_progress", db_path=self.db)
+        storage.update_videos(["c0", "c1"], status="completed", db_path=self.db)   # 2 watched: below the minimum
+        storage.update_videos(["c2", "c3"], status="skipped", db_path=self.db)     # skipped is not watched
+        storage.update_videos([f"u{i}" for i in range(4)], status="completed", db_path=self.db)
+
+    def test_most_watched_first_with_a_watched_video_to_follow_by(self):
+        got = storage.channel_suggestions(db_path=self.db)
+        self.assertEqual([(s["channel"], s["watched"], s["total"]) for s in got], [("Andrej", 4, 5), ("Bob Talks", 3, 4)])
+        self.assertIn(got[0]["video_id"], {"a0", "a1", "a2", "a3"})
+        self.assertIn(got[1]["video_id"], {"b0", "b1", "b2"})
+
+    def test_excluded_names_any_case_limit_and_minimum(self):
+        self.assertEqual([s["channel"] for s in storage.channel_suggestions(["andrej "], db_path=self.db)], ["Bob Talks"])
+        self.assertEqual(len(storage.channel_suggestions(limit=1, db_path=self.db)), 1)
+        self.assertEqual([s["channel"] for s in storage.channel_suggestions(min_watched=2, db_path=self.db)],
+                         ["Andrej", "Bob Talks", "Casual"])
