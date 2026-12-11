@@ -177,6 +177,77 @@ class UsageTest(unittest.TestCase):
         self.assertEqual(llm.run_usage_line(llm.start_run()), "")   # nothing sent: no line
 
 
+class CacheTest(unittest.TestCase):
+    """Cached input is billed at the cache-read rate; each provider reports it differently."""
+    setUp = UsageTest.setUp   # reuse the usage table set-up and helpers without repeating UsageTest's tests
+    _settings = UsageTest._settings
+    rows = UsageTest.rows
+
+    def _stored(self):   # the unrounded row (usage_summary rounds cost to 4 places)
+        import storage
+        with storage.get_connection() as conn:
+            return dict(conn.execute("SELECT tokens_in, tokens_out, cost FROM ai_usage").fetchone())
+
+    def _claude_reply(self, **usage):
+        import types
+        block = types.SimpleNamespace(type="text", text="{}")
+        return types.SimpleNamespace(usage=types.SimpleNamespace(**usage), stop_reason="end_turn", content=[block])
+
+    def test_claude_sends_the_fixed_prefix_as_a_cached_block(self):
+        fake = mock.MagicMock()
+        fake.messages.create.return_value = fake.beta.messages.create.return_value = self._claude_reply(
+            input_tokens=5, output_tokens=1)
+        prompt = llm.CachedPrompt("Fixed instructions", "Video details")
+        with mock.patch("anthropic.Anthropic", return_value=fake), \
+                mock.patch.object(llm, "check_cap"), mock.patch.object(llm, "load_settings", return_value={}):
+            llm._anthropic({"model": "claude-sonnet-5-5"}, "k", "system", prompt)
+        sent = fake.beta.messages.create.call_args or fake.messages.create.call_args   # models with fallbacks use beta
+        blocks = sent.kwargs["messages"][0]["content"]
+        self.assertEqual(blocks[0], {"type": "text", "text": "Fixed instructions", "cache_control": {"type": "ephemeral"}})
+        self.assertEqual(blocks[1], {"type": "text", "text": "Video details"})
+
+    def test_claude_cache_reads_and_writes_are_priced_apart(self):
+        # Sonnet 5.5: $2 in, $0.10 cache read, $2.50 cache write, $10 out per million
+        reply = self._claude_reply(input_tokens=100, cache_read_input_tokens=800,
+                                   cache_creation_input_tokens=200, output_tokens=50)
+        fake = mock.MagicMock()
+        fake.messages.create.return_value = fake.beta.messages.create.return_value = reply
+        with mock.patch("anthropic.Anthropic", return_value=fake), \
+                mock.patch.object(llm, "check_cap"), mock.patch.object(llm, "load_settings", return_value={}):
+            llm.make_completer(self._settings("anthropic", "claude-sonnet-5-5"), "rate")(
+                "system", llm.CachedPrompt("a", "b"))
+        row = self._stored()
+        self.assertEqual((row["tokens_in"], row["tokens_out"]), (1100, 50))
+        expected = (100 * 2.00 + 800 * 0.10 + 200 * 2.50 + 50 * 10.00) / 1e6
+        self.assertAlmostEqual(row["cost"], expected, places=9)
+
+    def test_openai_cached_prompt_tokens_are_priced_at_the_cache_rate(self):
+        reply = {"choices": [{"message": {"content": "{}"}}],
+                 "usage": {"prompt_tokens": 1000, "completion_tokens": 100,
+                           "prompt_tokens_details": {"cached_tokens": 600}}}
+        with mock.patch.object(llm, "_post_json", return_value=reply):
+            llm.make_completer(self._settings("openai", "gpt-5.4-mini"), "rate")("s", "p")
+        row = self._stored()
+        self.assertEqual(row["tokens_in"], 1000)
+        # gpt-5.4-mini: $0.75 in, $0.075 cached, $4.50 out per million
+        self.assertAlmostEqual(row["cost"], (400 * 0.75 + 600 * 0.075 + 100 * 4.50) / 1e6, places=9)
+
+    def test_gemini_cached_content_is_inside_the_prompt_count_and_priced_cheaper(self):
+        reply = {"candidates": [{"content": {"parts": [{"text": "{}"}]}}],
+                 "usageMetadata": {"promptTokenCount": 1000, "cachedContentTokenCount": 600,
+                                   "candidatesTokenCount": 100}}
+        with mock.patch.object(llm, "_post_json", return_value=reply):
+            llm.make_completer(self._settings("gemini", "gemini-2.5-flash"), "rate")("s", "p")
+        row = self._stored()
+        self.assertEqual(row["tokens_in"], 1000)
+        # gemini-2.5-flash: $0.30 in, $0.03 cached, $2.50 out per million
+        self.assertAlmostEqual(row["cost"], (400 * 0.30 + 600 * 0.03 + 100 * 2.50) / 1e6, places=9)
+
+    def test_cache_counts_never_exceed_the_prompt(self):
+        self.assertAlmostEqual(llm.price_of("openai", "gpt-5.4-mini", 1000, 0, cached_in=5000),
+                               round(1000 * 0.075 / 1e6, 6))
+
+
 class CostTest(unittest.TestCase):
     def setUp(self):
         import storage
