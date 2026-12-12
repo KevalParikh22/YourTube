@@ -100,6 +100,32 @@ Add every new route to `docs/openapi.json` (parity test): `GET /api/files/tables
   - [ ] no other file changes; `storage.py` untouched
 - **verify:** `.venv/bin/python -m unittest`
 
+### T3: Storage page shows database parts, playlist sizes and the drop-old-vectors button
+- **role:** build
+- **provider:** codex-cli
+- **status:** todo
+- **depends on:** T2
+- **files:** `web/static/app.js`, `web/static/app.css`
+- **steps:**
+  1. In `viewStorage()` (web/static/app.js), right after the "On this computer" section, add a section `<section class="section card storage-card">` with heading `<h2 class="h">Inside the database</h2>`. Data: `data.database` (list of `{key, label, bytes, rows}`; the last item has key `free`).
+     - One row per item except `free`: label, a bar, size, row count. The bar is `<div class="storage-bar"><span style="width:N%"></span></div>` where N is the item's bytes as a percentage of the largest item's bytes (round to 1 decimal; 0 when the largest is 0). Size uses `storageBytes()`. Rows show as e.g. `228,010 rows` using `Number(rows).toLocaleString()`.
+     - If any item's `bytes` is null, show no bars and write "size unknown" instead of a size, and add `<p class="note">This SQLite build can't measure sizes; row counts only.</p>`.
+     - Under the list: `<p class="note">Free space inside the file: X</p>` from the `free` item, only when its bytes is greater than 0.
+     - When `data.other_vectors > 0`: a note `Vectors from embedding models you no longer use: X.` and a button `<button class="btn btn-sm" data-act="storage-prune" data-size="X">Drop old vectors</button>` (X = `storageBytes(data.other_vectors)`, escaped with `esc()`).
+     - When `data.database` is missing or empty, leave the section out.
+  2. After that, add a section with heading `<h2 class="h">By playlist</h2>`, a note `<p class="note">Transcripts, search pieces and vectors per playlist (estimate). A video in two playlists counts in both. Finished playlists can be archived on the Sources page to free this space.</p>`, and a table `<table class="tbl tbl-cards">` with columns Playlist, Videos, Size, Status. Rows from `data.playlists` in the order given. Each cell has a `data-label` like the other tables. Title through `esc()`, wrapped in `<a href="#/sources">`. Status is "Archived" when `archived` is true, otherwise empty. Empty list: one row `<tr><td colspan="4">No playlists yet.</td></tr>`.
+  3. In the click handler, add `case 'storage-prune':` next to `case 'storage-clear':`. It asks `confirm('Drop ' + size + ' of vectors from embedding models you no longer use? If you switch back to one of them, its meaning index is built again.')`; on yes it calls `queued(await api('/api/files/prune-vectors', {}), 'Drop old vectors')` inside try/catch with `toast(err.message, true)` on error, the same way `storage-backup` does. Do not reload storage in the handler: the task-finished hook already clears `S.storage` for kind `prune`.
+  4. In web/static/app.css next to `.storage-card` add `.storage-bar` (height 6px, background `var(--line)`, border-radius 3px, min-width 80px) and `.storage-bar span` (display block, height 100%, background `var(--accent)`, border-radius 3px). Use only existing CSS variables.
+  5. Change nothing else. No new API calls; all data comes from the existing `S.storage`.
+- **acceptance:**
+  - [ ] `viewStorage()` output contains "Inside the database" and "By playlist" when `S.storage` has `database` and `playlists`
+  - [ ] every playlist title and every label goes through `esc()`
+  - [ ] with `other_vectors` equal to 0 there is no `storage-prune` button
+  - [ ] with a null `bytes` the page shows "size unknown" and no `.storage-bar`
+  - [ ] `case 'storage-prune'` posts to `/api/files/prune-vectors` only after `confirm()` returns true
+  - [ ] only `web/static/app.js` and `web/static/app.css` change
+- **verify:** `.venv/bin/python -m unittest`
+
 **Verify:** `.venv/bin/python -m unittest`, then open `#/settings/storage` on the real library and check the numbers add up to the database size.
 
 **Done when:** you can see which part of the database and which playlist use the most space, free it with Archive / Remove / prune, and (in developer mode) find every data file's path without opening a terminal.
