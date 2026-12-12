@@ -43,3 +43,4 @@ Suggested order: fixes 1–5 and 7 (small, user-visible), then 3+6 together, 2, 
 - [roadmap-v2.md](roadmap-v2.md): v2 proposal (AI assistant that acts, voice search, learning goals, sample library and first-run path), merged from [Claude](ideas-claude.md), [codex](ideas-codex.md) and [agy](ideas-agy.md).
 - [mobile-remote-access.md](mobile-remote-access.md): the phone as a remote for the home computer over Tailscale (designed, not built); research behind it: [mobile-options.md](mobile-options.md).
 - [MANUAL-TESTS.md](MANUAL-TESTS.md): checks that need you (real playlists, hardware, cloud keys).
+- [storage-manager.md](storage-manager.md): what fills the database and which playlist uses the most space, Compact, drop old vectors, and a developer view with file paths (planned 2026-12-12).
