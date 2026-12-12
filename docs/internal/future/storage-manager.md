@@ -81,7 +81,7 @@ Add every new route to `docs/openapi.json` (parity test): `GET /api/files/breakd
 ### T1: Database breakdown and per-playlist sizes
 - **role:** build
 - **provider:** codex-cli
-- **status:** todo
+- **status:** done
 - **depends on:** none
 - **files:** `yourtube/core/files.py`, `tests/test_files.py`
 - **steps:**
