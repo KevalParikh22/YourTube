@@ -23,6 +23,7 @@ import webbrowser
 import contextvars
 import shutil
 import sqlite3
+import subprocess
 from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -438,6 +439,14 @@ def _vacuum():
         print(f"   The library file is {max(saved, 0) / 1e6:.1f} MB smaller.")
     except sqlite3.Error as e:
         print(f"Warning: could not compact the library file now ({e}); the space is reused by new data.")
+
+def _prune_vectors():
+    """Drops meaning-search vectors made by embedding models other than the one in use; switching back re-indexes."""
+    import embedder
+    model = embedder.model_name(llm.load_settings())
+    print(f"Dropped {storage.prune_embeddings(model)} vectors not made by {model}.")
+    _vacuum()
+    return True
 
 def _archive_playlist(playlist_id, title):
     """Frees a finished playlist's transcripts, slide text and search data (storage.archive_playlist)."""
@@ -899,6 +908,10 @@ class Handler(BaseHTTPRequestHandler):
     def _cookie_name(self):
         return f"{TOKEN_COOKIE}_{self.server.server_port}"
 
+    def _can_open_folder(self):
+        # A phone over Tailscale would open the folder on this computer, not on the phone; Docker has no desktop.
+        return self.client_address[0] in ("127.0.0.1", "::1") and not os.path.exists("/.dockerenv")
+
     def _host_ok(self):
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
         return host in ALLOWED_HOSTS
@@ -1037,7 +1050,20 @@ class Handler(BaseHTTPRequestHandler):
             headers = {"Content-Disposition": f'attachment; filename="{name}"'} if url.path.startswith("/download/") else None
             return self._send(200, data, ctype, extra_headers=headers)
         if url.path == "/api/files":
-            return self._json({**files.usage(), "backups": files.list_backups(), "exports": files.list_exports()})
+            import embedder
+            return self._json({**files.usage(), "backups": files.list_backups(), "exports": files.list_exports(),
+                               "database": files.db_breakdown(), "playlists": files.playlist_sizes(),
+                               "other_vectors": files.vectors_other_models(embedder.model_name(llm.load_settings()))})
+        if url.path == "/api/files/developer":
+            settings = llm.load_settings()
+            if not settings.get("developer"):
+                return self._error("Not found", 404)
+            keys = sum(1 for k, p in llm.PROVIDERS.items()
+                       if (settings["providers"].get(k) or {}).get("api_key") or (p.get("env") and os.environ.get(p["env"])))
+            return self._json({"tables": files.tables(), "can_open": self._can_open_folder(),
+                               "protection": {"token": TOKEN is not None, "host": self.server.server_address[0],
+                                              "post_header": True, "keys": keys,
+                                              "local_only": bool(settings.get("local_only"))}})
         if url.path == "/api/channels":
             next_check = next((t["not_before"] for t in JOB.snapshot()["queue"] if t["kind"] == "channels" and t["not_before"]), None)
             channels = storage.get_channels()
@@ -1622,6 +1648,19 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._error(str(e))
                 return self._json({"ok": True, "removed": removed})
+            if path == "/api/files/prune-vectors":
+                return self._queued(JOB.start("prune", "Drop vectors of other embedding models", _prune_vectors, lane="local"))
+            if path == "/api/files/open-folder":
+                if not llm.load_settings().get("developer"):
+                    return self._error("Not found", 404)
+                if not self._can_open_folder():
+                    return self._error("The data folder can only be opened from a browser on this computer, outside Docker.", 403)
+                opener = {"darwin": "open", "win32": "explorer"}.get(sys.platform, "xdg-open")
+                if not shutil.which(opener):
+                    return self._error(f"No file manager found ({opener} is missing).", 400)
+                subprocess.Popen([opener, files.DATA_DIR], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+                return self._json({"ok": True})
             if path == "/api/files/delete":
                 area, name = body.get("area"), body.get("name")
                 try:
@@ -2071,6 +2110,8 @@ class Handler(BaseHTTPRequestHandler):
                 settings["show_descriptions"] = bool(body["show_descriptions"])
             if "local_only" in body:
                 settings["local_only"] = bool(body["local_only"])
+            if "developer" in body:
+                settings["developer"] = bool(body["developer"])
             if "auto_index" in body:
                 settings["auto_index"] = bool(body["auto_index"])
             if "night" in body:

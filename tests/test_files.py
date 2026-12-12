@@ -114,6 +114,74 @@ class FilesTest(unittest.TestCase):
                 files.delete("exports", "../settings.json")
 
 
+    def test_usage_reports_area_paths(self):
+        with self.patched()[0], self.patched()[1], self.patched()[2], self.patched()[3], self.patched()[4], self.patched()[5]:
+            self.assertEqual(files.usage()["areas"][0]["path"], self.db)
+
+    def test_db_breakdown_adds_up_to_the_database(self):
+        with storage.get_connection(self.db) as conn:
+            conn.execute("INSERT INTO embedding_cache(model,hash,dim,vector) VALUES('m1','h',2,?)", (b"x" * 5000,))
+            page_total = conn.execute("PRAGMA page_count").fetchone()[0] * conn.execute("PRAGMA page_size").fetchone()[0]
+        groups = files.db_breakdown(self.db)
+        keys = [g["key"] for g in groups]
+        self.assertEqual(sorted(keys[:-1]), sorted(["transcripts", "search", "vectors", "slides", "ai", "library"]))
+        self.assertEqual(keys[-1], "free")
+        self.assertEqual(sum(g["bytes"] for g in groups), page_total)
+        by_key = {g["key"]: g for g in groups}
+        self.assertEqual(by_key["transcripts"]["rows"], 1)
+        self.assertEqual(by_key["vectors"]["rows"], 1)
+
+    def test_db_breakdown_without_dbstat(self):
+        original = storage.get_connection
+
+        class NoDbstat:
+            def __init__(self, conn):
+                self.conn = conn
+
+            def __enter__(self):
+                self.inner = self.conn.__enter__()
+                return self
+
+            def __exit__(self, *exc):
+                return self.conn.__exit__(*exc)
+
+            def execute(self, sql, *args):
+                if "dbstat" in sql:
+                    raise sqlite3.OperationalError("no such table: dbstat")
+                return self.inner.execute(sql, *args)
+
+        with mock.patch.object(storage, "get_connection", lambda path: NoDbstat(original(path))):
+            groups = files.db_breakdown(self.db)
+        self.assertTrue(all(g["bytes"] is None for g in groups))
+        self.assertEqual({g["key"]: g["rows"] for g in groups}["transcripts"], 1)
+
+    def test_tables_lists_rows_and_sizes(self):
+        by_name = {t["name"]: t for t in files.tables(self.db)}
+        self.assertEqual(by_name["transcript_segments"]["rows"], 1)
+        self.assertGreater(by_name["transcript_segments"]["bytes"], 0)
+        self.assertIsNone(by_name["search_index"]["rows"])   # virtual table: not counted
+
+    def test_vectors_other_models(self):
+        self.assertEqual(files.vectors_other_models("m1", self.db), 0)
+        with storage.get_connection(self.db) as conn:
+            conn.execute("INSERT INTO embedding_cache(model,hash,dim,vector) VALUES('m1','a',1,?), ('m2','b',1,?)",
+                         (b"1234", b"123456"))
+        self.assertEqual(files.vectors_other_models("m1", self.db), 6)
+
+    def test_playlist_sizes(self):
+        self.assertEqual(files.playlist_sizes(self.db), [])
+        with storage.get_connection(self.db) as conn:
+            conn.execute("INSERT INTO videos(video_id,title,url) VALUES('v2','Other','https://youtu.be/v2')")
+            conn.executemany("INSERT INTO playlists(id,title) VALUES(?,?)", [("p1", "One"), ("p2", "Two"), ("p3", "Empty")])
+            conn.executemany("INSERT INTO playlist_items(playlist_id,video_id,removed) VALUES(?,?,?)",
+                             [("p1", "v1", 0), ("p2", "v1", 0), ("p2", "v2", 1), ("p3", "v2", 0)])
+        sizes = {p["id"]: p for p in files.playlist_sizes(self.db)}
+        self.assertEqual(sizes["p1"]["bytes"], 8)  # 'text' * 2; no search pieces or vectors yet
+        self.assertEqual(sizes["p2"]["bytes"], 8)  # shared video counts in both; the removed one doesn't
+        self.assertEqual(sizes["p2"]["videos"], 1)
+        self.assertEqual(sizes["p3"]["bytes"], 0)
+        self.assertFalse(sizes["p1"]["archived"])
+
 
 class RestoreTest(FilesTest):
     def titles(self):

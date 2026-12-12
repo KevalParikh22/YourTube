@@ -64,7 +64,7 @@ def usage():
                 n, f = _walk(item)
                 size += n
                 count += f
-        areas.append({"key": key, "label": label, "bytes": size, "files": count, "clearable": clearable})
+        areas.append({"key": key, "label": label, "path": path, "bytes": size, "files": count, "clearable": clearable})
     with storage.get_connection() as conn:
         counts = {
             "videos": conn.execute("SELECT COUNT(*) FROM videos").fetchone()[0],
@@ -73,6 +73,101 @@ def usage():
             "slides": conn.execute("SELECT COUNT(*) FROM visual_segments").fetchone()[0],
         }
     return {"data_dir": DATA_DIR, "areas": areas, "counts": counts}
+
+
+# (key, label, tables); rows are counted on the first table. Tables not listed fall into "library".
+GROUPS = [
+    ("transcripts", "Transcripts", ("transcript_segments",)),
+    ("search", "Search index", ("search_docs", "search_index")),
+    ("vectors", "Meaning-search vectors", ("embedding_cache",)),
+    ("slides", "Slide text", ("visual_segments",)),
+    ("ai", "AI results", ("video_ratings", "video_summaries", "topic_pages", "courses", "course_paths",
+                          "ask_history", "ai_usage", "category_suggestions")),
+    ("library", "Library and details", ("videos",)),
+]
+
+
+def _group_of(table):
+    if table.startswith("search_index_"):  # FTS5 shadow tables
+        return "search"
+    return next((key for key, _, tables in GROUPS if table in tables), "library")
+
+
+def _table_sizes(conn):
+    """Bytes per table, its indexes included; None when this SQLite has no dbstat."""
+    owner = dict(conn.execute("SELECT name, tbl_name FROM sqlite_master"))
+    sizes = {}
+    try:
+        for name, size in conn.execute("SELECT name, SUM(pgsize) FROM dbstat GROUP BY name"):
+            table = owner.get(name, name)
+            sizes[table] = sizes.get(table, 0) + size
+    except sqlite3.OperationalError:
+        return None
+    return sizes
+
+
+def db_breakdown(db_path=None):
+    """Database size by kind of data, biggest first, plus free pages last. bytes is None when SQLite lacks dbstat."""
+    import storage
+    with storage.get_connection(db_path or storage.DB_PATH) as conn:
+        by_table = _table_sizes(conn)
+        sizes = None
+        if by_table is not None:
+            sizes = {key: 0 for key, _, _ in GROUPS}
+            for table, size in by_table.items():
+                sizes[_group_of(table)] += size
+        existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        result = []
+        for key, label, tables in GROUPS:
+            rows = conn.execute(f'SELECT COUNT(*) FROM "{tables[0]}"').fetchone()[0] if tables[0] in existing else 0
+            result.append({"key": key, "label": label, "bytes": sizes[key] if sizes else None, "rows": rows})
+        if sizes:
+            result.sort(key=lambda g: -g["bytes"])
+        free = conn.execute("PRAGMA freelist_count").fetchone()[0] * conn.execute("PRAGMA page_size").fetchone()[0]
+        result.append({"key": "free", "label": "Free space", "bytes": free if sizes else None, "rows": 0})
+    return result
+
+
+def tables(db_path=None):
+    """Every table with its rows and bytes, biggest first (developer view). Virtual tables have rows None."""
+    import storage
+    with storage.get_connection(db_path or storage.DB_PATH) as conn:
+        sizes = _table_sizes(conn)
+        result = []
+        for name, sql in conn.execute("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name"):
+            virtual = (sql or "").upper().startswith("CREATE VIRTUAL")
+            rows = None if virtual else conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+            result.append({"name": name, "rows": rows, "bytes": None if sizes is None else sizes.get(name, 0)})
+    return sorted(result, key=lambda t: -(t["bytes"] or 0))
+
+
+def vectors_other_models(model, db_path=None):
+    """Bytes of stored vectors made by an embedding model other than the one in use."""
+    import storage
+    with storage.get_connection(db_path or storage.DB_PATH) as conn:
+        return conn.execute("SELECT COALESCE(SUM(LENGTH(vector)), 0) FROM embedding_cache WHERE model != ?",
+                            (model,)).fetchone()[0]
+
+
+def playlist_sizes(db_path=None):
+    """Estimated heavy data per playlist (same estimate as storage.archive_plan); shared videos count in each."""
+    import storage
+    with storage.get_connection(db_path or storage.DB_PATH) as conn:
+        rows = conn.execute("""
+            WITH t AS (SELECT video_id, SUM(LENGTH(text)) * 2 AS b FROM transcript_segments GROUP BY video_id),
+                 s AS (SELECT video_id, SUM(LENGTH(text)) * 3 AS b FROM search_docs
+                       WHERE kind IN ('transcript', 'slide') GROUP BY video_id),
+                 v AS (SELECT d.video_id, SUM(LENGTH(e.vector)) AS b FROM embedding_cache e
+                       JOIN search_docs d ON d.hash = e.hash WHERE d.kind IN ('transcript', 'slide') GROUP BY d.video_id)
+            SELECT p.id, p.title, COUNT(i.video_id),
+                   COALESCE(SUM(COALESCE(t.b, 0) + COALESCE(s.b, 0) + COALESCE(v.b, 0)), 0), p.archived_at IS NOT NULL
+            FROM playlists p
+            LEFT JOIN playlist_items i ON i.playlist_id = p.id AND i.removed = 0
+            LEFT JOIN t ON t.video_id = i.video_id
+            LEFT JOIN s ON s.video_id = i.video_id
+            LEFT JOIN v ON v.video_id = i.video_id
+            GROUP BY p.id ORDER BY 4 DESC, p.title""").fetchall()
+    return [{"id": r[0], "title": r[1], "videos": r[2], "bytes": int(r[3]), "archived": bool(r[4])} for r in rows]
 
 
 def _backup_dir():
