@@ -225,6 +225,8 @@
   .storage-card { margin-top: 16px; }
   .storage-card code { overflow-wrap: anywhere; }
   .storage-card .tbl { min-width: 480px; }
+  .storage-bar { height: 6px; min-width: 80px; background: var(--line); border-radius: 3px; }
+  .storage-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 
   /* ---------- plan ---------- */
   .meter { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 8px 0 4px; }

@@ -2007,11 +2007,28 @@ function viewStorage() {
   const areas = (data.areas || []).map(a => `<tr><td data-label="Area">${esc(a.label)}</td><td class="r" data-label="Size">${storageBytes(a.bytes)}</td><td class="r" data-label="Files">${Number(a.files) || 0}</td><td class="r" data-label="Action">${a.clearable ? `<button class="btn btn-sm" data-act="storage-clear" data-key="${esc(a.key)}" data-label="${esc(a.label)}">Clear</button>` : '—'}</td></tr>`).join('');
   const backups = (data.backups || []).map(b => `<tr><td data-label="Date">${esc(storageDate(b.created))}</td><td class="r" data-label="Size">${storageBytes(b.bytes)}</td><td class="r" data-label="Videos">${Number(b.videos) || 0}</td><td class="r" data-label="Actions" style="white-space:nowrap"><button class="btn btn-sm" data-act="storage-restore" data-name="${esc(b.name)}" data-date="${esc(storageDate(b.created))}">Restore</button> <button class="btn btn-sm" data-act="storage-delete" data-area="backups" data-name="${esc(b.name)}">Delete</button></td></tr>`).join('');
   const exports = (data.exports || []).map(x => `<tr><td data-label="Name">${esc(x.name)}</td><td data-label="Date">${esc(storageDate(x.created))}</td><td class="r" data-label="Size">${storageBytes(x.bytes)}</td><td class="r" data-label="Actions" style="white-space:nowrap"><a class="btn btn-sm" href="/files/exports/${encodeURIComponent(x.name)}" download>Download</a> <button class="btn btn-sm" data-act="storage-delete" data-area="exports" data-name="${esc(x.name)}">Delete</button></td></tr>`).join('');
+  const playlists = (data.playlists || []).map(p => `<tr><td data-label="Playlist"><a href="#/sources">${esc(p.title)}</a></td><td class="r" data-label="Videos">${Number(p.videos) || 0}</td><td class="r" data-label="Size">${storageBytes(p.bytes)}</td><td data-label="Status">${p.archived ? 'Archived' : ''}</td></tr>`).join('');
   return `<section class="section card storage-card"><h2 class="h">On this computer</h2><p class="note">Data folder: <code>${esc(data.data_dir || '')}</code></p>
     <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Area</th><th class="r">Size</th><th class="r">Files</th><th class="r">Action</th></tr></thead><tbody>${areas || '<tr><td colspan="4">No storage areas found.</td></tr>'}</tbody></table></div></section>
+    ${viewStorageDatabase(data)}
+    <section class="section card storage-card"><h2 class="h">By playlist</h2><p class="note">Transcripts, search pieces and vectors per playlist (estimate). A video in two playlists counts in both. Finished playlists can be archived on the Playlists page to free this space.</p>
+    <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Playlist</th><th class="r">Videos</th><th class="r">Size</th><th>Status</th></tr></thead><tbody>${playlists || '<tr><td colspan="4">No playlists yet.</td></tr>'}</tbody></table></div></section>
     <section class="section card storage-card"><h2 class="h">Backups</h2><p class="note">A backup includes your library and taxonomy, but not API keys.</p><div class="actions"><button class="btn btn-dark btn-sm" data-act="storage-backup">Back up now</button></div>
     <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Date</th><th class="r">Size</th><th class="r">Videos</th><th class="r">Actions</th></tr></thead><tbody>${backups || '<tr><td colspan="4">No backups yet.</td></tr>'}</tbody></table></div></section>
     <section class="section card storage-card"><h2 class="h">Exports</h2><div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Name</th><th>Date</th><th class="r">Size</th><th class="r">Actions</th></tr></thead><tbody>${exports || '<tr><td colspan="4">No exports yet.</td></tr>'}</tbody></table></div></section>`;
+}
+function viewStorageDatabase(data) {
+  const all = data.database || [];
+  if (!all.length) return '';
+  const parts = all.filter(g => g.key !== 'free'), free = all.find(g => g.key === 'free');
+  const known = parts.every(g => g.bytes != null), most = Math.max(0, ...parts.map(g => Number(g.bytes) || 0));
+  const rows = parts.map(g => `<tr><td data-label="Part">${esc(g.label)}</td>${known ? `<td data-label="Share"><div class="storage-bar"><span style="width:${most ? Math.round(g.bytes / most * 1000) / 10 : 0}%"></span></div></td>` : ''}<td class="r" data-label="Size">${known ? storageBytes(g.bytes) : 'size unknown'}</td><td class="r" data-label="Rows">${Number(g.rows || 0).toLocaleString()} rows</td></tr>`).join('');
+  const old = Number(data.other_vectors) || 0;
+  return `<section class="section card storage-card"><h2 class="h">Inside the database</h2>
+    ${known ? '' : '<p class="note">This SQLite build can’t measure sizes; row counts only.</p>'}
+    <div class="tbl-wrap"><table class="tbl tbl-cards"><tbody>${rows}</tbody></table></div>
+    ${known && free?.bytes > 0 ? `<p class="note">Free space inside the file: ${storageBytes(free.bytes)}</p>` : ''}
+    ${old > 0 ? `<p class="note">Vectors from embedding models you no longer use: ${storageBytes(old)}.</p><div class="actions"><button class="btn btn-sm" data-act="storage-prune" data-size="${esc(storageBytes(old))}">Drop old vectors</button></div>` : ''}</section>`;
 }
 function viewSyncSettings() {
   const ai = S.data.ai;
@@ -2851,6 +2868,12 @@ document.addEventListener('click', async e => {
       const lost = { frames: 'slide pictures (their text stays)', media: 'cached media files', logs: 'log files except today’s log' }[key];
       if (!lost || !confirm(`Clear ${label}? This permanently removes ${lost}.`)) break;
       try { const result = await api('/api/files/clear', { key }); toast(`Cleared ${Number(result.removed) || 0} files`); S.storage = null; await loadStorage(); }
+      catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'storage-prune': {
+      if (!confirm(`Drop ${el.dataset.size} of vectors from embedding models you no longer use? If you switch back to one of them, its meaning index is built again.`)) break;
+      try { await queued(await api('/api/files/prune-vectors', {}), 'Drop old vectors'); }
       catch (err) { toast(err.message, true); }
       break;
     }

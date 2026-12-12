@@ -75,7 +75,7 @@ Add every new route to `docs/openapi.json` (parity test): `GET /api/files/tables
 |---|---|---|---|
 | T1 ✓ | `db_breakdown`, `playlist_sizes`, `path` in `usage()` + tests | `yourtube/core/files.py`, `tests/test_files.py` | codex |
 | T2 ✓ | `GET /api/files` adds `database`, `playlists`, `other_vectors`; `POST /api/files/prune-vectors` (job `prune`, lane local) + openapi | `yourtube/server/dashboard.py`, `docs/openapi.json`, `tests/test_dashboard.py` | claude |
-| T3 | Storage page: Inside the database, By playlist, prune button (job text and storage refresh after `prune`/`archive`/`remove` already added in T2) | `web/static/app.js`, `web/static/app.css` | codex |
+| T3 ✓ | Storage page: Inside the database, By playlist, prune button (job text and storage refresh after `prune`/`archive`/`remove` already added in T2) | `web/static/app.js`, `web/static/app.css` | codex |
 | T4 | Developer mode: setting, tables endpoint, protection line, open-folder (local only, not Docker) + tests, SETUP.md | `yourtube/ai/llm.py`, `yourtube/server/dashboard.py`, `web/static/app.js`, `docs/SETUP.md`, `docs/openapi.json` | claude |
 
 ### T1: Database breakdown and per-playlist sizes
@@ -103,7 +103,7 @@ Add every new route to `docs/openapi.json` (parity test): `GET /api/files/tables
 ### T3: Storage page shows database parts, playlist sizes and the drop-old-vectors button
 - **role:** build
 - **provider:** codex-cli
-- **status:** todo
+- **status:** done
 - **depends on:** T2
 - **files:** `web/static/app.js`, `web/static/app.css`
 - **steps:**
