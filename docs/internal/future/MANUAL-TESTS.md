@@ -21,6 +21,20 @@ Section 1 is done (2026-10-24: all working). Do the rest as sessions, one at a t
 | **S11 · Home, Library ratings, Split** | S11 below | ~20 min | Local AI set up; a few rated videos |
 | **S12 · Run anywhere** (one session per computer you have) | S12 below | ~20 min each | The computer to test; for S12.6–S12.8 Docker installed |
 | **S25 · Night queue, Ask, rate limits, channel suggestions, paths** | S25 below | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
+| **S26 · Learning goals** | S26 below | ~15 min | A library with a few categories and some watched videos |
+
+### S26 · Learning goals (2026-12-12)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S26.1 | Add a goal | Home → Goals → Add a goal → a name, a due date 2 weeks away, tick 1–2 categories → Add goal | The goal shows "N of M videos watched", time left at your speed, a status (On track / Behind) and a Next video from those categories | |
+| S26.2 | Pace | Change Minutes a day and Days a week at the top of Home | The goal's status and finish date change at once; when Behind, the minutes it suggests do make the date if you set them | |
+| S26.3 | Progress | Mark the Next video watched (its status button) | The count, time left and bar move; Next moves to the following video | |
+| S26.4 | From the Library | Library → select 3 videos → Make a goal → name it → Add goal | Home opens with the form; the goal covers exactly those 3 videos | |
+| S26.5 | Categories follow | Rename a linked category on the Categories page; then delete another linked one | The goal keeps covering the renamed category; the deleted one is gone from it (no error) | |
+| S26.6 | Reached, past due | Edit a goal to a past due date; then Mark reached; then Reopen | Past the due date is shown; reached goals move to "N reached goals" with the date; Reopen brings it back | |
+| S26.7 | Unsaved form | Start typing a new goal while a task finishes in the background | What you typed stays | |
+| S26.8 | Phone | Open Home at phone width | Goal rows and the form fit without sideways scrolling | |
 
 ### S25 · Night queue, Ask, rate limits, channel suggestions, paths (2026-12-11)
 

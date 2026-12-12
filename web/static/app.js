@@ -36,6 +36,7 @@ const store = {
 const S = {
   data: null,
   storage: null,
+  goalForm: null,   // the goal being added or edited on Home: { id (null = new), ids (videos picked in the Library) }
   speed: SPEEDS.includes(+store.get('ytkb.speed')) ? +store.get('ytkb.speed') : 2,
   theme: store.get('ytkb.theme') || 'auto',
   view: { status: 'todo', cat: '', src: '', q: '', sort: 'order' },
@@ -73,11 +74,16 @@ function fmt(sec) {
   if (m) return `${m}m`;
   return sec ? `${s}s` : '0m';
 }
-function studyFinish(studyDays, daysWeek) {
-  if (!studyDays) return 'Done';
+// The calendar day you finish after `studyDays` study days at `daysWeek` days a week (midnight, local time)
+function finishDay(studyDays, daysWeek) {
   const d = new Date();
+  d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() + Math.ceil((studyDays / Math.min(7, Math.max(1, daysWeek))) * 7));
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return d;
+}
+const shortDate = d => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function studyFinish(studyDays, daysWeek) {
+  return studyDays ? shortDate(finishDay(studyDays, daysWeek)) : 'Done';
 }
 // "skipped" means decided not to watch: done for remaining time, like "completed" (mirrors metrics.py)
 const isDone = v => v.status === 'completed' || v.status === 'skipped';
@@ -177,7 +183,7 @@ const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || '');
 const routeParam = name => new URLSearchParams(location.hash.split('?')[1] || '').get(name);
 async function load({ keepEdits = false } = {}) {
   if (!location.hash || location.hash === '#') location.replace('#/home');
-  const dirty = keepEdits && unsavedCategoryEdits();
+  const dirty = keepEdits && (unsavedCategoryEdits() || unsavedGoalForm());
   try {
     S.data = await api(`/api/state?library=${S.lib}`);
     if (S.data.library !== S.lib) { S.lib = S.data.library; store.set('ytkb.lib', S.lib); }   // e.g. a deleted library
@@ -188,7 +194,7 @@ async function load({ keepEdits = false } = {}) {
   if (S.view.src && !S.data.playlists.some(p => p.id === S.view.src)) S.view.src = '';
   const ids = new Set(videos().map(v => v.video_id));
   for (const id of [...S.sel]) if (!ids.has(id)) S.sel.delete(id);
-  if (dirty) { updateJob(); renderJobs(); toast('Updated in the background. Your unsaved category edits are kept; save to see the update.'); return; }
+  if (dirty) { updateJob(); renderJobs(); toast('Updated in the background. Your unsaved edits are kept; save to see the update.'); return; }
   render();
   if (S.data.job.running || dueSoon(S.data.job)) pollJob();
 }
@@ -465,6 +471,7 @@ function selBar() {
     ${S.data.ai.ready_for.rate ? `<button class="btn-text" data-act="rate-sel" data-job-btn>Rate selected</button>` : ''}
     ${S.data.ai.ready_for.summarize ? `<button class="btn-text" data-act="summarize-sel" data-job-btn>Summarise selected</button>` : ''}
     ${S.sel.size >= 2 ? `<button class="btn-text" data-act="path-make">Make a learning path</button>` : ''}
+    <button class="btn-text" data-act="goal-make">Make a goal</button>
     ${queueUrls(sel).map((u, i, a) => `<a class="btn-text" href="${esc(u)}" target="_blank" rel="noopener">Play${a.length > 1 ? ` ${i + 1}/${a.length}` : ''}</a>`).join('')}
     <span class="grow"></span>
     ${S.sel.size < S.visible.length ? `<button class="btn-text" data-act="sel-all">Select all ${S.visible.length}</button>` : ''}
@@ -508,6 +515,8 @@ function viewHome() {
       <label class="field">Speed<select data-change="speed" aria-label="Speed">${SPEEDS.map(x => `<option value="${x}" ${x === S.speed ? 'selected' : ''}>${sx(x)}</option>`).join('')}</select></label>
     </div>
   </section>
+
+  ${goalsCard()}
 
   <section class="section home-card">
     <h2 class="h">Today's session</h2>
@@ -554,6 +563,107 @@ function viewHome() {
       <tbody>${rows.map(({ c, st, sd }) => `<tr><td data-label="Category"><a href="#/" data-act="v-cat" data-v="${esc(c)}">${esc(c)}</a></td><td class="r" data-label="Left">${st.left}</td><td class="r" data-label="Time at ${sx(S.speed)}">${fmt(st.rem / S.speed)}</td><td class="r" data-label="Study days">${sd || '–'}</td><td class="r" data-label="Done by">${finish(sd)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td data-label="Category">Everything</td><td class="r" data-label="Left">${all.left}</td><td class="r" data-label="Time at ${sx(S.speed)}">${fmt(all.rem / S.speed)}</td><td class="r" data-label="Study days">${allDays}</td><td class="r" data-label="Done by">${finish(allDays)}</td></tr></tfoot></table></div>
   </details></section>`;
+}
+/* ---------------- learning goals ---------------- */
+// A goal covers its own videos plus every video of its categories in its library (worked out here, like metrics)
+function goalVideos(g) {
+  const ids = new Set(g.video_ids || []), cats = new Set(g.categories || []);
+  return S.data.videos.filter(v => ids.has(v.video_id) || (cats.has(v.category) && v.libraries.includes(g.library_id)));
+}
+const goalDue = g => { if (!g.due) return null; const [y, m, d] = g.due.split('-').map(Number); return new Date(y, m - 1, d); };
+// Progress and pace at Home's minutes a day, days a week and speed. state: done, open (no date), on-track, behind, late, overdue
+function goalPlan(g) {
+  const list = goalVideos(g), st = stats(list);
+  const perDay = Math.max(5, S.plan.mins) * 60, days = Math.min(7, Math.max(1, S.plan.days));
+  const left = st.rem / S.speed, studyDays = Math.ceil(left / perDay);
+  const finish = studyDays ? finishDay(studyDays, days) : null, due = goalDue(g);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let state = 'open', need = 0;
+  if (!st.left) state = 'done';
+  else if (!left) state = 'unknown';   // only videos without a length are left
+  else if (due && due < today) state = 'overdue';
+  else if (due && finish <= due) state = 'on-track';
+  else if (due) {
+    // the fewest minutes a day (in steps of 5) that finish by the due date at the same days a week
+    for (let m = Math.max(5, S.plan.mins) + 5; m <= 16 * 60 && !need; m += 5) if (finishDay(Math.ceil(left / (m * 60)), days) <= due) need = m;
+    state = need ? 'behind' : 'late';
+  }
+  const pool = list.filter(v => !isDone(v));
+  const next = sortList(pool, 'order').sort((a, b) => (b.status === 'in_progress') - (a.status === 'in_progress'))[0];
+  const known = new Set(categoryNamesOf(g.library_id));
+  return { list, st, left, finish, due, state, need, days, next, missing: (g.categories || []).filter(c => !known.has(c)) };
+}
+// Category names of one library as this page knows them: its videos' categories, plus the taxonomy when it is the one shown
+function categoryNamesOf(lib) {
+  const names = new Set(S.data.videos.filter(v => v.libraries.includes(lib)).map(v => v.category));
+  if (S.lib === lib || (!S.lib && lib === 1)) Object.keys(S.data.taxonomy).forEach(n => names.add(n));
+  return [...names];
+}
+function goalRow(g) {
+  const P = goalPlan(g), { st } = P;
+  const watched = st.total ? Math.round((st.total - st.rem) / st.total * 100) : 0;
+  const dueText = P.due ? `due ${shortDate(P.due)}` : 'no due date';
+  const status = {
+    done: ['vb-watch', 'All watched'],
+    unknown: ['vb-none', 'The videos left have no length yet, so no finish date'],
+    open: ['vb-none', `Done by ${shortDate(P.finish)} at your pace`],
+    'on-track': ['vb-watch', `On track: done by ${shortDate(P.finish)}`],
+    behind: ['vb-skim', `Behind: done by ${P.finish && shortDate(P.finish)}. About ${P.need} min a day, ${P.days} days a week, makes ${P.due && shortDate(P.due)}`],
+    late: ['vb-skip', `Behind: ${fmt(P.left)} left is more than the days before ${P.due && shortDate(P.due)} allow. Move the date or take videos out`],
+    overdue: ['vb-skip', `Past the due date. ${fmt(P.left)} left: done by ${P.finish && shortDate(P.finish)} at your pace`],
+  }[P.state];
+  return `<li class="goal">
+    <div class="goal-head"><strong>${esc(g.title)}</strong> <span class="faint">· ${dueText}${S.data.libraries.length > 1 && !S.lib ? ` · ${esc(libName(g.library_id))}` : ''}</span>
+      <span class="grow"></span>
+      <button class="btn-text" data-act="goal-edit" data-goal="${g.id}">Edit</button>
+      <button class="btn-text" data-act="goal-reached" data-goal="${g.id}">Mark reached</button>
+      <button class="btn-text" data-act="goal-delete" data-goal="${g.id}">Delete</button></div>
+    <div class="note">${st.done} of ${plural(st.n, 'video')} watched · ${fmt(P.left)} left at ${sx(S.speed)}${st.unknown ? ` · ${plural(st.unknown, 'video')} without a length yet` : ''}</div>
+    <div class="meter" role="img" aria-label="${watched}% watched"><i style="width:${watched}%"></i></div>
+    <div><span class="vb ${status[0]}">${esc(status[1])}</span></div>
+    ${P.missing.length ? `<p class="faint" style="font-size:12.5px;margin:6px 0 0">No longer a category here: ${P.missing.map(esc).join(', ')}. Edit the goal to pick others.</p>` : ''}
+    ${!st.n ? '<p class="note" style="margin-top:8px">No videos yet. Edit the goal, or add videos to its categories.</p>' : ''}
+    ${P.next ? `<div class="goal-next"><div class="faint" style="font-size:12.5px;margin-top:10px">Next</div><ul class="rows">${row(P.next)}</ul></div>` : ''}
+  </li>`;
+}
+function goalForm() {
+  const f = S.goalForm, g = f.id ? (S.data.goals || []).find(x => x.id === f.id) : null;
+  const lib = g ? g.library_id : S.lib;
+  const pickCats = !!lib && (!g || S.lib === g.library_id || (!S.lib && S.data.libraries.length === 1));
+  const chosen = new Set(g ? g.categories : []);
+  const cats = pickCats ? (S.lib ? categoryNames() : categoryNamesOf(lib).sort((a, b) => a.localeCompare(b))) : [];
+  const count = c => S.data.videos.filter(v => v.category === c && v.libraries.includes(lib)).length;
+  const ids = f.ids || [];
+  return `<div class="goal-form">
+    <h3 class="h" style="font-size:15px">${g ? 'Edit goal' : 'New goal'}</h3>
+    <div class="form-row" style="margin-top:10px">
+      <label class="field" style="flex:2 1 260px">Goal<input id="goal-title" maxlength="120" value="${esc(g ? g.title : '')}" data-old="${esc(g ? g.title : '')}" placeholder="e.g. Build an n8n agent"></label>
+      <label class="field">Due date (optional)<input id="goal-due" type="date" value="${esc(g?.due || '')}" data-old="${esc(g?.due || '')}"></label>
+    </div>
+    ${pickCats ? `<fieldset class="goal-cats"><legend>Categories it covers ${tip('Every video in a ticked category counts, including ones added later by a sync.')}</legend>
+        ${cats.length ? `<div class="goal-cat-list">${cats.map(c => `<label class="placement-opt"><input type="checkbox" name="goal-cat" value="${esc(c)}" ${chosen.has(c) ? 'checked' : ''}> ${esc(c)} <span class="faint">${count(c)}</span></label>`).join('')}</div>`
+          : '<p class="note">This library has no categories yet.</p>'}</fieldset>`
+      : `<p class="note">${g ? 'To change its categories, choose this goal\'s library at the top.' : 'Choose a library at the top to link categories, or select videos in the Library and click Make a goal.'}</p>`}
+    ${ids.length ? `<label class="placement-opt" style="margin-top:10px"><input type="checkbox" id="goal-keep-videos" checked> Include the ${plural(ids.length, 'video')} picked in the Library</label>`
+      : `<p class="faint" style="font-size:12.5px;margin:10px 0 0">To add single videos: select them in the Library, then Make a goal.</p>`}
+    <div class="actions" style="margin-top:12px"><button class="btn btn-dark btn-sm" data-act="goal-save">${g ? 'Save goal' : 'Add goal'}</button> <button class="btn-text" data-act="goal-cancel">Cancel</button></div>
+  </div>`;
+}
+function goalsCard() {
+  const goals = S.data.goals || [], open = goals.filter(g => !g.reached_at), reached = goals.filter(g => g.reached_at);
+  return `<section class="section home-card"><h2 class="h">Goals</h2>
+    ${open.length ? `<ul class="rows goals">${open.map(goalRow).join('')}</ul>`
+      : S.goalForm ? '' : '<p class="note">Set a target, like “Learn n8n by 15 Jan”: pick a date and the categories or videos it covers. Home then shows whether your pace gets you there and what to watch next.</p>'}
+    ${S.goalForm ? goalForm() : '<div class="actions" style="margin-top:10px"><button class="btn btn-sm" data-act="goal-new">Add a goal</button></div>'}
+    ${reached.length ? `<details style="margin-top:12px"><summary class="faint" style="cursor:pointer">${plural(reached.length, 'reached goal')}</summary><ul class="rows">${reached.map(g =>
+      `<li class="goal-done">${esc(g.title)} <span class="faint">· reached ${g.reached_at ? shortDate(new Date(g.reached_at.replace(' ', 'T') + 'Z')) : ''}</span>
+        <button class="btn-text" data-act="goal-reopen" data-goal="${g.id}">Reopen</button> <button class="btn-text" data-act="goal-delete" data-goal="${g.id}">Delete</button></li>`).join('')}</ul></details>` : ''}
+  </section>`;
+}
+// A goal form with typed changes: a background reload would wipe them
+function unsavedGoalForm() {
+  if (route() !== 'home' || !S.goalForm) return false;
+  return ['#goal-title', '#goal-due'].some(sel => { const el = $(sel); return el && el.value !== el.dataset.old; });
 }
 function buildSession() {
   const s = S.session;
@@ -3104,6 +3214,53 @@ document.addEventListener('click', async e => {
         await load({ keepEdits: true });
         location.hash = `#/path?id=${res.path_id}`;
       } catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'goal-new': S.goalForm = { id: null, ids: [] }; refresh(); $('#goal-title')?.focus(); break;
+    case 'goal-make': {
+      const ids = S.visible.filter(v => S.sel.has(v.video_id)).map(v => v.video_id);
+      if (!ids.length) break;
+      S.goalForm = { id: null, ids };
+      S.sel.clear();
+      location.hash = '#/home';
+      setTimeout(() => { $('#goal-title')?.focus(); $('.goal-form')?.scrollIntoView({ block: 'center' }); }, 60);
+      break;
+    }
+    case 'goal-edit': {
+      const g = (S.data.goals || []).find(x => x.id === +el.dataset.goal);
+      if (!g) break;
+      S.goalForm = { id: g.id, ids: g.video_ids };
+      refresh(); $('#goal-title')?.focus();
+      break;
+    }
+    case 'goal-cancel': S.goalForm = null; refresh(); break;
+    case 'goal-save': {
+      const f = S.goalForm;
+      if (!f) break;
+      const body = { title: $('#goal-title').value.trim(), due: $('#goal-due').value || null };
+      if (!body.title) { toast('Give the goal a name', true); $('#goal-title').focus(); break; }
+      const boxes = $$('input[name="goal-cat"]');
+      if (boxes.length || !f.id) body.categories = boxes.filter(b => b.checked).map(b => b.value);   // left out: keep the goal's
+      const keep = $('#goal-keep-videos');
+      body.video_ids = keep && keep.checked ? f.ids : [];
+      try {
+        await api(f.id ? '/api/goal/update' : '/api/goal', f.id ? { id: f.id, ...body } : body);
+        S.goalForm = null;
+        await load();
+        toast(f.id ? 'Goal saved' : 'Goal added');
+      } catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'goal-reached': case 'goal-reopen': {
+      try { await api('/api/goal/update', { id: +el.dataset.goal, reached: act === 'goal-reached' }); await load(); toast(act === 'goal-reached' ? 'Goal marked reached' : 'Goal reopened'); }
+      catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'goal-delete': {
+      const g = (S.data.goals || []).find(x => x.id === +el.dataset.goal);
+      if (!g || !confirm(`Delete the goal “${g.title}”? Its videos and categories stay as they are.`)) break;
+      try { await api('/api/goal/delete', { id: g.id }); if (S.goalForm?.id === g.id) S.goalForm = null; await load(); toast('Goal deleted'); }
+      catch (err) { toast(err.message, true); }
       break;
     }
     case 'summary-retry': delete S.summaryCache[id]; loadSummary(id); break;

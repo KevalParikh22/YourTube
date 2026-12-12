@@ -289,6 +289,11 @@
                     },
                     "tax_key": {"type": "string"},
                     "fallback_category": {"type": "string"},
+                    "goals": {
+                      "type": "array",
+                      "description": "Learning goals of this library (all libraries for library=0): open ones by due date, then reached ones",
+                      "items": {"$ref": "#/components/schemas/Goal"}
+                    },
                     "job": {"$ref": "#/components/schemas/JobSnapshot"},
                     "ai": {"type": "object"},
                     "transcripts": {
@@ -2081,6 +2086,109 @@
         }
       }
     },
+    "/api/goal": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Add a learning goal",
+        "description": "A goal needs categories or videos. Its library is the request's `library`; for library 0 it is the first video's library, and categories can't be used.",
+        "operationId": "createGoal",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "maxLength": 120},
+                    "due": {"type": ["string", "null"], "format": "date", "description": "YYYY-MM-DD, or null for no date"},
+                    "categories": {"type": "array", "maxItems": 50, "items": {"type": "string"}, "description": "Categories of the goal's library; every video in them counts, including later ones"},
+                    "video_ids": {"type": "array", "maxItems": 500, "items": {"type": "string"}, "description": "Single videos, all from one library"},
+                    "library": {"type": "integer"}
+                },
+                "required": ["title"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved goal",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "goal": {"$ref": "#/components/schemas/Goal"}}}}}
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"}
+        }
+      }
+    },
+    "/api/goal/update": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Change a learning goal, or mark it reached",
+        "description": "Only the fields sent change. `reached: true` moves it to the reached goals; `false` reopens it.",
+        "operationId": "updateGoal",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "title": {"type": "string", "maxLength": 120},
+                    "due": {"type": ["string", "null"], "format": "date", "description": "YYYY-MM-DD, or null for no date"},
+                    "categories": {"type": "array", "maxItems": 50, "items": {"type": "string"}, "description": "Categories of the goal's library; every video in them counts, including later ones"},
+                    "video_ids": {"type": "array", "maxItems": 500, "items": {"type": "string"}, "description": "Single videos, all from one library"},
+                    "reached": {"type": "boolean"}
+                },
+                "required": ["id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved goal",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "goal": {"$ref": "#/components/schemas/Goal"}}}}}
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
+    "/api/goal/delete": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Delete a learning goal; its videos and categories stay",
+        "operationId": "deleteGoal",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"id": {"type": "integer"}},
+                "required": ["id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Goal deleted",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}}}}
+          },
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
     "/api/course/progress": {
       "post": {
         "tags": ["Videos"],
@@ -3767,6 +3875,19 @@
       }
     },
     "schemas": {
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "title": {"type": "string"},
+          "library_id": {"type": "integer"},
+          "due": {"type": ["string", "null"], "format": "date"},
+          "categories": {"type": "array", "items": {"type": "string"}},
+          "video_ids": {"type": "array", "items": {"type": "string"}},
+          "reached_at": {"type": ["string", "null"]},
+          "created_at": {"type": "string"}
+        }
+      },
       "AiUsageRow": {
         "type": "object",
         "properties": {

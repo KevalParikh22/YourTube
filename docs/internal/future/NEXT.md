@@ -24,7 +24,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | # | Task | Size | Where | Notes |
 |---|---|---|---|---|
 | 1 **Done** | **Price for Gemini 3.5 Flash-Lite** (and any other model you use) | XS | `yourtube/ai/llm.py` `PRICES` | Added `gemini-3.5-flash-lite` (`$0.30` / `$2.50` per 1M tokens) and `gemini-3.8-flash` (`$0.75` / `$3.75`) to `PRICES`, plus `CostTest` in `tests/test_llm.py`. |
-| 2 | **Run the manual tests** S18–S25 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
+| 2 | **Run the manual tests** S18–S26 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
 | 3 **Done 2026-12-11** (Haiku 5.5 long-prompt price checked 2026-12-11) | **Token saving, rest** | M | `yourtube/ai/llm.py`, `rater.py`, `summarizer.py`, `storage.py` | (a) Claude prompt caching: the prompt must be sent as two text blocks (fixed instructions with `cache_control: {"type": "ephemeral"}`, then the video), which means `build_prompt` returns the two parts and `make_completer`/`_anthropic` accept them. (b) Count cached tokens at their lower price: Gemini `usageMetadata.cachedContentTokenCount`, OpenAI `usage.prompt_tokens_details.cached_tokens`, Claude `usage.cache_read_input_tokens` (today they are all priced as normal input, so Usage over-reports). (c) Rate from an existing summary instead of the transcript. (d) `video_id` column in `ai_usage`. (e) Show actual vs estimated cost after a run. Details: [token-tracking.md](token-tracking.md). |
 | 4 **Done** | **Daily budget field polish** | XS | `web/static/app.js` (`viewAI`, search `daily-cap`) | Added the **Daily budget** heading, `.route` field row (`max="1000"`, `placeholder="No cap"`), and the hint covering all cloud AI (Claude included), local midnight reset, and empty = no cap. |
 | 5 **Done 2026-12-11** (reminders still need notifications) | **Courses and learning paths, rest** | M | `summarizer.py`, `storage.py`, `exporter.py`, `app.js` | Markdown export of a whole learning path; reorder videos in a path after it is made; make a path from a playlist in one click. Reminders need a notification mechanism first (none exists; the dashboard only runs locally). Idea: split parts at topic changes with the LLM instead of chapters/pauses. Details: [video-course.md](video-course.md). |
@@ -32,6 +32,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | 7 **Done 2026-12-11** | **Channel follow, rest** | S–M | `dashboard.py`, `app.js` | Suggest channels to follow from the ones you watch most (step 5). Details: [channel-follow.md](channel-follow.md). |
 | 8 **Done 2026-12-11** | **Night queue limits** | S | `dashboard.py` (`Job`) | Tasks waiting for the night live in memory and are lost when the dashboard restarts; there is no end time, so a night task that starts runs to the end. Details: [off-peak-queue.md](off-peak-queue.md). |
 | 9 **Fixes 2 and 3 done 2026-12-11** (fix 6 still needs steps to reproduce) | **Small leftovers from the fixes** | S | see [README.md](README.md) fix table | Fix 2: update the meaning index right before an Ask. Fix 3: show the learned rate limit in Settings → AI. Fix 6: "other parallel problems" need steps to reproduce first; ask the user before working on it. |
+| 11 **Done 2026-12-12** | **Learning goals** (roadmap-v2 #3) | M | `storage.py` (`goals`), `dashboard.py` (`/api/goal*`), `app.js` (`goalsCard`) | Goals with an optional due date, linked to categories and/or videos; Home shows progress, time left, finish date at your pace, on track or behind (minutes a day needed) and the next video. Library → Make a goal. Category rename/delete follow into goals. Manual checks: S26. Voice input (#2) is on hold: the user is making a voice model. |
 | 10 | **Recommendations from how you choose and drop videos** | XL | [taste-model.md](taste-model.md) | Last. Needs a few hundred real keep/skip decisions before it can beat the AI ratings. |
 
 ## 3. Rules every AI working here follows (from the local `AGENTS.md`)
@@ -67,7 +68,7 @@ What we learned:
 - Tasks that touch the same files (`app.js`, `dashboard.py`) should depend on each other, not run in parallel.
 - Always check the worker's claims: one docs worker wrote "stale or ready pages" where it meant "stale or unbuilt"; one filter counted every video with details as "has a transcript" (the right check is `v.details.sources`, the saved transcripts).
 
-## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S25)
+## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S26)
 
 Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note what you saw in the Result column, especially anything confusing, wrong or slow.
 
@@ -81,6 +82,7 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S23 · Merged side work | ~25 min | Two dashboards on two ports; a followed channel under 50 videos; a cloud AI key |
 | S24 · Learning paths | ~15 min | 2–3 videos with a weekly course, or long videos to make them |
 | S25 · Night queue, Ask, rate limits, channel suggestions, paths | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
+| S26 · Learning goals | ~15 min | A library with a few categories and some watched videos |
 
 ### S18 · Video activity history (2026-11-21)
 
@@ -192,3 +194,16 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S25.11 | Not interested | Not interested on another suggestion → reload, then restart the dashboard | It stays hidden | |
 | S25.12 | Path from a playlist | Playlists → Learning path on a playlist of 3–10 videos (some without a course; real AI) | The path opens named after the playlist, in its order; videos without a course get one in one task | |
 | S25.13 | Reorder and export | On that path: Reorder videos → move one up → Done reordering → Export Markdown | Weeks and the finish date change at once; the .md file has the same order and weeks as the page | |
+
+### S26 · Learning goals (2026-12-12)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S26.1 | Add a goal | Home → Goals → Add a goal → a name, a due date 2 weeks away, tick 1–2 categories → Add goal | The goal shows "N of M videos watched", time left at your speed, a status (On track / Behind) and a Next video from those categories | |
+| S26.2 | Pace | Change Minutes a day and Days a week at the top of Home | The goal's status and finish date change at once; when Behind, the minutes it suggests do make the date if you set them | |
+| S26.3 | Progress | Mark the Next video watched (its status button) | The count, time left and bar move; Next moves to the following video | |
+| S26.4 | From the Library | Library → select 3 videos → Make a goal → name it → Add goal | Home opens with the form; the goal covers exactly those 3 videos | |
+| S26.5 | Categories follow | Rename a linked category on the Categories page; then delete another linked one | The goal keeps covering the renamed category; the deleted one is gone from it (no error) | |
+| S26.6 | Reached, past due | Edit a goal to a past due date; then Mark reached; then Reopen | Past the due date is shown; reached goals move to "N reached goals" with the date; Reopen brings it back | |
+| S26.7 | Unsaved form | Start typing a new goal while a task finishes in the background | What you typed stays | |
+| S26.8 | Phone | Open Home at phone width | Goal rows and the form fit without sideways scrolling | |

@@ -814,6 +814,67 @@ def _library(value):
         return 1
     return lib if any(l["id"] == lib for l in storage.get_libraries()) else 1
 
+GOAL_MAX_CATEGORIES = 50
+GOAL_MAX_VIDEOS = 500
+
+def _goal_fields(body, goal_lib, existing=None):
+    """Checks a goal's fields from a request (create: existing None; update: only the keys sent).
+    Returns (fields, error). goal_lib is the goal's library, or None when it isn't known yet (library 0)."""
+    fields = {}
+    if existing is None or "title" in body:
+        title = body.get("title")
+        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 120:
+            return None, "title must be a non-empty string of at most 120 characters"
+        fields["title"] = title.strip()
+    if "due" in body:
+        due = body["due"]
+        if due is not None:
+            try:
+                ok = isinstance(due, str) and len(due) == 10 and 2000 <= datetime.strptime(due, "%Y-%m-%d").year <= 2100
+            except ValueError:
+                ok = False
+            if not ok:
+                return None, "due must be a date as YYYY-MM-DD, or null"
+        fields["due"] = due
+    libs = None
+    if "video_ids" in body:
+        ids = body["video_ids"]
+        if (not isinstance(ids, list) or len(ids) > GOAL_MAX_VIDEOS or not all(isinstance(i, str) for i in ids)
+                or len(set(ids)) != len(ids)):
+            return None, f"video_ids must be a list of up to {GOAL_MAX_VIDEOS} different video ids"
+        known = {v["video_id"] for v in storage.get_library()}
+        if any(i not in known for i in ids):
+            return None, "Unknown video id"
+        libs = storage.video_libraries()
+        if ids and goal_lib is None:
+            goal_lib = libs.get(ids[0], 1)   # library 0: the first video's library
+        if any(libs.get(i, 1) != goal_lib for i in ids):
+            return None, "Pick videos from one library"
+        fields["video_ids"] = ids
+    if "categories" in body:
+        cats = body["categories"]
+        if (not isinstance(cats, list) or len(cats) > GOAL_MAX_CATEGORIES or not all(isinstance(c, str) for c in cats)
+                or len(set(cats)) != len(cats)):
+            return None, f"categories must be a list of up to {GOAL_MAX_CATEGORIES} different names"
+        if cats:
+            if goal_lib is None:
+                return None, "Choose a library first: categories belong to one library"
+            libs = libs or storage.video_libraries()
+            names = set(load_taxonomy(library=goal_lib)) | {FALLBACK_CATEGORY} | {
+                v["category"] for v in storage.get_library() if libs.get(v["video_id"], 1) == goal_lib}
+            if any(c not in names for c in cats):
+                return None, "Unknown category"
+        fields["categories"] = cats
+    if existing is not None and "reached" in body:
+        if not isinstance(body["reached"], bool):
+            return None, "reached must be true or false"
+        fields["reached"] = body["reached"]
+    merged = {**(existing or {}), **fields}
+    if not merged.get("categories") and not merged.get("video_ids"):
+        return None, "Pick categories or videos for this goal"
+    fields["library_id"] = goal_lib if goal_lib is not None else 1
+    return fields, None
+
 def _library_videos(library):
     """IDs of the videos in a library."""
     return [vid for vid, lib in storage.video_libraries().items() if lib == library]
@@ -875,6 +936,7 @@ def build_state(library=1):
         "other_language": storage.other_language(settings.get("language") or "English"),
         "courses": storage.list_courses(),
         "paths": storage.list_paths(library or None),   # library 0 = all libraries
+        "goals": storage.list_goals(library or None),
         "indexed": indexed,
     }
 
@@ -1494,6 +1556,7 @@ class Handler(BaseHTTPRequestHandler):
                     tax = {(new if k == old else k): v for k, v in tax.items()}
                     save_taxonomy(tax, library=lib)
                 n = storage.rename_category(old, new, video_ids=_library_videos(lib))
+                storage.rename_goal_category(lib, old, new)
                 settings = llm.load_settings()
                 own = llm.library_settings(settings, lib)
                 notes = dict(own["category_notes"])
@@ -1512,6 +1575,7 @@ class Handler(BaseHTTPRequestHandler):
                 tax.pop(name, None)
                 save_taxonomy(tax, library=lib)
                 n = storage.release_category(name, video_ids=_library_videos(lib))
+                storage.drop_goal_category(lib, name)
                 settings = llm.load_settings()
                 own = llm.library_settings(settings, lib)
                 llm.set_library_settings(settings, lib, presets=[p for p in own["presets"] if p != name],
@@ -1929,6 +1993,29 @@ class Handler(BaseHTTPRequestHandler):
                 if type(pid) is not int or not storage.delete_path(pid):
                     return self._error("Unknown learning path", 404)
                 return self._json({"ok": True})
+
+            if path == "/api/goal":
+                fields, error = _goal_fields(body, lib)
+                if error:
+                    return self._error(error)
+                goal_id = storage.create_goal(fields["title"], fields.get("due"), fields.get("categories", []),
+                                              fields.get("video_ids", []), fields["library_id"])
+                return self._json({"ok": True, "goal": storage.get_goal(goal_id)})
+
+            if path in ("/api/goal/update", "/api/goal/delete"):
+                gid = body.get("id")
+                existing = storage.get_goal(gid) if type(gid) is int else None
+                if existing is None:
+                    return self._error("Unknown goal", 404)
+                if path == "/api/goal/delete":
+                    storage.delete_goal(gid)
+                    return self._json({"ok": True})
+                fields, error = _goal_fields(body, existing["library_id"], existing)
+                if error:
+                    return self._error(error)
+                fields.pop("library_id")
+                storage.update_goal(gid, **fields)
+                return self._json({"ok": True, "goal": storage.get_goal(gid)})
 
             if path == "/api/course":
                 vid, per_week = body.get("id"), body.get("per_week")
