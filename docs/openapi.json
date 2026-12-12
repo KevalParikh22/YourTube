@@ -64,9 +64,39 @@
                     "exports": {
                       "type": "array",
                       "items": {"$ref": "#/components/schemas/ExportItem"}
-                    }
+                    },
+                    "database": {
+                      "type": "array",
+                      "description": "Database size by kind of data, biggest first; the free-space group is always last. bytes is null when SQLite lacks dbstat.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {"type": "string", "enum": ["transcripts", "search", "vectors", "slides", "ai", "library", "free"]},
+                          "label": {"type": "string"},
+                          "bytes": {"type": ["integer", "null"]},
+                          "rows": {"type": "integer"}
+                        },
+                        "required": ["key", "label", "bytes", "rows"]
+                      }
+                    },
+                    "playlists": {
+                      "type": "array",
+                      "description": "Estimated heavy data (transcripts, search pieces, vectors) per playlist, biggest first; shared videos count in each playlist.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {"type": "string"},
+                          "title": {"type": "string"},
+                          "videos": {"type": "integer"},
+                          "bytes": {"type": "integer"},
+                          "archived": {"type": "boolean"}
+                        },
+                        "required": ["id", "title", "videos", "bytes", "archived"]
+                      }
+                    },
+                    "other_vectors": {"type": "integer", "description": "Bytes of vectors made by embedding models other than the one in use"}
                   },
-                  "required": ["data_dir", "areas", "counts", "backups", "exports"]
+                  "required": ["data_dir", "areas", "counts", "backups", "exports", "database", "playlists", "other_vectors"]
                 }
               }
             }
@@ -185,6 +215,31 @@
           "400": {"$ref": "#/components/responses/Error400"},
           "401": {"$ref": "#/components/responses/Error401"},
           "403": {"$ref": "#/components/responses/Error403"}
+        }
+      }
+    },
+    "/api/files/prune-vectors": {
+      "post": {
+        "tags": ["Files"],
+        "summary": "Drop meaning-search vectors of embedding models other than the one in use, then compact the library file",
+        "operationId": "pruneVectors",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Prune job queued",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobQueued"}}}
+          },
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "409": {"$ref": "#/components/responses/Error409"}
         }
       }
     },
@@ -3804,11 +3859,12 @@
         "properties": {
           "key": {"type": "string"},
           "label": {"type": "string"},
+          "path": {"type": "string"},
           "bytes": {"type": "integer"},
           "files": {"type": "integer"},
           "clearable": {"type": "boolean"}
         },
-        "required": ["key", "label", "bytes", "files", "clearable"]
+        "required": ["key", "label", "path", "bytes", "files", "clearable"]
       },
       "BackupItem": {
         "type": "object",

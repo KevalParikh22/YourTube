@@ -664,6 +664,9 @@ class DashboardTest(unittest.TestCase):
         code, r = self.call("/api/files")
         self.assertEqual(code, 200)
         self.assertIn("areas", r)
+        self.assertEqual(r["database"][-1]["key"], "free")
+        self.assertIn("PL1", [p["id"] for p in r["playlists"]])
+        self.assertEqual(r["other_vectors"], 0)
         self.assertEqual(self.raw("/files/exports/..%2fsettings.json")[0], 404)
         self.assertEqual(self.call("/api/files/delete", {"area": "exports", "name": "../x"})[0], 400)
         self.assertEqual(self.call("/api/files/clear", {"key": "db"})[0], 400)
@@ -672,6 +675,28 @@ class DashboardTest(unittest.TestCase):
                 mock.patch.object(dashboard.files, "restore") as restore:
             self.assertEqual(self.call("/api/files/restore", {"name": "yourtube-20200101-000000.db"})[0], 409)
             restore.assert_not_called()
+
+    def test_prune_vectors_keeps_the_model_in_use(self):
+        import embedder
+        model = embedder.model_name(dashboard.llm.load_settings())
+
+        def cleanup():   # the test database is shared; a stray 1-number vector breaks later meaning searches
+            with storage.get_connection() as conn:
+                conn.execute("DELETE FROM embedding_cache WHERE dim = 1")
+                conn.commit()
+        self.addCleanup(cleanup)
+        with storage.get_connection() as conn:
+            h = conn.execute("SELECT hash FROM search_docs WHERE hash IS NOT NULL LIMIT 1").fetchone()[0]
+            conn.execute("INSERT INTO embedding_cache(model,hash,dim,vector) VALUES(?,?,1,?), ('old-model',?,1,?)",
+                         (model, h, b"1234", h, b"1234"))
+        with mock.patch.object(dashboard.storage, "prune_embeddings", wraps=dashboard.storage.prune_embeddings) as prune:
+            self.assertTrue(dashboard._prune_vectors())
+        prune.assert_called_once_with(model)
+        with storage.get_connection() as conn:
+            self.assertEqual([r[0] for r in conn.execute("SELECT model FROM embedding_cache")], [model])
+        with mock.patch.object(dashboard.JOB, "start", return_value={"id": 1, "position": 0, "lane": "local"}) as start:
+            self.assertEqual(self.call("/api/files/prune-vectors", {})[0], 200)
+        self.assertEqual((start.call_args.args[0], start.call_args.kwargs["lane"]), ("prune", "local"))
 
     def raw(self, path):
         req = urllib.request.Request(self.base + path)

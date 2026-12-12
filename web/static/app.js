@@ -25,6 +25,7 @@ const JOB_TEXT = {
   remove: ['Removing from YourTube…', 'Removed from YourTube', 'Removing failed. See the log.'],
   channels: ['Reading followed channels…', 'Followed channels checked', 'Reading the channel failed. See the log.'],
   archive: ['Archiving playlist and freeing storage…', 'Playlist archived', 'Archiving the playlist failed. See the log.'],
+  prune: ['Dropping vectors of other embedding models…', 'Old vectors dropped', 'Dropping old vectors failed. See the log.'],
   backup: ['Backing up the library…', 'Library backup created', 'Library backup failed. See the log.'],
 };
 const DETAIL_LABEL = { done: 'Transcript', no_captions: 'No captions', music: 'Music, no transcript', unavailable: 'Unavailable', failed: 'Failed, will retry' };
@@ -1054,8 +1055,8 @@ async function taskFinished(t) {
   if (['summarize', 'knowledge', 'remove'].includes(t.kind)) { S.knowledge.list = null; S.knowledge.pages = {}; }
   if (!S.data.job.running) S.busy = {};
   if (t.kind === 'pull' || t.kind === 'embed') S.local = null;        // new model downloaded, or index status changed
-  if (['pull', 'embed', 'sync', 'details', 'asr', 'visual', 'rate', 'summarize', 'remove'].includes(t.kind)) S.indexStatus = undefined;   // searchable text changed
-  if (t.kind === 'backup') S.storage = null;
+  if (['pull', 'embed', 'sync', 'details', 'asr', 'visual', 'rate', 'summarize', 'remove', 'prune'].includes(t.kind)) S.indexStatus = undefined;   // searchable text changed
+  if (['backup', 'prune', 'archive', 'remove'].includes(t.kind)) S.storage = null;   // sizes changed
   S.usage = undefined;   // any task may have called a cloud AI
   if (t.kind === 'channels') S.channels = undefined;
   S.flash = { id: t.id, until: Date.now() + 15000 };

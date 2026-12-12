@@ -36,7 +36,7 @@ Groups (table → group):
 | `slides` | `visual_segments` |
 | `ai` | `video_ratings`, `video_summaries`, `topic_pages`, `courses`, `course_paths`, `ask_history`, `ai_usage`, `category_suggestions` |
 | `library` | everything else (videos, playlists, details, activity…) |
-| `free` | freelist pages (`PRAGMA freelist_count * page_size`): space a Compact would give back |
+| `free` | freelist pages (`PRAGMA freelist_count * page_size`): space SQLite keeps after deletes (shown only; Archive and Remove already compact) |
 
 Bytes come from `SELECT name, SUM(pgsize) FROM dbstat GROUP BY name` (indexes count with their table: map by `sqlite_master.tbl_name`). If `dbstat` is missing (`sqlite3.OperationalError`), fall back to row counts only with `bytes: None` and the client shows "size unknown". Read-only; no lock beyond a normal read.
 
@@ -48,7 +48,7 @@ Also: `vectors_other_models` = bytes of `embedding_cache` rows whose `model != e
 
 ### Actions (all through the `Job` queue, lane `local`)
 
-- **Compact database**: `POST /api/files/compact` → job `compact` runs `storage.vacuum()`, prints "Freed X MB". Refused (409) while any lane runs or waits, same as restore (`VACUUM` needs the database to itself).
+- **Compact database: dropped (2026-12-12).** The real library had 0 free pages, and Archive and Remove already compact afterwards.
 - **Drop vectors of other embedding models**: `POST /api/files/prune-vectors` → job `prune` runs `storage.prune_embeddings(model_name(settings))` then `vacuum()`. Button shown only when `vectors_other_models > 0`. Confirm dialog states the size and that switching back means re-indexing.
 - Existing per-area Clear buttons stay as they are.
 
@@ -63,19 +63,19 @@ Also: `vectors_other_models` = bytes of `embedding_cache` rows whose `model != e
 
 ### UI (Settings → Storage)
 
-Order: existing area table → **Inside the database** (bar per group with size and rows, "Free space: X — Compact") → **By playlist** (table, `.tbl-cards`, biggest first, link to the playlist's Archive) → **Developer** card (only in developer mode). Escape every title and path with `esc()`.
+Order: existing area table → **Inside the database** (bar per group with size and rows, "Free space: X") → **By playlist** (table, `.tbl-cards`, biggest first, link to the playlist's Archive) → **Developer** card (only in developer mode). Escape every title and path with `esc()`.
 
 ### API docs
 
-Add every new route to `docs/openapi.json` (parity test): `GET /api/files/breakdown`, `GET /api/files/tables`, `POST /api/files/compact`, `/prune-vectors`, `/open-folder`.
+Add every new route to `docs/openapi.json` (parity test): `GET /api/files/tables`, `POST /api/files/prune-vectors`, `/open-folder`. (Done in T2: the breakdown is part of `GET /api/files` as `database`, `playlists`, `other_vectors` instead of its own route.)
 
 ## Tasks
 
 | Id | Title | Files | Worker |
 |---|---|---|---|
-| T1 | `db_breakdown`, `playlist_sizes`, `path` in `usage()` + tests | `yourtube/core/files.py`, `tests/test_files.py` | codex |
-| T2 | Endpoints: breakdown, compact, prune-vectors (jobs, 409 rule) + openapi | `yourtube/server/dashboard.py`, `docs/openapi.json`, `tests/test_dashboard.py` | claude |
-| T3 | Storage page: Inside the database, By playlist, Compact and prune buttons | `web/static/app.js`, `web/static/app.css` | codex |
+| T1 ✓ | `db_breakdown`, `playlist_sizes`, `path` in `usage()` + tests | `yourtube/core/files.py`, `tests/test_files.py` | codex |
+| T2 ✓ | `GET /api/files` adds `database`, `playlists`, `other_vectors`; `POST /api/files/prune-vectors` (job `prune`, lane local) + openapi | `yourtube/server/dashboard.py`, `docs/openapi.json`, `tests/test_dashboard.py` | claude |
+| T3 | Storage page: Inside the database, By playlist, prune button (job text and storage refresh after `prune`/`archive`/`remove` already added in T2) | `web/static/app.js`, `web/static/app.css` | codex |
 | T4 | Developer mode: setting, tables endpoint, protection line, open-folder (local only, not Docker) + tests, SETUP.md | `yourtube/ai/llm.py`, `yourtube/server/dashboard.py`, `web/static/app.js`, `docs/SETUP.md`, `docs/openapi.json` | claude |
 
 ### T1: Database breakdown and per-playlist sizes
@@ -102,4 +102,4 @@ Add every new route to `docs/openapi.json` (parity test): `GET /api/files/breakd
 
 **Verify:** `.venv/bin/python -m unittest`, then open `#/settings/storage` on the real library and check the numbers add up to the database size.
 
-**Done when:** you can see which part of the database and which playlist use the most space, free it with Archive / Compact / prune, and (in developer mode) find every data file's path without opening a terminal.
+**Done when:** you can see which part of the database and which playlist use the most space, free it with Archive / Remove / prune, and (in developer mode) find every data file's path without opening a terminal.

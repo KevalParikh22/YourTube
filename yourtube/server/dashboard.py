@@ -381,6 +381,14 @@ def _vacuum():
     except sqlite3.Error as e:
         print(f"Warning: could not compact the library file now ({e}); the space is reused by new data.")
 
+def _prune_vectors():
+    """Drops meaning-search vectors made by embedding models other than the one in use; switching back re-indexes."""
+    import embedder
+    model = embedder.model_name(llm.load_settings())
+    print(f"Dropped {storage.prune_embeddings(model)} vectors not made by {model}.")
+    _vacuum()
+    return True
+
 def _archive_playlist(playlist_id, title):
     """Frees a finished playlist's transcripts, slide text and search data (storage.archive_playlist)."""
     print(f'Archiving "{title}". Titles, status, notes, ratings and summaries stay. Nothing changes on YouTube.')
@@ -923,7 +931,10 @@ class Handler(BaseHTTPRequestHandler):
             headers = {"Content-Disposition": f'attachment; filename="{name}"'} if url.path.startswith("/download/") else None
             return self._send(200, data, ctype, extra_headers=headers)
         if url.path == "/api/files":
-            return self._json({**files.usage(), "backups": files.list_backups(), "exports": files.list_exports()})
+            import embedder
+            return self._json({**files.usage(), "backups": files.list_backups(), "exports": files.list_exports(),
+                               "database": files.db_breakdown(), "playlists": files.playlist_sizes(),
+                               "other_vectors": files.vectors_other_models(embedder.model_name(llm.load_settings()))})
         if url.path == "/api/channels":
             next_check = next((t["not_before"] for t in JOB.snapshot()["queue"] if t["kind"] == "channels" and t["not_before"]), None)
             return self._json({"channels": [{k: v for k, v in c.items() if k != "seen"} for c in storage.get_channels()],
@@ -1493,6 +1504,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self._error(str(e))
                 return self._json({"ok": True, "removed": removed})
+            if path == "/api/files/prune-vectors":
+                return self._queued(JOB.start("prune", "Drop vectors of other embedding models", _prune_vectors, lane="local"))
             if path == "/api/files/delete":
                 area, name = body.get("area"), body.get("name")
                 try:
