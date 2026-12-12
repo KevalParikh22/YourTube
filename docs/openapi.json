@@ -2218,6 +2218,28 @@
         }
       }
     },
+    "/api/readiness": {
+      "get": {
+        "tags": ["AI"],
+        "summary": "What the media features need on this computer (the \"What can I do now?\" card)",
+        "description": "For the meaning index, transcription and slide reading: the provider in use and whether it is ready (a local one needs its model, Whisper or an image-reading Ollama model); also ffmpeg and voice notes. The AI tasks' readiness is in /api/state ai.ready_for.",
+        "operationId": "getReadiness",
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Readiness of the media features",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {
+              "ffmpeg": {"type": "boolean"},
+              "embed": {"type": "object", "properties": {"provider": {"type": "string"}, "model": {"type": "string"}, "ready": {"type": "boolean"}}},
+              "transcribe": {"type": "object", "properties": {"provider": {"type": "string"}, "ready": {"type": "boolean"}}},
+              "slides": {"type": "object", "properties": {"provider": {"type": "string"}, "model": {"type": "string"}, "ready": {"type": "boolean"}}},
+              "voice": {"type": "object", "properties": {"ready": {"type": "boolean"}}}
+            }}}}
+          },
+          "401": {"$ref": "#/components/responses/Error401"}
+        }
+      }
+    },
     "/api/sample": {
       "post": {
         "tags": ["Videos"],

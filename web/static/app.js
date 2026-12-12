@@ -261,7 +261,7 @@ function renderView() {
     if (['local', 'cloud', 'routing'].includes(valid) && !S.local) loadLocal();
     if (valid === 'storage' && !S.storage) loadStorage();
   }
-  else if (r === 'help') { v.innerHTML = '<div class="eyebrow">Help</div><h1 class="display">Help<em>setup, downloads and guide</em></h1>' + viewSetup() + viewLogs() + `<section class="section"><h2 class="h">Keyboard shortcuts</h2>${shortcutTable()}</section>`; if (!S.guide) loadGuide(); }
+  else if (r === 'help') { v.innerHTML = '<div class="eyebrow">Help</div><h1 class="display">Help<em>setup, downloads and guide</em></h1>' + readinessCard() + viewSetup() + viewLogs() + `<section class="section"><h2 class="h">Keyboard shortcuts</h2>${shortcutTable()}</section>`; if (!S.guide) loadGuide(); }
   else if (r === 'ask') {
     const id = +routeParam('id') || null;
     if (id && !S.ask.thread.some(t => t.id === id) && !S.ask.busy) openAsk(id);
@@ -309,6 +309,50 @@ const sampleOffer = () => sampleLib()
       <button class="btn btn-sm" data-act="sample-load">Try the sample library</button></div>`;
 const emptyState = () => route() === 'home' ? getStarted(true)
   : `<div class="empty"><h2>Your library is empty</h2><p>Add a playlist to start building your study library.</p><a class="btn btn-dark" href="#/sources">Add a playlist</a>${sampleOffer()}</div>`;
+// "What can I do now?": what works already and the one next step for each thing that doesn't (GET /api/readiness
+// for media features; the AI tasks come from S.data.ai.ready_for)
+async function loadReadiness() {
+  S.readiness = 'loading';
+  try { S.readiness = await api('/api/readiness'); } catch (e) { S.readiness = { error: e.message }; }
+  if (route() === 'help') refresh();
+}
+function readinessCard() {
+  const R = S.readiness;
+  if (R === undefined) loadReadiness();
+  const head = `<div class="goal-head"><h2 class="h">What can I do now?</h2><span class="grow"></span>${R && R !== 'loading' ? '<button class="btn-text" data-act="readiness-refresh">Check again</button>' : ''}</div>`;
+  if (!R || R === 'loading') return `<section class="section home-card" id="readiness">${head}<p class="note">Checking this computer…</p></section>`;
+  if (R.error) return `<section class="section home-card" id="readiness">${head}<p class="note">Couldn't check: ${esc(R.error)}</p></section>`;
+  const ai = S.data.ai.ready_for || {}, own = S.data.videos.filter(v => !isSample(v.video_id));
+  const withText = own.filter(hasTranscript).length;
+  const anAI = '<a href="#/settings/cloud">a free Gemini key</a> or <a href="#/settings/local">a model on this computer</a>';
+  const items = [
+    [true, 'Watch time, finish dates and goals', 'At any speed, from the minutes a day you set on Home.'],
+    [true, 'Sorting into categories by keywords', 'Edit the categories and their words on the Categories page.'],
+    [true, 'Statuses, notes and exports', 'Mark videos watched or skipped, write notes, export CSV, JSON or Markdown.'],
+    [true, 'Search titles', 'Search (/) finds videos by title and by your notes.'],
+    [own.length > 0 && withText > 0, 'Search inside what was said', withText ? `${withText} of ${plural(own.length, 'video')} have a transcript.` : own.length ? 'Fetch video details first (free, no sign-in): <a href="#/sources">Playlists → Video details</a>.' : 'Add a playlist, then fetch its video details.'],
+    [!!ai.rate, 'AI ratings: Watch, Skim or Skip', ai.rate ? `With ${esc(S.data.ai.uses?.rate || '')}.` : `Needs an AI: ${anAI}.`],
+    [!!ai.summarize, 'Summaries, weekly courses and knowledge pages', ai.summarize ? `With ${esc(S.data.ai.uses?.summarize || '')}.` : `Needs an AI: ${anAI}.`],
+    [!!ai.ask, 'Ask your library, with cited moments', ai.ask ? `With ${esc(S.data.ai.uses?.ask || '')}.` : `Needs an AI: ${anAI}.`],
+    [!!ai.categorize, 'Sorting with AI', ai.categorize ? 'Suggestions you accept or dismiss.' : `Needs an AI: ${anAI}.`],
+    [R.embed.ready, 'Search by meaning (and better answers in Ask)', R.embed.ready ? `Index model: ${esc(R.embed.model)}.`
+      : R.embed.provider === 'local' ? `Needs the embedding model ${esc(R.embed.model)} in Ollama: <a href="#/settings/local">Settings → Local AI → Meaning-based search</a>, or use Gemini or OpenAI for it in <a href="#/settings/routing">AI by task</a>.`
+      : 'Check the key for the provider chosen in <a href="#/settings/routing">AI by task</a>.'],
+    [R.transcribe.ready, 'Transcribe videos without captions', R.transcribe.ready ? (R.transcribe.provider === 'local' ? 'On this computer, free.' : `With ${esc(R.transcribe.provider)}.`)
+      : `Needs Whisper on this computer (<code>bash scripts/setup.sh --local-ai</code>${R.ffmpeg ? '' : ' and ffmpeg'}), or a cloud AI for Transcription in <a href="#/settings/routing">AI by task</a> (Groq is the cheapest).`],
+    [R.slides.ready, 'Read slides and whiteboards', R.slides.ready ? (R.slides.provider === 'local' ? `With ${esc(R.slides.model)} on this computer.` : `With ${esc(R.slides.provider)}.`)
+      : !R.ffmpeg ? 'Needs ffmpeg installed, then a model that reads images.'
+      : `Needs an Ollama model that reads images${R.slides.model ? ` (${esc(R.slides.model)} doesn't)` : ''}: <a href="#/settings/local">Settings → Local AI</a>, or a cloud AI for Slide reading in <a href="#/settings/routing">AI by task</a>.`],
+    [R.voice.ready, 'Speak your interests instead of typing', R.voice.ready ? 'Settings → About you.' : 'Needs Whisper on this computer: <code>bash scripts/setup.sh --local-ai</code>.'],
+  ];
+  const works = items.filter(x => x[0]), needs = items.filter(x => !x[0]);
+  const li = ([ok, title, text]) => `<li class="${ok ? 'done' : ''}"><span class="step-n" aria-hidden="true">${ok ? '✓' : '·'}</span><div><b>${title}</b><div class="note">${text}</div></div></li>`;
+  return `<section class="section home-card" id="readiness">${head}
+    <p class="note">${works.length} of ${items.length} things work on this computer now.${needs.length ? ' Each of the rest says the one step it needs.' : ''}</p>
+    <h3 class="h readiness-h">Works now</h3><ol class="steps">${works.map(li).join('')}</ol>
+    ${needs.length ? `<h3 class="h readiness-h">Needs one step</h3><ol class="steps">${needs.map(li).join('')}</ol>` : ''}
+  </section>`;
+}
 const sampleBanner = () => `<div class="sample-banner" role="note"><b>Sample library.</b> Made-up videos to show what YourTube does: their ratings, summaries and answers were written by hand, not by an AI. Change anything you like; it doesn't touch your own library.
   <span class="sample-banner-acts"><button class="btn-text" data-act="sample-leave">Back to my library</button> <button class="btn-text" data-act="sample-remove">Remove the sample</button></span></div>`;
 // Three steps for a new library: add a playlist, choose an AI, rate. Shown on Home until done or hidden.
@@ -328,6 +372,7 @@ function getStarted(empty = false) {
       <div><b>${title}</b>${done ? ' <span class="faint">· done</span>' : ''}<div class="note">${text}</div></div>
       ${!done && i === next ? `<div>${act}</div>` : ''}</li>`).join('')}</ol>
     ${own.length ? '' : sampleOffer()}
+    <p class="faint" style="font-size:12.5px;margin:12px 0 0"><a href="#/help">What works without an AI? →</a></p>
   </section>`;
 }
 
@@ -3331,6 +3376,7 @@ document.addEventListener('click', async e => {
       } catch (err) { toast(err.message, true); }
       break;
     }
+    case 'readiness-refresh': await loadReadiness(); break;
     case 'getstarted-hide': store.set('ytkb.getstarted.hidden', 1); refresh(); break;
     case 'goal-new': S.goalForm = { id: null, ids: [] }; refresh(); $('#goal-title')?.focus(); break;
     case 'goal-make': {

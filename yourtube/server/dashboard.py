@@ -823,6 +823,33 @@ def _library(value):
         return 1
     return lib if any(l["id"] == lib for l in storage.get_libraries()) else 1
 
+def readiness(settings):
+    """What the media features need on this computer, for the "What can I do now?" card. The AI tasks
+    (ratings, summaries, Ask, sorting) come from public_settings' ready_for, which the page already has."""
+    import embedder
+    import local_asr
+    import local_visual
+    import voice
+
+    def provider(task):
+        return llm.media_provider(settings, task)
+
+    embed = provider("embed")
+    transcribe = provider("transcribe")
+    slides = provider("slides")
+    vision = local_visual.vision_model(settings) if slides == "local" else ""
+    ffmpeg = shutil.which("ffmpeg") is not None
+    slides_ready = True if slides != "local" else bool(
+        ffmpeg and local_visual.available() and vision
+        and local_visual.model_sees_images(settings["providers"]["ollama"].get("base_url") or "", vision))
+    return {
+        "ffmpeg": ffmpeg,
+        "embed": {"provider": embed, "model": embedder.model_name(settings), "ready": embedder.available(settings)},
+        "transcribe": {"provider": transcribe, "ready": True if transcribe != "local" else local_asr.available()},
+        "slides": {"provider": slides, "model": vision, "ready": slides_ready},
+        "voice": {"ready": voice.available()},
+    }
+
 GOAL_MAX_CATEGORIES = 50
 GOAL_MAX_VIDEOS = 500
 
@@ -1291,6 +1318,8 @@ class Handler(BaseHTTPRequestHandler):
                 import retrieval
                 return self._json(retrieval.search_by_meaning(q, kinds))
             return self._json(storage.search(q, kinds))
+        if url.path == "/api/readiness":
+            return self._json(readiness(llm.load_settings()))
         if url.path == "/api/local/status":
             import local_setup
             return self._json(local_setup.status())

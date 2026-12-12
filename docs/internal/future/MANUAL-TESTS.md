@@ -23,6 +23,16 @@ Section 1 is done (2026-10-24: all working). Do the rest as sessions, one at a t
 | **S25 · Night queue, Ask, rate limits, channel suggestions, paths** | S25 below | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
 | **S26 · Learning goals** | S26 below | ~15 min | A library with a few categories and some watched videos |
 | **S27 · Sample library and first steps** | S27 below | ~20 min | Nothing; S27.5 needs an AI |
+| **S28 · What can I do now?** | S28 below | ~10 min | Ideally a second computer without local AI |
+
+### S28 · What can I do now? (2026-12-12)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S28.1 | True to this computer | Help → What can I do now? | Every line under Works now really works here; nothing that works is listed as needing a step | |
+| S28.2 | Steps lead somewhere | Follow each link under Needs one step | Each opens the page where that step is done | |
+| S28.3 | Check again | Do one step (e.g. choose an AI, or `ollama pull` an image model and set it for slides), then Check again | The item moves to Works now | |
+| S28.4 | Another computer | Open the card on a laptop without Ollama or Whisper | Meaning search, transcription, slides and voice say what to install; nothing hangs | |
 
 ### S27 · Sample library and first steps (2026-12-12)
 

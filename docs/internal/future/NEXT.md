@@ -24,7 +24,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | # | Task | Size | Where | Notes |
 |---|---|---|---|---|
 | 1 **Done** | **Price for Gemini 3.5 Flash-Lite** (and any other model you use) | XS | `yourtube/ai/llm.py` `PRICES` | Added `gemini-3.5-flash-lite` (`$0.30` / `$2.50` per 1M tokens) and `gemini-3.8-flash` (`$0.75` / `$3.75`) to `PRICES`, plus `CostTest` in `tests/test_llm.py`. |
-| 2 | **Run the manual tests** S18–S27 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
+| 2 | **Run the manual tests** S18–S28 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
 | 3 **Done 2026-12-11** (Haiku 5.5 long-prompt price checked 2026-12-11) | **Token saving, rest** | M | `yourtube/ai/llm.py`, `rater.py`, `summarizer.py`, `storage.py` | (a) Claude prompt caching: the prompt must be sent as two text blocks (fixed instructions with `cache_control: {"type": "ephemeral"}`, then the video), which means `build_prompt` returns the two parts and `make_completer`/`_anthropic` accept them. (b) Count cached tokens at their lower price: Gemini `usageMetadata.cachedContentTokenCount`, OpenAI `usage.prompt_tokens_details.cached_tokens`, Claude `usage.cache_read_input_tokens` (today they are all priced as normal input, so Usage over-reports). (c) Rate from an existing summary instead of the transcript. (d) `video_id` column in `ai_usage`. (e) Show actual vs estimated cost after a run. Details: [token-tracking.md](token-tracking.md). |
 | 4 **Done** | **Daily budget field polish** | XS | `web/static/app.js` (`viewAI`, search `daily-cap`) | Added the **Daily budget** heading, `.route` field row (`max="1000"`, `placeholder="No cap"`), and the hint covering all cloud AI (Claude included), local midnight reset, and empty = no cap. |
 | 5 **Done 2026-12-11** (reminders still need notifications) | **Courses and learning paths, rest** | M | `summarizer.py`, `storage.py`, `exporter.py`, `app.js` | Markdown export of a whole learning path; reorder videos in a path after it is made; make a path from a playlist in one click. Reminders need a notification mechanism first (none exists; the dashboard only runs locally). Idea: split parts at topic changes with the LLM instead of chapters/pauses. Details: [video-course.md](video-course.md). |
@@ -34,6 +34,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | 9 **Fixes 2 and 3 done 2026-12-11** (fix 6 still needs steps to reproduce) | **Small leftovers from the fixes** | S | see [README.md](README.md) fix table | Fix 2: update the meaning index right before an Ask. Fix 3: show the learned rate limit in Settings → AI. Fix 6: "other parallel problems" need steps to reproduce first; ask the user before working on it. |
 | 11 **Done 2026-12-12** | **Learning goals** (roadmap-v2 #3) | M | `storage.py` (`goals`), `dashboard.py` (`/api/goal*`), `app.js` (`goalsCard`) | Goals with an optional due date, linked to categories and/or videos; Home shows progress, time left, finish date at your pace, on track or behind (minutes a day needed) and the next video. Library → Make a goal. Category rename/delete follow into goals. Manual checks: S26. Voice input (#2) is on hold: the user is making a voice model. |
 | 12 **Done 2026-12-12** | **Sample library and first steps** (roadmap-v2 #4) | M | `sample_library.py` + `.json`, `dashboard.py` (`/api/sample`), `app.js` (`getStarted`, `sampleBanner`) | 8 made-up videos with hand-written transcripts, ratings, summaries and 2 answers in their own library (`libraries.sample`); one click from an empty Home; Remove takes all of it out; real playlists never go in. Get started card (playlist → AI → rate). Manual checks: S27. Next: #8 the readiness card. |
+| 13 **Done 2026-12-12** | **"What can I do now?" card** (roadmap-v2 #8) | S | `dashboard.readiness` (`GET /api/readiness`), `app.js` (`readinessCard`) | On Help, linked from Get started: 13 things, what works on this computer now and the one step each of the rest needs. Media checks reuse `embedder.available`, `local_asr.available`, `local_visual.model_sees_images`, `voice.available`. Manual checks: S28. |
 | 10 | **Recommendations from how you choose and drop videos** | XL | [taste-model.md](taste-model.md) | Last. Needs a few hundred real keep/skip decisions before it can beat the AI ratings. |
 
 ## 3. Rules every AI working here follows (from the local `AGENTS.md`)
@@ -69,7 +70,7 @@ What we learned:
 - Tasks that touch the same files (`app.js`, `dashboard.py`) should depend on each other, not run in parallel.
 - Always check the worker's claims: one docs worker wrote "stale or ready pages" where it meant "stale or unbuilt"; one filter counted every video with details as "has a transcript" (the right check is `v.details.sources`, the saved transcripts).
 
-## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S27)
+## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S28)
 
 Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note what you saw in the Result column, especially anything confusing, wrong or slow.
 
@@ -85,6 +86,7 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S25 · Night queue, Ask, rate limits, channel suggestions, paths | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
 | S26 · Learning goals | ~15 min | A library with a few categories and some watched videos |
 | S27 · Sample library and first steps | ~20 min | Nothing; S27.5 needs an AI |
+| S28 · What can I do now? | ~10 min | Ideally a second computer without local AI |
 
 ### S18 · Video activity history (2026-11-21)
 
@@ -223,3 +225,12 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S27.7 | Remove | Remove the sample (banner or Playlists) | It asks first; afterwards the library menu, the sample answers and its goals are gone; your own videos are untouched | |
 | S27.8 | Get started | In your own library before rating anything | Get started shows which of the 3 steps are done; Hide keeps it hidden after a reload | |
 | S27.9 | Phone | Repeat S27.2 at phone width | Banner, steps and buttons fit without sideways scrolling | |
+
+### S28 · What can I do now? (2026-12-12)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S28.1 | True to this computer | Help → What can I do now? | Every line under Works now really works here; nothing that works is listed as needing a step | |
+| S28.2 | Steps lead somewhere | Follow each link under Needs one step | Each opens the page where that step is done | |
+| S28.3 | Check again | Do one step (e.g. choose an AI, or `ollama pull` an image model and set it for slides), then Check again | The item moves to Works now | |
+| S28.4 | Another computer | Open the card on a laptop without Ollama or Whisper | Meaning search, transcription, slides and voice say what to install; nothing hangs | |

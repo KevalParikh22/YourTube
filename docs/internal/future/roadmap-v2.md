@@ -10,7 +10,7 @@ Nothing here is built. The owner picks what goes first.
 | 1 | **AI assistant that can act** | One chat (the Ask pop-up grows into it): "plan my week, 30 min a day, AI first", "mark the n8n course as watched", "what did I learn about X?". Changes appear as action cards you approve; nothing changes until you click | `asker.ask`, `storage.search`, `retrieval.retrieve`, `update_videos`, `rater`, `summarizer`, Home's session builder; a new `assistant` AI task with a short list of tools | L | all three |
 | 2 **On hold (2026-12-12): the user is making a voice model** | **Voice search and voice Ask** | A mic button in Search, Ask and the assistant; you see and can edit the text before it runs | `voice.py` + `POST /api/voice/transcribe` (local Whisper, clip deleted after) | S | all three |
 | 3 **Built 2026-12-12** (goals; the assistant filling them waits for #1) | **Learning goals and to-do** | Goals with a date ("Build an n8n agent by 15 Dec") linked to categories/videos; Home shows time left, the finish date at your pace and today's next video; the assistant can create and fill them | `metrics`, Home session, statuses; one `goals` table | M | all three |
-| 4 **Built 2026-12-12** (made-up videos in their own library; #8 readiness card still open) | **Sample library and first-run path** | Friends see ratings, search and cited answers in 2 minutes without signing in to YouTube or installing a model; Home shows 3 steps: add a playlist → pick an AI → rate | a bundled demo dataset, kept clearly separate from the real library | M | all three |
+| 4 **Built 2026-12-12** (made-up videos in their own library) | **Sample library and first-run path** | Friends see ratings, search and cited answers in 2 minutes without signing in to YouTube or installing a model; Home shows 3 steps: add a playlist → pick an AI → rate | a bundled demo dataset, kept clearly separate from the real library | M | all three |
 
 ## Proposed by two
 
@@ -19,7 +19,7 @@ Nothing here is built. The owner picks what goes first.
 | 5 | **Daily review**: 3 questions a day from summaries of recently watched videos, spaced over time, each linking to the answering moment | M | Claude, agy |
 | 6 | **"Watched on YouTube" suggestions**: read your YouTube history (sign-in, read-only) and suggest marking those videos watched | M | Claude, agy |
 | 7 | **Phone as a remote** (already designed: [mobile-remote-access.md](mobile-remote-access.md)) | M | Claude, agy |
-| 8 | **"What can I do now?" check**: one card saying what works already (keyword search, watch time) and what needs a free key or a model, with the next step | S | codex, agy |
+| 8 **Built 2026-12-12** (Help page, linked from Get started) | **"What can I do now?" check**: one card saying what works already (keyword search, watch time) and what needs a free key or a model, with the next step | S | codex, agy |
 
 ## Proposed by one
 - **Weekly digest** (Claude): new videos, top picks, what you finished, the new finish date. S.
