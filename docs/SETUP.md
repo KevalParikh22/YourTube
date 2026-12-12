@@ -284,6 +284,9 @@ Settings has a side menu: **General** (default playback speed and theme, kept in
 - **Back up now:** a copy of the library and your categories in `backups/` (never `settings.json`, so no API keys). The newest 10 are kept;
 - **Restore** a backup: only while no task runs. Your current library is backed up first, then replaced; the page reloads;
 - **Exports:** every export (CSV, JSON, notes, knowledge pages, answers) is also saved in `exports/`, to download again or delete.
+- **Inside the database:** how much of the library file is meaning-search vectors, the search index, transcripts, slide text, AI results and the rest, with **Drop old vectors** when vectors from an embedding model you no longer use are still stored;
+- **By playlist:** roughly how much transcript and search data each playlist holds (finished playlists can be archived on the Playlists page);
+- **Developer** (only with **Developer mode** on in Settings → General): the path of every data folder with a Copy button, each database table with its rows and size, which protections are on (key values are never shown), and **Open data folder**, which works only from a browser on this computer and not in Docker.
 
 **API reference** (Settings → General, or `/docs/api`): every endpoint the dashboard uses, with **Try it out**. It runs against your real library, works offline and needs the same access link. The description is `docs/openapi.json`, also served at `/api/openapi.json`.
 
@@ -386,6 +389,7 @@ Normally edited through the AI, Categories and Playlists pages. Edit it by hand 
 | `dashboard_token` | created on first start | The dashboard's access token. Delete it to make a new one (old links stop working) |
 | `show_descriptions` | `false` | Show video descriptions open in the video panel (they are collapsed by default) |
 | `local_only` | `false` | Block every cloud AI |
+| `developer` | `false` | Developer mode: the Developer card in Settings → Storage |
 | `daily_cap` | `null` | Daily USD budget for cloud AI (empty or 0 = no cap; a number up to 1000, step 0.5). Cloud work stops for the day when today's recorded cost reaches it; resets at local midnight. Local models are not affected |
 | `visuals.<category>` | off | Read slides for videos in this category |
 | `vision_model` | `""` | Ollama model that reads frames; empty means the Ollama text model |

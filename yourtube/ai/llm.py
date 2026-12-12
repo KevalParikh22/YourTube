@@ -291,6 +291,7 @@ def public_settings(settings: Dict[str, Any], library: Optional[int] = None) -> 
         "interests": settings["interests"], "language": settings["language"],
         "languages": LANGUAGES,
         "local_only": bool(settings.get("local_only")),
+        "developer": bool(settings.get("developer")),
         "asr_model": settings.get("asr_model") or "auto",
         "vision_model": settings.get("vision_model") or "",
         "visual_height": int(settings.get("visual_height") or 480),

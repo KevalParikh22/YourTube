@@ -218,6 +218,81 @@
         }
       }
     },
+    "/api/files/developer": {
+      "get": {
+        "tags": ["Files"],
+        "summary": "Developer view: every database table with rows and size, and which protections are on (404 unless developer mode is on)",
+        "operationId": "getFilesDeveloper",
+        "responses": {
+          "200": {
+            "description": "Tables and protection status; key values are never included, only how many are stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tables": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {"type": "string"},
+                          "rows": {"type": ["integer", "null"], "description": "null for virtual tables"},
+                          "bytes": {"type": ["integer", "null"], "description": "null when SQLite lacks dbstat"}
+                        },
+                        "required": ["name", "rows", "bytes"]
+                      }
+                    },
+                    "can_open": {"type": "boolean", "description": "Whether open-folder works for this browser (on this computer, outside Docker)"},
+                    "protection": {
+                      "type": "object",
+                      "properties": {
+                        "token": {"type": "boolean"},
+                        "host": {"type": "string"},
+                        "post_header": {"type": "boolean"},
+                        "keys": {"type": "integer", "description": "How many providers have an API key (saved or in the environment)"},
+                        "local_only": {"type": "boolean"}
+                      },
+                      "required": ["token", "host", "post_header", "keys", "local_only"]
+                    }
+                  },
+                  "required": ["tables", "can_open", "protection"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
+    "/api/files/open-folder": {
+      "post": {
+        "tags": ["Files"],
+        "summary": "Open the data folder in this computer's file manager (developer mode, local browser only, not in Docker)",
+        "operationId": "openDataFolder",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File manager started",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}}}
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
     "/api/files/prune-vectors": {
       "post": {
         "tags": ["Files"],
@@ -3364,6 +3439,7 @@
                     "required": ["on", "minutes", "start"]
                   },
                   "local_only": {"type": "boolean"},
+                  "developer": {"type": "boolean", "description": "Developer mode: adds the Developer card to Settings, Storage"},
                   "asr_model": {"type": "string"},
                   "vision_model": {"type": "string"},
                   "embed_model": {"type": "string"},

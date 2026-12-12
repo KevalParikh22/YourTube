@@ -1,6 +1,6 @@
 # Storage manager: what fills the disk, and a developer view
 
-**Status (2026-12-12):** planned, not started. Branch: `feat/storage-manager`.
+**Status (2026-12-12):** T1–T4 done on the branch (T4: the developer data comes from `GET /api/files/developer` (tables, protection, can_open), not `/api/files/tables`; Docker is detected by `/.dockerenv`). Branch: `feat/storage-manager`.
 
 **Problem:** Settings → Storage shows the database as one number. On a big library the database is the largest item (transcripts, the search index, embedding vectors), and there is no way to see which part, which playlist, or what is safe to drop. A developer also has no quick way to find where the files live.
 
@@ -76,7 +76,7 @@ Add every new route to `docs/openapi.json` (parity test): `GET /api/files/tables
 | T1 ✓ | `db_breakdown`, `playlist_sizes`, `path` in `usage()` + tests | `yourtube/core/files.py`, `tests/test_files.py` | codex |
 | T2 ✓ | `GET /api/files` adds `database`, `playlists`, `other_vectors`; `POST /api/files/prune-vectors` (job `prune`, lane local) + openapi | `yourtube/server/dashboard.py`, `docs/openapi.json`, `tests/test_dashboard.py` | claude |
 | T3 ✓ | Storage page: Inside the database, By playlist, prune button (job text and storage refresh after `prune`/`archive`/`remove` already added in T2) | `web/static/app.js`, `web/static/app.css` | codex |
-| T4 | Developer mode: setting, tables endpoint, protection line, open-folder (local only, not Docker) + tests, SETUP.md | `yourtube/ai/llm.py`, `yourtube/server/dashboard.py`, `web/static/app.js`, `docs/SETUP.md`, `docs/openapi.json` | claude |
+| T4 ✓ | Developer mode: setting, tables endpoint, protection line, open-folder (local only, not Docker) + tests, SETUP.md | `yourtube/ai/llm.py`, `yourtube/server/dashboard.py`, `web/static/app.js`, `docs/SETUP.md`, `docs/openapi.json` | claude |
 
 ### T1: Database breakdown and per-playlist sizes
 - **role:** build

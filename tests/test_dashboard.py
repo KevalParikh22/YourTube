@@ -698,6 +698,36 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(self.call("/api/files/prune-vectors", {})[0], 200)
         self.assertEqual((start.call_args.args[0], start.call_args.kwargs["lane"]), ("prune", "local"))
 
+    def test_developer_routes_are_hidden_until_turned_on(self):
+        self.assertEqual(self.call("/api/files/developer")[0], 404)
+        self.assertEqual(self.call("/api/files/open-folder", {})[0], 404)
+        settings = llm.load_settings()
+        settings["providers"].setdefault("anthropic", {})["api_key"] = "sk-ant-secret-value"
+        llm.save_settings(settings)
+
+        def cleanup():
+            settings = llm.load_settings()
+            settings["providers"]["anthropic"].pop("api_key", None)
+            settings["developer"] = False
+            llm.save_settings(settings)
+        self.addCleanup(cleanup)
+        code, r = self.call("/api/ai/settings", {"developer": True})
+        self.assertEqual((code, r["ai"]["developer"]), (200, True))
+        code, dev = self.call("/api/files/developer")
+        self.assertEqual(code, 200)
+        self.assertIn("transcript_segments", [t["name"] for t in dev["tables"]])
+        self.assertGreaterEqual(dev["protection"]["keys"], 1)
+        self.assertNotIn("sk-ant-secret-value", json.dumps(dev))
+        with mock.patch.object(dashboard.subprocess, "Popen") as popen, \
+                mock.patch.object(dashboard.shutil, "which", return_value="/usr/bin/xdg-open"), \
+                mock.patch.object(dashboard.Handler, "_can_open_folder", return_value=True):
+            self.assertEqual(self.call("/api/files/open-folder", {})[0], 200)
+        self.assertEqual(popen.call_args.args[0][1], dashboard.files.DATA_DIR)
+        with mock.patch.object(dashboard.Handler, "_can_open_folder", return_value=False), \
+                mock.patch.object(dashboard.subprocess, "Popen") as popen:
+            self.assertEqual(self.call("/api/files/open-folder", {})[0], 403)
+        popen.assert_not_called()
+
     def raw(self, path):
         req = urllib.request.Request(self.base + path)
         try:

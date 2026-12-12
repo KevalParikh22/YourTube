@@ -1892,6 +1892,12 @@ function viewGeneral() {
     <p class="hint">Display options ${tip('Watch times use this speed by default; the Home page can change it too. Display settings are saved in this browser.')}</p>
   </section>
   <section class="section card">
+    <h2 class="h">Developer</h2>
+    <label class="check" style="margin-top:8px"><input type="checkbox" data-change="developer" ${ai.developer ? 'checked' : ''}>
+      <span>Developer mode</span></label>
+    <p class="hint">Adds a Developer card to Settings → Storage: where every data file lives, each database table with its rows and size, and which protections are on. It shows paths only; it never opens or sends your keys or cookies.</p>
+  </section>
+  <section class="section card">
     <h2 class="h">API reference</h2>
     <p class="note">Every endpoint the dashboard uses, with a Try it out button. It works offline and needs this same access.</p>
     <div class="actions"><a class="btn btn-sm" href="/docs/api" target="_blank" rel="noopener">Open the API reference ↗</a></div>
@@ -1996,7 +2002,10 @@ function storageDate(value) {
   return Number.isNaN(date.getTime()) ? String(value || 'Unknown date') : date.toLocaleString();
 }
 async function loadStorage() {
-  try { S.storage = await api('/api/files'); }
+  try {
+    S.storage = await api('/api/files');
+    if (S.data.ai.developer) S.storage.developer = await api('/api/files/developer').catch(e => ({ error: e.message }));
+  }
   catch (e) { S.storage = { error: e.message }; }
   if (route() === 'settings/storage') refresh();
 }
@@ -2010,12 +2019,26 @@ function viewStorage() {
   const playlists = (data.playlists || []).map(p => `<tr><td data-label="Playlist"><a href="#/sources">${esc(p.title)}</a></td><td class="r" data-label="Videos">${Number(p.videos) || 0}</td><td class="r" data-label="Size">${storageBytes(p.bytes)}</td><td data-label="Status">${p.archived ? 'Archived' : ''}</td></tr>`).join('');
   return `<section class="section card storage-card"><h2 class="h">On this computer</h2><p class="note">Data folder: <code>${esc(data.data_dir || '')}</code></p>
     <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Area</th><th class="r">Size</th><th class="r">Files</th><th class="r">Action</th></tr></thead><tbody>${areas || '<tr><td colspan="4">No storage areas found.</td></tr>'}</tbody></table></div></section>
-    ${viewStorageDatabase(data)}
+    ${viewStorageDatabase(data)}${data.developer ? viewStorageDeveloper(data) : ''}
     <section class="section card storage-card"><h2 class="h">By playlist</h2><p class="note">Transcripts, search pieces and vectors per playlist (estimate). A video in two playlists counts in both. Finished playlists can be archived on the Playlists page to free this space.</p>
     <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Playlist</th><th class="r">Videos</th><th class="r">Size</th><th>Status</th></tr></thead><tbody>${playlists || '<tr><td colspan="4">No playlists yet.</td></tr>'}</tbody></table></div></section>
     <section class="section card storage-card"><h2 class="h">Backups</h2><p class="note">A backup includes your library and taxonomy, but not API keys.</p><div class="actions"><button class="btn btn-dark btn-sm" data-act="storage-backup">Back up now</button></div>
     <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Date</th><th class="r">Size</th><th class="r">Videos</th><th class="r">Actions</th></tr></thead><tbody>${backups || '<tr><td colspan="4">No backups yet.</td></tr>'}</tbody></table></div></section>
     <section class="section card storage-card"><h2 class="h">Exports</h2><div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Name</th><th>Date</th><th class="r">Size</th><th class="r">Actions</th></tr></thead><tbody>${exports || '<tr><td colspan="4">No exports yet.</td></tr>'}</tbody></table></div></section>`;
+}
+function viewStorageDeveloper(data) {
+  const dev = data.developer;
+  if (dev.error) return `<section class="section card storage-card"><h2 class="h">Developer</h2><p class="warn-text">${esc(dev.error)}</p></section>`;
+  const p = dev.protection || {};
+  const pathRow = (label, path) => `<tr><td data-label="What">${esc(label)}</td><td data-label="Path"><code>${esc(path)}</code></td><td class="r" data-label="Action"><button class="btn btn-sm" data-act="storage-copy-path" data-path="${esc(path)}">Copy</button></td></tr>`;
+  const paths = [pathRow('Data folder', data.data_dir || ''), ...(data.areas || []).map(a => pathRow(a.label, a.path || ''))].join('');
+  const tables = (dev.tables || []).map(t => `<tr><td data-label="Table"><code>${esc(t.name)}</code></td><td class="r" data-label="Rows">${t.rows == null ? '—' : Number(t.rows).toLocaleString()}</td><td class="r" data-label="Size">${t.bytes == null ? 'size unknown' : storageBytes(t.bytes)}</td></tr>`).join('');
+  const on = v => v ? 'on' : 'off';
+  return `<section class="section card storage-card"><h2 class="h">Developer</h2>
+    <p class="note">Protections: access token ${on(p.token)} · listening on ${esc(p.host || '')} · POST header check ${on(p.post_header)} · ${plural(Number(p.keys) || 0, 'API key')} stored (hidden) · local only ${on(p.local_only)}</p>
+    ${dev.can_open ? '<div class="actions"><button class="btn btn-sm" data-act="storage-open-folder">Open data folder</button></div>' : '<p class="note">Open data folder works only from a browser on this computer, outside Docker. Use Copy instead.</p>'}
+    <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>What</th><th>Path</th><th class="r">Action</th></tr></thead><tbody>${paths}</tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Table</th><th class="r">Rows</th><th class="r">Size</th></tr></thead><tbody>${tables || '<tr><td colspan="3">No tables.</td></tr>'}</tbody></table></div></section>`;
 }
 function viewStorageDatabase(data) {
   const all = data.database || [];
@@ -2871,6 +2894,14 @@ document.addEventListener('click', async e => {
       catch (err) { toast(err.message, true); }
       break;
     }
+    case 'storage-copy-path':
+      try { await navigator.clipboard.writeText(el.dataset.path); toast('Path copied'); }
+      catch { toast('Could not copy; select the path and copy it by hand', true); }
+      break;
+    case 'storage-open-folder':
+      try { await api('/api/files/open-folder', {}); toast('Opening the data folder'); }
+      catch (err) { toast(err.message, true); }
+      break;
     case 'storage-prune': {
       if (!confirm(`Drop ${el.dataset.size} of vectors from embedding models you no longer use? If you switch back to one of them, its meaning index is built again.`)) break;
       try { await queued(await api('/api/files/prune-vectors', {}), 'Drop old vectors'); }
@@ -3564,6 +3595,10 @@ document.addEventListener('change', async e => {
       break;
     case 'asr-model':
       try { await saveAi({ asr_model: el.value }); S.asrPlan = null; toast('Speech-to-text model saved'); } catch (err) { toast(err.message, true); }
+      break;
+    case 'developer':
+      try { await saveAi({ developer: el.checked }); S.storage = null; toast(el.checked ? 'Developer mode on: see Settings → Storage' : 'Developer mode off'); }
+      catch (err) { el.checked = !el.checked; toast(err.message, true); }
       break;
     case 'local-only':
       try { await saveAi({ local_only: el.checked }); refresh(); toast(el.checked ? 'Local only: cloud AIs are blocked' : 'Cloud AIs allowed again'); }

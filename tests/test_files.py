@@ -155,6 +155,12 @@ class FilesTest(unittest.TestCase):
         self.assertTrue(all(g["bytes"] is None for g in groups))
         self.assertEqual({g["key"]: g["rows"] for g in groups}["transcripts"], 1)
 
+    def test_tables_lists_rows_and_sizes(self):
+        by_name = {t["name"]: t for t in files.tables(self.db)}
+        self.assertEqual(by_name["transcript_segments"]["rows"], 1)
+        self.assertGreater(by_name["transcript_segments"]["bytes"], 0)
+        self.assertIsNone(by_name["search_index"]["rows"])   # virtual table: not counted
+
     def test_vectors_other_models(self):
         self.assertEqual(files.vectors_other_models("m1", self.db), 0)
         with storage.get_connection(self.db) as conn:

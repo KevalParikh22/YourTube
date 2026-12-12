@@ -93,17 +93,29 @@ def _group_of(table):
     return next((key for key, _, tables in GROUPS if table in tables), "library")
 
 
+def _table_sizes(conn):
+    """Bytes per table, its indexes included; None when this SQLite has no dbstat."""
+    owner = dict(conn.execute("SELECT name, tbl_name FROM sqlite_master"))
+    sizes = {}
+    try:
+        for name, size in conn.execute("SELECT name, SUM(pgsize) FROM dbstat GROUP BY name"):
+            table = owner.get(name, name)
+            sizes[table] = sizes.get(table, 0) + size
+    except sqlite3.OperationalError:
+        return None
+    return sizes
+
+
 def db_breakdown(db_path=None):
     """Database size by kind of data, biggest first, plus free pages last. bytes is None when SQLite lacks dbstat."""
     import storage
     with storage.get_connection(db_path or storage.DB_PATH) as conn:
-        owner = dict(conn.execute("SELECT name, tbl_name FROM sqlite_master"))
-        sizes = {key: 0 for key, _, _ in GROUPS}
-        try:
-            for name, size in conn.execute("SELECT name, SUM(pgsize) FROM dbstat GROUP BY name"):
-                sizes[_group_of(owner.get(name, name))] += size
-        except sqlite3.OperationalError:
-            sizes = None
+        by_table = _table_sizes(conn)
+        sizes = None
+        if by_table is not None:
+            sizes = {key: 0 for key, _, _ in GROUPS}
+            for table, size in by_table.items():
+                sizes[_group_of(table)] += size
         existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         result = []
         for key, label, tables in GROUPS:
@@ -114,6 +126,19 @@ def db_breakdown(db_path=None):
         free = conn.execute("PRAGMA freelist_count").fetchone()[0] * conn.execute("PRAGMA page_size").fetchone()[0]
         result.append({"key": "free", "label": "Free space", "bytes": free if sizes else None, "rows": 0})
     return result
+
+
+def tables(db_path=None):
+    """Every table with its rows and bytes, biggest first (developer view). Virtual tables have rows None."""
+    import storage
+    with storage.get_connection(db_path or storage.DB_PATH) as conn:
+        sizes = _table_sizes(conn)
+        result = []
+        for name, sql in conn.execute("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name"):
+            virtual = (sql or "").upper().startswith("CREATE VIRTUAL")
+            rows = None if virtual else conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+            result.append({"name": name, "rows": rows, "bytes": None if sizes is None else sizes.get(name, 0)})
+    return sorted(result, key=lambda t: -(t["bytes"] or 0))
 
 
 def vectors_other_models(model, db_path=None):
