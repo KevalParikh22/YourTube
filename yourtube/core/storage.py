@@ -366,6 +366,20 @@ def init_db(db_path: str = DB_PATH) -> None:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        # A learning goal: a title, an optional due date (YYYY-MM-DD) and the categories and/or videos it covers
+        # (both JSON). Progress is worked out from those videos at read time; reached_at hides a goal from Home.
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS goals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                library_id INTEGER NOT NULL DEFAULT 1,
+                due TEXT,
+                categories TEXT NOT NULL DEFAULT '[]',
+                video_ids TEXT NOT NULL DEFAULT '[]',
+                reached_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         # Videos the user removed from YourTube: a playlist sync skips them (see remove_videos)
         cursor.execute("CREATE TABLE IF NOT EXISTS removed_videos (video_id TEXT PRIMARY KEY, removed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
         asks = _columns(cursor, "ask_history")
@@ -1803,6 +1817,7 @@ def delete_library(library_id: int, db_path: str = DB_PATH) -> None:
             raise ValueError("Move this library's playlists to another library first")
         if not conn.execute("DELETE FROM libraries WHERE id = ?", (int(library_id),)).rowcount:
             raise ValueError("Unknown library")
+        conn.execute("DELETE FROM goals WHERE library_id = ?", (int(library_id),))   # an empty library's goals cover nothing
         conn.commit()
 
 def set_playlist_library(playlist_id: str, library_id: int, db_path: str = DB_PATH) -> None:
@@ -2223,6 +2238,87 @@ def list_paths(library_id: Optional[int] = None, db_path: str = DB_PATH) -> List
         result.append({"id": r["id"], "title": r["title"], "video_ids": ids, "per_week": r["per_week"],
                        "daily_minutes": r["daily_minutes"], "videos": len(ids), "parts": parts, "done": done})
     return result
+
+# --- Learning goals ------------------------------------------------------------------------
+
+def _goal_row(r) -> Dict[str, Any]:
+    return {"id": r["id"], "title": r["title"], "library_id": r["library_id"], "due": r["due"],
+            "categories": json.loads(r["categories"] or "[]"), "video_ids": json.loads(r["video_ids"] or "[]"),
+            "reached_at": r["reached_at"], "created_at": r["created_at"]}
+
+def create_goal(title: str, due: Optional[str] = None, categories: Iterable[str] = (), video_ids: Iterable[str] = (),
+                library_id: int = 1, db_path: str = DB_PATH) -> int:
+    """Saves a goal; which videos it covers is read from its categories and videos when it is shown."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        cur = conn.execute("INSERT INTO goals (title, library_id, due, categories, video_ids) VALUES (?, ?, ?, ?, ?)",
+                           (title, int(library_id), due, json.dumps(list(categories), ensure_ascii=False),
+                            json.dumps(list(video_ids), ensure_ascii=False)))
+        conn.commit()
+        return cur.lastrowid
+
+def get_goal(goal_id: int, db_path: str = DB_PATH) -> Optional[Dict[str, Any]]:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        r = conn.execute("SELECT * FROM goals WHERE id = ?", (goal_id,)).fetchone()
+    return r and _goal_row(r)
+
+def update_goal(goal_id: int, title=_UNSET, due=_UNSET, categories=_UNSET, video_ids=_UNSET, reached=_UNSET,
+                db_path: str = DB_PATH) -> bool:
+    """Changes only the fields passed; due=None clears the date, reached=True/False marks or reopens the goal.
+    False when the goal does not exist."""
+    fields = {k: v for k, v in (("title", title), ("due", due)) if v is not _UNSET}
+    for key, value in (("categories", categories), ("video_ids", video_ids)):
+        if value is not _UNSET:
+            fields[key] = json.dumps(list(value), ensure_ascii=False)
+    sets = [k + " = ?" for k in fields]
+    if reached is not _UNSET:
+        sets.append("reached_at = CURRENT_TIMESTAMP" if reached else "reached_at = NULL")
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        if sets:
+            n = conn.execute(f"UPDATE goals SET {', '.join(sets)} WHERE id = ?", (*fields.values(), goal_id)).rowcount
+        else:
+            n = int(conn.execute("SELECT 1 FROM goals WHERE id = ?", (goal_id,)).fetchone() is not None)
+        conn.commit()
+    return n > 0
+
+def delete_goal(goal_id: int, db_path: str = DB_PATH) -> bool:
+    """Deletes the goal only; its videos and categories are not touched."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        n = conn.execute("DELETE FROM goals WHERE id = ?", (goal_id,)).rowcount
+        conn.commit()
+    return n > 0
+
+def list_goals(library_id: Optional[int] = None, db_path: str = DB_PATH) -> List[Dict[str, Any]]:
+    """Goals of one library (None = all): open ones first by due date (no date last), then reached ones."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        rows = conn.execute("SELECT * FROM goals WHERE ? IS NULL OR library_id = ? "
+                            "ORDER BY reached_at IS NOT NULL, due IS NULL, due, id", (library_id, library_id)).fetchall()
+    return [_goal_row(r) for r in rows]
+
+def rename_goal_category(library_id: int, old: str, new: str, db_path: str = DB_PATH) -> int:
+    """Follows a category rename in one library's goals; returns how many goals changed."""
+    return _edit_goal_categories(library_id, lambda cats: list(dict.fromkeys(new if c == old else c for c in cats)), db_path)
+
+def drop_goal_category(library_id: int, name: str, db_path: str = DB_PATH) -> int:
+    """Takes a deleted category out of one library's goals (a goal left with nothing keeps showing, empty)."""
+    return _edit_goal_categories(library_id, lambda cats: [c for c in cats if c != name], db_path)
+
+def _edit_goal_categories(library_id: int, edit: Callable[[List[str]], List[str]], db_path: str) -> int:
+    init_db(db_path)
+    changed = 0
+    with get_connection(db_path) as conn:
+        for r in conn.execute("SELECT id, categories FROM goals WHERE library_id = ?", (library_id,)).fetchall():
+            cats = json.loads(r["categories"] or "[]")
+            new = edit(cats)
+            if new != cats:
+                conn.execute("UPDATE goals SET categories = ? WHERE id = ?", (json.dumps(new, ensure_ascii=False), r["id"]))
+                changed += 1
+        conn.commit()
+    return changed
 
 # --- Knowledge pages (Phase 3) -------------------------------------------------------------
 

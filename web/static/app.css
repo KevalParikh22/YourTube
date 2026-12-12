@@ -617,3 +617,14 @@
 .placement-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .placement-opt { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
 .placement-opt input { margin: 0; accent-color: var(--accent); }
+.goals > .goal { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.goals > .goal:first-child { padding-top: 6px; }
+.goal-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.goal-head .grow { flex: 1; }
+.goal .vb { height: auto; min-height: 20px; white-space: normal; padding: 2px 8px; line-height: 1.35; }
+.goal-next .row { border-bottom: 0; }
+.goal-form { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.goal-cats { border: 0; padding: 0; margin: 14px 0 0; }
+.goal-cats legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.goal-cat-list { display: flex; flex-wrap: wrap; gap: 6px 16px; max-height: 190px; overflow: auto; }
+.goal-done { padding: 6px 0; }
