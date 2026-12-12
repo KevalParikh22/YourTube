@@ -22,6 +22,21 @@ Section 1 is done (2026-10-24: all working). Do the rest as sessions, one at a t
 | **S12 · Run anywhere** (one session per computer you have) | S12 below | ~20 min each | The computer to test; for S12.6–S12.8 Docker installed |
 | **S25 · Night queue, Ask, rate limits, channel suggestions, paths** | S25 below | ~45 min + waiting for a night window | A cloud AI key (Gemini free tier for S25.7); a playlist of 3–10 videos; one channel with 3+ videos you watched |
 | **S26 · Learning goals** | S26 below | ~15 min | A library with a few categories and some watched videos |
+| **S27 · Sample library and first steps** | S27 below | ~20 min | Nothing; S27.5 needs an AI |
+
+### S27 · Sample library and first steps (2026-12-12)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S27.1 | First run | Start a dashboard on an empty data folder (`YTKB_DATA_DIR=/tmp/yt-empty .venv/bin/python dashboard.py --port 8790`) | Home says Welcome to YourTube with 3 steps and Try the sample library; nothing else | |
+| S27.2 | Load | Try the sample library | Within a few seconds: Sample library selected at the top, a banner saying the videos are made up, Home with times, Top picks and Today's session | |
+| S27.3 | Look around | Open a few videos; Library sorted by AI score; search "starter"; Ask → the two earlier questions | Ratings with Why this score, summaries marked "written by hand", no player (a note instead), search hits with moments, answers whose citations open the right video; nothing tries to open YouTube | |
+| S27.4 | Wording | Read the sample texts as a friend would | Clear that these are examples; nothing reads as a claim about a real channel or person; English reads naturally | |
+| S27.5 | With an AI | Choose an AI, then Rate the unrated sample video ("Running shoes") and ask a new question | A real rating appears next to the hand-written ones; the answer cites sample videos | |
+| S27.6 | Stays apart | With the sample open, add a real playlist | It goes into your own library, not the sample | |
+| S27.7 | Remove | Remove the sample (banner or Playlists) | It asks first; afterwards the library menu, the sample answers and its goals are gone; your own videos are untouched | |
+| S27.8 | Get started | In your own library before rating anything | Get started shows which of the 3 steps are done; Hide keeps it hidden after a reload | |
+| S27.9 | Phone | Repeat S27.2 at phone width | Banner, steps and buttons fit without sideways scrolling | |
 
 ### S26 · Learning goals (2026-12-12)
 

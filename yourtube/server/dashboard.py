@@ -1436,6 +1436,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "updated": n})
 
             lib = _library(body.get("library"))
+            if path in ("/api/ingest", "/api/channels/follow") and lib is not None and lib == storage.sample_library_id():
+                lib = 1   # real playlists and channels never go into the sample library
+
+            if path == "/api/sample":
+                import sample_library
+                action = body.get("action")
+                if action == "load":
+                    return self._json({"ok": True, "library": sample_library.load(), "libraries": storage.get_libraries()})
+                if action == "remove":
+                    with JOB.lock:   # a waiting or running task may be working on a sample video
+                        if any(l.state["running"] or l.pending for l in JOB.lanes.values()):
+                            return self._error("Wait for the running tasks to finish, or stop them, then remove the sample.", 409)
+                        removed = sample_library.remove()
+                    return self._json({"ok": True, **removed, "libraries": storage.get_libraries()})
+                return self._error('action must be "load" or "remove"')
             if path in ("/api/taxonomy", "/api/categories/rename", "/api/categories/delete", "/api/reclassify",
                         "/api/presets", "/api/ai/discover", "/api/ai/proposal/apply", "/api/ai/proposal/dismiss",
                         "/api/categories/separate") and lib is None:
@@ -1552,6 +1567,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(target, int) or isinstance(target, bool):
                     return self._error("library must be a number")
                 pid = _clean(body.get("id")) or ""
+                sample = storage.sample_library_id()
+                if sample and (target == sample or (storage.get_playlist(pid) or {}).get("library_id") == sample):
+                    return self._error("The sample library keeps only its own made-up videos")
                 storage.set_playlist_library(pid, target)
                 # Its videos now sort with the new library's categories (ones set by hand or accepted keep theirs)
                 moved = [v["video_id"] for v in storage.get_library() if v["library"] == target and any(x["id"] == pid for x in v["sources"])]
@@ -1656,6 +1674,8 @@ class Handler(BaseHTTPRequestHandler):
 
             if path == "/api/ingest":
                 playlist_id = _clean(body.get("playlist_id"))
+                if playlist_id == "_sample":
+                    return self._error("The sample videos are made up: there is nothing to sync")
                 stored = None
                 if playlist_id:
                     stored = storage.get_playlist(playlist_id)

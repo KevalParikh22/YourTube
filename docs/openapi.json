@@ -400,7 +400,9 @@
                         "type": "object",
                         "properties": {
                           "id": {"type": "integer"},
-                          "name": {"type": "string"}
+                          "name": {"type": "string"},
+                          "playlists": {"type": "integer"},
+                          "sample": {"type": "boolean", "description": "True for the sample library of made-up videos"}
                         },
                         "required": ["id", "name"]
                       }
@@ -2213,6 +2215,39 @@
           "401": {"$ref": "#/components/responses/Error401"},
           "403": {"$ref": "#/components/responses/Error403"},
           "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
+    "/api/sample": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Add or remove the sample library",
+        "description": "load adds a library of made-up videos with hand-written transcripts, ratings, summaries and two answered questions (once; loading again returns the same library). remove deletes all of it, including anything done with those videos, and refuses (409) while tasks run or wait. Real playlists and followed channels never go into the sample library.",
+        "operationId": "sampleLibrary",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"action": {"type": "string", "enum": ["load", "remove"]}},
+                "required": ["action"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "load: the sample library's id; remove: how many videos and answers went. Both return the libraries.",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {
+              "ok": {"type": "boolean"}, "library": {"type": "integer"}, "videos": {"type": "integer"},
+              "answers": {"type": "integer"}, "libraries": {"type": "array"}}}}}
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "409": {"$ref": "#/components/responses/Error409"}
         }
       }
     },

@@ -232,6 +232,8 @@ def init_db(db_path: str = DB_PATH) -> None:
             )
         """)
         cursor.execute("INSERT OR IGNORE INTO libraries (id, name) VALUES (1, ?)", (DEFAULT_LIBRARY_NAME,))
+        if "sample" not in _columns(cursor, "libraries"):   # 1 = the sample library (sample_library.py)
+            cursor.execute("ALTER TABLE libraries ADD COLUMN sample INTEGER NOT NULL DEFAULT 0")
         if "library_id" not in _columns(cursor, "playlists"):
             cursor.execute("ALTER TABLE playlists ADD COLUMN library_id INTEGER NOT NULL DEFAULT 1")
         if "archived_at" not in _columns(cursor, "playlists"):
@@ -1773,12 +1775,19 @@ def delete_ask(ask_id: int, db_path: str = DB_PATH) -> int:
 # --- Libraries ------------------------------------------------------------------------------
 
 def get_libraries(db_path: str = DB_PATH) -> List[Dict[str, Any]]:
-    """[{'id', 'name', 'playlists'}], library 1 first."""
+    """[{'id', 'name', 'playlists', 'sample'}], library 1 first; sample is True for the sample library."""
     init_db(db_path)
     with get_connection(db_path) as conn:
-        return [dict(r) for r in conn.execute("""
-            SELECT l.id, l.name, COUNT(p.id) AS playlists FROM libraries l LEFT JOIN playlists p ON p.library_id = l.id
+        return [{**dict(r), "sample": bool(r["sample"])} for r in conn.execute("""
+            SELECT l.id, l.name, l.sample, COUNT(p.id) AS playlists FROM libraries l LEFT JOIN playlists p ON p.library_id = l.id
             GROUP BY l.id ORDER BY l.id""")]
+
+def sample_library_id(db_path: str = DB_PATH) -> Optional[int]:
+    """The sample library's id, or None when it isn't loaded."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        r = conn.execute("SELECT id FROM libraries WHERE sample = 1").fetchone()
+    return r[0] if r else None
 
 def _library_name(name: Any) -> str:
     name = " ".join(str(name or "").split())[:40]
@@ -1938,6 +1947,7 @@ def channel_suggestions(exclude: Iterable[str] = (), limit: int = 5, min_watched
                    MAX(CASE WHEN status IN ('completed', 'in_progress') THEN video_id END) AS video_id
             FROM videos
             WHERE TRIM(COALESCE(channel, '')) != '' AND channel != 'Unknown Channel'
+              AND video_id NOT LIKE 'sample-%'   -- the sample library's made-up channels can't be followed
             GROUP BY channel HAVING watched >= ?
             ORDER BY watched DESC, total DESC, channel""", (int(min_watched),)).fetchall()
     return [dict(r) for r in rows if r["channel"].strip().lower() not in skip][:max(0, int(limit))]

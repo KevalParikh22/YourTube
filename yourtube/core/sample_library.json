@@ -1,0 +1,436 @@
+{
+  "_about": "The sample library: made-up videos with hand-written transcripts, ratings, summaries and answers, so people can see what YourTube does before adding a playlist or choosing an AI. Ratings and summaries are written in the shape an AI reply takes and pass through rater.validate / summarizer.validate when loaded. Video ids start with 'sample-' and are never 11 characters, so they can't clash with YouTube ids.",
+  "library_name": "Sample library",
+  "playlist": {"id": "_sample", "title": "Sample videos (made up)"},
+  "taxonomy": {
+    "Python": ["python", "function", "loop", "variable"],
+    "Baking": ["sourdough", "bread", "starter", "loaf", "dough"],
+    "Running": ["running", "5k", "run", "shoes", "jog"]
+  },
+  "videos": [
+    {
+      "video_id": "sample-py-01",
+      "title": "Python in 20 minutes: variables, lists and loops",
+      "channel": "Code Corner (sample)",
+      "duration": 1260,
+      "category": "Python",
+      "status": "completed",
+      "description": "A first look at Python for complete beginners: storing values, keeping lists of things and repeating work with loops. Made-up sample video.",
+      "transcript": [
+        [0, "Welcome. In the next twenty minutes you will write your first real Python program."],
+        [45, "A variable is just a name that points at a value. Write name equals, then the value."],
+        [130, "Python works out the type for you. Text goes in quotes, numbers do not."],
+        [240, "A list keeps several values in order. Square brackets, values separated by commas."],
+        [330, "You read one item with its position, and positions start at zero, not one."],
+        [440, "Append adds an item to the end of the list. This is the method you will use most."],
+        [560, "A for loop repeats the same lines once for every item in a list."],
+        [650, "Indentation matters. The lines that belong to the loop are moved four spaces to the right."],
+        [780, "Range gives you a run of numbers, handy when you want to repeat something ten times."],
+        [900, "Let's combine it all: a shopping list, a loop, and a running total of the prices."],
+        [1050, "Common mistake: forgetting the colon at the end of the for line. Python will tell you exactly where."],
+        [1180, "Practice: make a list of five films and print each one with its position."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 7.5, "why": "Covers the three basics properly, with one worked example that ties them together."},
+          "fit": {"score": 8, "why": "A clear first step for anyone learning to code."},
+          "value": {"score": 8.5, "why": "Twenty minutes for a working mental model of variables, lists and loops."},
+          "freshness": {"score": 8, "why": "The basics it teaches have not changed in years."}
+        },
+        "verdict": "watch",
+        "reason": "A short, well-paced start to Python with a worked example; little padding.",
+        "tldr": "Variables name values, lists keep values in order (positions start at 0), and for loops repeat lines for each item; indentation decides what is inside the loop.",
+        "minutes": [
+          {"t": 45, "topic": "Variables", "notes": ["A name that points at a value", "Text in quotes, numbers without"]},
+          {"t": 240, "topic": "Lists", "notes": ["Square brackets, commas between values", "Positions start at zero", "append adds to the end"]},
+          {"t": 560, "topic": "For loops", "notes": ["Repeat lines once per item", "Indentation marks the loop body"]},
+          {"t": 900, "topic": "Worked example: shopping list total", "notes": []}
+        ],
+        "takeaways": ["Positions in a list start at 0", "Indentation is part of the code in Python", "Forgetting the colon is the most common first error"],
+        "worth_watching": [{"start": 900, "end": 1180, "why": "The worked example joins all three ideas"}]
+      },
+      "summary": {
+        "tldr": "A beginner's tour of Python's three building blocks (variables, lists and for loops), ending with a shopping-list program that uses all three.",
+        "minutes": [
+          {"t": 45, "topic": "Variables", "notes": ["A variable is a name that points at a value", "Python works out the type: text in quotes, numbers without"]},
+          {"t": 240, "topic": "Lists", "notes": ["Values in order inside square brackets", "Read an item by position; the first is 0", "append adds to the end"]},
+          {"t": 560, "topic": "Loops", "notes": ["for repeats lines once per item", "The loop body is indented four spaces", "range gives a run of numbers"]},
+          {"t": 900, "topic": "Putting it together", "notes": ["A shopping list with a running total of prices"]},
+          {"t": 1050, "topic": "Common mistakes", "notes": ["A missing colon after the for line"]}
+        ],
+        "claims": [
+          {"t": 330, "kind": "claim", "text": "List positions start at zero, not one."},
+          {"t": 650, "kind": "step", "text": "Indent the lines that belong to a loop by four spaces."},
+          {"t": 1050, "kind": "claim", "text": "Forgetting the colon at the end of a for line is the most common beginner error."}
+        ],
+        "quiz": [
+          {"q": "What position does the first item of a Python list have?", "a": "0", "t": 330},
+          {"q": "How does Python know which lines are inside a for loop?", "a": "They are indented under the for line", "t": 650}
+        ],
+        "takeaways": ["Name values with variables", "Keep related values in a list", "Use a for loop to repeat work for every item"],
+        "learn_more": {
+          "related": [{"video_id": "sample-py-02", "relation": "deeper", "why": "Next step: wrap these ideas in functions"}],
+          "searches": [{"query": "python list comprehension beginner", "why": "A shorter way to build lists with loops"}]
+        }
+      }
+    },
+    {
+      "video_id": "sample-py-02",
+      "title": "Functions explained with one small project",
+      "channel": "Code Corner (sample)",
+      "duration": 1500,
+      "category": "Python",
+      "status": "in_progress",
+      "description": "Build a tiny tip calculator and learn why functions make code easier to change. Made-up sample video.",
+      "transcript": [
+        [0, "Today we build a tip calculator, and on the way you will see why functions exist."],
+        [90, "Here is the first version: the same three lines copied for every bill. It works, but it is fragile."],
+        [210, "A function gives those lines a name. Write def, the name, brackets, and a colon."],
+        [330, "Parameters are the values the function needs. Here: the bill and the tip percentage."],
+        [470, "Return hands a result back to whoever called the function."],
+        [600, "Default values: tip percent equals fifteen, so callers can leave it out."],
+        [760, "Now the calculator is one line per bill. Change the rounding once and every bill follows."],
+        [900, "Keep functions small. If you need the word and to describe one, split it in two."],
+        [1080, "Variables made inside a function stay inside it. That is called scope."],
+        [1250, "Test it: call the function with a bill you can check in your head."],
+        [1420, "Homework: add a function that splits the total between friends."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 8, "why": "Shows the problem functions solve before the syntax, then defaults and scope."},
+          "fit": {"score": 8, "why": "The natural next step after the basics."},
+          "value": {"score": 7.5, "why": "One small project carries the whole lesson."},
+          "freshness": {"score": 8, "why": "Timeless material."}
+        },
+        "verdict": "watch",
+        "reason": "Teaches functions through a project, so the why comes before the how.",
+        "tldr": "Functions name a block of code, take parameters, return a result and can have defaults; small functions and local scope make code easier to change.",
+        "minutes": [
+          {"t": 90, "topic": "Why functions: copied code is fragile", "notes": []},
+          {"t": 210, "topic": "def, parameters and return", "notes": ["def name(parameters):", "return hands back the result"]},
+          {"t": 600, "topic": "Default values", "notes": []},
+          {"t": 1080, "topic": "Scope", "notes": ["Variables made inside stay inside"]}
+        ],
+        "takeaways": ["Write a function when you copy the same lines twice", "If a function needs 'and' to describe it, split it"],
+        "worth_watching": [{"start": 90, "end": 760, "why": "From copied code to one clean function"}]
+      }
+    },
+    {
+      "video_id": "sample-py-03",
+      "title": "10 Python tricks you NEED to know (number 7 will shock you)",
+      "channel": "Hype Code Daily (sample)",
+      "duration": 780,
+      "category": "Python",
+      "status": "unwatched",
+      "description": "Ten quick Python tricks. Made-up sample video.",
+      "transcript": [
+        [0, "Smash that like button, because these tricks will change how you code forever."],
+        [60, "Before we start, a word from today's sponsor."],
+        [150, "Trick one: you can swap two variables in one line."],
+        [240, "Trick two: enumerate gives you the position and the item in a loop."],
+        [330, "Trick three: f-strings put variables straight into text."],
+        [450, "Number seven: you can multiply a list by a number to repeat it. Mind blown."],
+        [600, "Let me know in the comments which one you did not know."],
+        [700, "Subscribe for part two, with ten more tricks."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 3, "why": "Each trick gets a few seconds and no explanation of when to use it."},
+          "fit": {"score": 6, "why": "On topic, but aimed at clicks rather than learning."},
+          "value": {"score": 3, "why": "Three of the ten tricks are useful and are covered better elsewhere."},
+          "freshness": {"score": 7, "why": "Current syntax."}
+        },
+        "verdict": "skip",
+        "reason": "Mostly hype and a sponsor read; the useful tricks fit in one line each.",
+        "tldr": "Swap with a, b = b, a; enumerate gives position and item; f-strings put values in text. The rest is filler.",
+        "takeaways": ["a, b = b, a swaps two variables", "enumerate(list) gives (position, item)", "f\"{name}\" puts a value into text"],
+        "worth_watching": []
+      }
+    },
+    {
+      "video_id": "sample-bread-01",
+      "title": "Make a sourdough starter in 7 days",
+      "channel": "Slow Bread Kitchen (sample)",
+      "duration": 1080,
+      "category": "Baking",
+      "status": "unwatched",
+      "description": "Flour, water and a week of patience: a day-by-day guide to a lively starter. Made-up sample video.",
+      "transcript": [
+        [0, "A starter is just flour and water that wild yeast and bacteria have moved into."],
+        [80, "Day one: mix fifty grams of wholemeal flour with fifty grams of lukewarm water in a clean jar."],
+        [190, "Wholemeal or rye works best at the start, because it carries more wild yeast."],
+        [300, "Days two and three: you may see bubbles and then nothing. That quiet phase is normal, keep going."],
+        [420, "From day four, feed it every day: throw away all but fifty grams, then add fifty grams of flour and fifty of water."],
+        [560, "Keep it somewhere warm, around twenty four degrees. A cold kitchen can add days."],
+        [680, "A grey liquid on top means it is hungry. Pour it off and feed it."],
+        [790, "It is ready when it doubles within four to eight hours of a feed and smells pleasantly sour."],
+        [900, "The float test: a spoonful that floats in water is usually ready to bake with."],
+        [1000, "Once it is strong, keep it in the fridge and feed it once a week."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 8, "why": "A clear day-by-day plan, with what each stage should look like."},
+          "fit": {"score": 8, "why": "The first step for anyone starting sourdough."},
+          "value": {"score": 8.5, "why": "Eighteen minutes that save a week of guessing."},
+          "freshness": {"score": 9, "why": "Bread has not changed."}
+        },
+        "verdict": "watch",
+        "reason": "Practical and specific: amounts, temperatures and the signs that the starter is ready.",
+        "tldr": "Mix equal weights of wholemeal flour and water, wait out the quiet days 2–3, feed daily from day 4 (keep 50 g, add 50 g flour and 50 g water), keep it warm, and bake once it doubles within 4–8 hours.",
+        "minutes": [
+          {"t": 80, "topic": "Day one", "notes": ["50 g wholemeal flour + 50 g lukewarm water"]},
+          {"t": 300, "topic": "The quiet phase", "notes": ["Bubbles, then nothing on days 2–3 is normal"]},
+          {"t": 420, "topic": "Daily feeding", "notes": ["Keep 50 g, add 50 g flour and 50 g water"]},
+          {"t": 790, "topic": "Is it ready?", "notes": ["Doubles in 4–8 hours", "Float test"]}
+        ],
+        "takeaways": ["Start with wholemeal or rye flour", "Don't give up on the quiet days", "Ready = doubles within 4–8 hours of a feed"],
+        "worth_watching": [{"start": 300, "end": 790, "why": "The feeding routine and what to expect each day"}]
+      },
+      "summary": {
+        "tldr": "A seven-day plan for a sourdough starter: equal weights of wholemeal flour and water, a quiet phase on days 2–3, daily feeds from day 4, and clear signs of when it is ready to bake with.",
+        "minutes": [
+          {"t": 0, "topic": "What a starter is", "notes": ["Flour and water colonised by wild yeast and bacteria"]},
+          {"t": 80, "topic": "Day one", "notes": ["50 g wholemeal flour and 50 g lukewarm water in a clean jar", "Wholemeal or rye carries more wild yeast"]},
+          {"t": 300, "topic": "Days two and three", "notes": ["Bubbles, then a quiet phase: normal, keep going"]},
+          {"t": 420, "topic": "Daily feeding from day four", "notes": ["Discard all but 50 g", "Add 50 g flour and 50 g water", "Keep it around 24 °C"]},
+          {"t": 680, "topic": "Hungry starter", "notes": ["Grey liquid on top: pour it off and feed"]},
+          {"t": 790, "topic": "Ready to bake", "notes": ["Doubles within 4–8 hours of a feed", "Smells pleasantly sour", "A spoonful floats in water"]},
+          {"t": 1000, "topic": "Keeping it", "notes": ["Fridge, fed once a week"]}
+        ],
+        "claims": [
+          {"t": 190, "kind": "claim", "text": "Wholemeal or rye flour works best at the start because it carries more wild yeast."},
+          {"t": 420, "kind": "step", "text": "Each day: discard all but 50 g, then add 50 g flour and 50 g water."},
+          {"t": 560, "kind": "number", "text": "Keep the starter around 24 °C; a cold kitchen can add days."},
+          {"t": 790, "kind": "number", "text": "Ready when it doubles within 4–8 hours of a feed."}
+        ],
+        "quiz": [
+          {"q": "What should you do when the starter goes quiet on day two or three?", "a": "Nothing different: keep feeding, it is normal", "t": 300},
+          {"q": "What does grey liquid on top of the starter mean?", "a": "It is hungry: pour the liquid off and feed it", "t": 680},
+          {"q": "How can you tell the starter is ready to bake with?", "a": "It doubles within 4–8 hours of a feed (and a spoonful floats)", "t": 790}
+        ],
+        "takeaways": ["Patience on days 2–3 is the hardest part", "Warmth speeds everything up", "Once strong, the fridge and a weekly feed are enough"],
+        "learn_more": {
+          "related": [
+            {"video_id": "sample-bread-02", "relation": "deeper", "why": "What to bake once the starter is ready"},
+            {"video_id": "sample-bread-03", "relation": "same_topic", "why": "A weak starter is a common cause of flat loaves"}
+          ],
+          "searches": [{"query": "sourdough starter hydration explained", "why": "Why equal weights of flour and water"}]
+        }
+      }
+    },
+    {
+      "video_id": "sample-bread-02",
+      "title": "My first sourdough loaf, start to finish",
+      "channel": "Slow Bread Kitchen (sample)",
+      "duration": 2400,
+      "category": "Baking",
+      "status": "unwatched",
+      "description": "A whole bake day in real time, mistakes included. Made-up sample video.",
+      "transcript": [
+        [0, "Morning! Coffee first, then we bake. I'll chat a bit about my week while the starter wakes up."],
+        [420, "Right, the starter has doubled. In goes one hundred grams of it with three hundred and fifty grams of water."],
+        [540, "Then five hundred grams of strong white flour. Mix until there is no dry flour left, then rest for an hour."],
+        [800, "Add ten grams of salt with a splash of water and squeeze it through the dough."],
+        [960, "Stretch and folds: every thirty minutes, four times. Grab one side, stretch it up, fold it over."],
+        [1300, "Now the long wait. The dough should grow by about half. That took five hours in my kitchen."],
+        [1500, "Shaping: tip it out, fold it into a tight ball and let it sit in a floured basket."],
+        [1700, "Into the fridge overnight. The cold makes it easier to score and adds flavour."],
+        [1900, "Next morning: oven at two hundred and fifty with the pot inside for forty five minutes."],
+        [2050, "Score the top with a sharp blade, lid on for twenty minutes, lid off for twenty five more."],
+        [2250, "Wait an hour before cutting. I know. It is still cooking inside."],
+        [2350, "Thanks for baking with me. Let me know how your first loaf turns out."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 6.5, "why": "Every step is shown, but slowly, with a lot of chat."},
+          "fit": {"score": 8, "why": "Exactly the next step after a starter."},
+          "value": {"score": 4.5, "why": "Forty minutes for what the recipe card says in two."},
+          "freshness": {"score": 9, "why": "Timeless."}
+        },
+        "verdict": "skim",
+        "reason": "Useful recipe, slow delivery: watch the mixing, folding and baking parts only.",
+        "tldr": "100 g starter, 350 g water, 500 g strong white flour, 10 g salt; four stretch-and-folds, rise by half, shape, fridge overnight, bake at 250 °C in a lidded pot (20 min on, 25 off), cool an hour.",
+        "minutes": [
+          {"t": 420, "topic": "Mixing", "notes": ["100 g starter, 350 g water, 500 g flour", "Rest an hour, then 10 g salt"]},
+          {"t": 960, "topic": "Stretch and folds", "notes": ["Every 30 minutes, four times"]},
+          {"t": 1500, "topic": "Shaping and cold proof", "notes": ["Overnight in the fridge"]},
+          {"t": 1900, "topic": "Baking", "notes": ["250 °C, pot preheated 45 min", "Lid on 20 min, off 25 min"]}
+        ],
+        "takeaways": ["A cold overnight proof makes scoring easier", "Let the loaf cool for an hour before cutting"],
+        "worth_watching": [
+          {"start": 420, "end": 1300, "why": "Mixing and the stretch-and-fold technique"},
+          {"start": 1900, "end": 2250, "why": "Scoring and baking in the pot"}
+        ]
+      },
+      "summary": {
+        "tldr": "A full first sourdough bake: mix, four stretch-and-folds, a long rise, shaping, an overnight cold proof, and a bake in a preheated lidded pot.",
+        "minutes": [
+          {"t": 0, "topic": "Waiting for the starter", "notes": ["Chat while the starter rises"]},
+          {"t": 420, "topic": "Mix", "notes": ["100 g starter + 350 g water + 500 g strong white flour", "Rest an hour"]},
+          {"t": 800, "topic": "Salt", "notes": ["10 g with a splash of water, squeezed through"]},
+          {"t": 960, "topic": "Stretch and folds", "notes": ["Every 30 minutes, four times"]},
+          {"t": 1300, "topic": "Bulk rise", "notes": ["Grow by about half; five hours here"]},
+          {"t": 1500, "topic": "Shape and cold proof", "notes": ["Tight ball, floured basket, fridge overnight"]},
+          {"t": 1900, "topic": "Bake", "notes": ["250 °C, pot preheated 45 minutes", "Score, lid on 20 min, lid off 25 min"]},
+          {"t": 2250, "topic": "Cool", "notes": ["Wait an hour before cutting"]}
+        ],
+        "claims": [
+          {"t": 420, "kind": "number", "text": "100 g starter, 350 g water and 500 g strong white flour."},
+          {"t": 1300, "kind": "claim", "text": "The dough should grow by about half during the bulk rise."},
+          {"t": 1700, "kind": "claim", "text": "An overnight proof in the fridge makes the loaf easier to score and adds flavour."},
+          {"t": 2050, "kind": "step", "text": "Bake with the lid on for 20 minutes, then 25 minutes with it off."}
+        ],
+        "quiz": [
+          {"q": "How many stretch-and-folds, and how often?", "a": "Four, every 30 minutes", "t": 960},
+          {"q": "Why wait an hour before cutting the loaf?", "a": "It is still cooking inside", "t": 2250}
+        ],
+        "takeaways": ["Time the bulk rise by how much the dough grows, not by the clock", "A preheated lidded pot traps steam for a better crust"],
+        "learn_more": {
+          "related": [{"video_id": "sample-bread-03", "relation": "same_topic", "why": "If the loaf comes out flat"}],
+          "searches": [{"query": "sourdough bulk fermentation signs", "why": "Judging the rise without a timer"}]
+        }
+      }
+    },
+    {
+      "video_id": "sample-bread-03",
+      "title": "Why is my sourdough flat? 5 fixes",
+      "channel": "Slow Bread Kitchen (sample)",
+      "duration": 840,
+      "category": "Baking",
+      "status": "unwatched",
+      "description": "The five most common reasons a sourdough loaf spreads instead of rising. Made-up sample video.",
+      "transcript": [
+        [0, "A flat loaf is the most common sourdough complaint, and it almost always has one of five causes."],
+        [70, "Fix one: a weak starter. If it does not double within eight hours of a feed, it is not ready."],
+        [200, "Fix two: under-proofing. The dough needs to grow by about half before you shape it."],
+        [330, "Fix three: over-proofing. Left too long, the dough runs out of strength and spreads."],
+        [460, "The poke test: press a floured finger in. It should spring back slowly, not instantly and not at all."],
+        [560, "Fix four: weak shaping. Build tension on the surface so the loaf holds its shape."],
+        [690, "Fix five: too much water. Start at seventy percent hydration until your shaping improves."],
+        [800, "Change one thing per bake, or you will never know which fix worked."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 7.5, "why": "Each cause comes with a test you can do."},
+          "fit": {"score": 7.5, "why": "Useful once you have baked a loaf or two."},
+          "value": {"score": 8, "why": "Fourteen minutes, five concrete fixes."},
+          "freshness": {"score": 9, "why": "Timeless."}
+        },
+        "verdict": "watch",
+        "reason": "Short troubleshooting guide with a check for each cause.",
+        "tldr": "Flat loaves come from a weak starter, under- or over-proofing (use the poke test), weak shaping, or too much water; change one thing per bake.",
+        "takeaways": ["The poke test should spring back slowly", "Start at 70% hydration", "Change one thing per bake"],
+        "worth_watching": [{"start": 70, "end": 560, "why": "The starter and proofing checks"}]
+      }
+    },
+    {
+      "video_id": "sample-run-01",
+      "title": "Couch to 5K: the first four weeks",
+      "channel": "First 5K Club (sample)",
+      "duration": 1320,
+      "category": "Running",
+      "status": "unwatched",
+      "description": "How to start running without getting hurt or giving up. Made-up sample video.",
+      "transcript": [
+        [0, "If you have never run before, this plan gets you to thirty minutes without stopping in about nine weeks."],
+        [100, "Run three times a week, with a rest day between runs. Rest is when your body adapts."],
+        [220, "Week one: one minute of running, ninety seconds of walking, eight times."],
+        [360, "Go slowly. If you cannot speak in full sentences while running, you are going too fast."],
+        [500, "Week two: ninety seconds running, two minutes walking. Week three: three-minute runs."],
+        [640, "Week four is the big jump: five-minute runs. Repeat a week if it feels too hard, that is fine."],
+        [780, "Warm up with five minutes of brisk walking. Skip the long static stretches before running."],
+        [900, "Some soreness on the first days is normal. Sharp pain or pain that gets worse is not: stop."],
+        [1040, "Track what you did, not how fast. Consistency matters far more than pace at this stage."],
+        [1200, "Next time: weeks five to nine, and your first full thirty-minute run."]
+      ],
+      "rating": {
+        "breakdown": {
+          "depth": {"score": 7.5, "why": "A complete four-week plan with the reasoning behind it."},
+          "fit": {"score": 8, "why": "Made for complete beginners."},
+          "value": {"score": 8, "why": "Everything needed to start this week."},
+          "freshness": {"score": 8.5, "why": "Standard, well-tested advice."}
+        },
+        "verdict": "watch",
+        "reason": "Clear plan, sensible pacing advice and when to stop; no fluff.",
+        "tldr": "Run three times a week with rest days; alternate running and walking, building from 1-minute runs (week 1) to 5-minute runs (week 4); go slow enough to talk; stop for sharp pain.",
+        "minutes": [
+          {"t": 100, "topic": "Three runs a week", "notes": ["A rest day between runs"]},
+          {"t": 220, "topic": "Weeks one to four", "notes": ["1 min run / 90 s walk × 8", "Up to 5-minute runs by week 4"]},
+          {"t": 360, "topic": "The talk test", "notes": ["Full sentences = right pace"]},
+          {"t": 900, "topic": "Soreness or pain", "notes": ["Soreness is normal, sharp pain is not"]}
+        ],
+        "takeaways": ["Slow enough to talk", "Repeating a week is fine", "Consistency beats pace"],
+        "worth_watching": [{"start": 220, "end": 900, "why": "The plan and the pacing rule"}]
+      },
+      "summary": {
+        "tldr": "A beginner's running plan for weeks one to four: three run-walk sessions a week, slow enough to talk, building from one-minute runs to five-minute runs.",
+        "minutes": [
+          {"t": 0, "topic": "The goal", "notes": ["30 minutes without stopping in about nine weeks"]},
+          {"t": 100, "topic": "How often", "notes": ["Three runs a week", "A rest day between runs"]},
+          {"t": 220, "topic": "Week one", "notes": ["1 minute running, 90 seconds walking, eight times"]},
+          {"t": 360, "topic": "Pace", "notes": ["If you can't talk in full sentences, slow down"]},
+          {"t": 500, "topic": "Weeks two to four", "notes": ["90-second, then 3-minute, then 5-minute runs", "Repeat a week if needed"]},
+          {"t": 780, "topic": "Warm-up", "notes": ["Five minutes of brisk walking", "No long static stretches before running"]},
+          {"t": 900, "topic": "Pain", "notes": ["Soreness is normal; sharp or worsening pain means stop"]}
+        ],
+        "claims": [
+          {"t": 100, "kind": "claim", "text": "Rest days are when the body adapts to running."},
+          {"t": 220, "kind": "step", "text": "Week one: run 1 minute, walk 90 seconds, eight times."},
+          {"t": 360, "kind": "claim", "text": "If you can't speak in full sentences while running, you are going too fast."},
+          {"t": 1040, "kind": "claim", "text": "At this stage consistency matters far more than pace."}
+        ],
+        "quiz": [
+          {"q": "How can you tell you are running too fast?", "a": "You can't speak in full sentences", "t": 360},
+          {"q": "What should you do if a week feels too hard?", "a": "Repeat it", "t": 640}
+        ],
+        "takeaways": ["Run-walk intervals make the start manageable", "Go slow enough to talk", "Stop for sharp pain"],
+        "learn_more": {
+          "related": [{"video_id": "sample-run-02", "relation": "same_topic", "why": "Choosing shoes before you start"}],
+          "searches": [{"query": "couch to 5k weeks 5 to 9", "why": "The second half of the plan"}]
+        }
+      }
+    },
+    {
+      "video_id": "sample-run-02",
+      "title": "Running shoes: what actually matters",
+      "channel": "First 5K Club (sample)",
+      "duration": 960,
+      "category": "Running",
+      "status": "unwatched",
+      "description": "Skip the marketing: how to pick a comfortable pair. Made-up sample video. Not rated, so you can try Rate on it once an AI is set up.",
+      "transcript": [
+        [0, "You do not need expensive shoes to start running. You need comfortable ones."],
+        [120, "The best predictor we have is simple: does the shoe feel comfortable the moment you put it on?"],
+        [260, "Leave a thumb's width of space at the front. Feet swell when you run."],
+        [400, "Try shoes on in the afternoon, wearing the socks you run in."],
+        [560, "Cushioning is personal. More is not automatically better."],
+        [700, "Replace shoes roughly every five to eight hundred kilometres, or when they stop feeling good."],
+        [860, "Buy last season's model. Same shoe, often half the price."]
+      ]
+    }
+  ],
+  "asks": [
+    {
+      "question": "How do I know my sourdough starter is ready to bake with?",
+      "answer": "Feed it and watch it: a ready starter doubles in size within 4–8 hours of a feed and smells pleasantly sour [1]. A spoonful that floats in water is another good sign [2]. If it doesn't double within about eight hours, it isn't strong enough yet, and baking with it is a common cause of flat loaves [3].",
+      "sources": [
+        {"video_id": "sample-bread-01", "t": 790},
+        {"video_id": "sample-bread-01", "t": 900},
+        {"video_id": "sample-bread-03", "t": 70},
+        {"video_id": "sample-bread-01", "t": 420}
+      ],
+      "cited": [1, 2, 3]
+    },
+    {
+      "question": "How fast should a beginner run?",
+      "answer": "Slowly: if you can't speak in full sentences while running, you are going too fast [1]. At the start, consistency matters far more than pace [2], and repeating a week of the plan is fine if it feels too hard [3].",
+      "sources": [
+        {"video_id": "sample-run-01", "t": 360},
+        {"video_id": "sample-run-01", "t": 1040},
+        {"video_id": "sample-run-01", "t": 640},
+        {"video_id": "sample-run-02", "t": 0}
+      ],
+      "cited": [1, 2, 3]
+    }
+  ]
+}

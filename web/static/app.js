@@ -122,6 +122,10 @@ const byId = id => S.data.videos.find(v => v.video_id === id);
 const libPlaylists = () => S.lib ? S.data.playlists.filter(p => p.library_id === S.lib) : S.data.playlists;
 const libName = id => (S.data.libraries.find(l => l.id === id) || {}).name || '';
 const isSingle = id => /^_single(-\d+)?$/.test(id);
+// The sample library (sample_library.py): made-up videos whose ids start with "sample-"; nothing to play or open on YouTube
+const isSample = id => typeof id === 'string' && id.startsWith('sample-');
+const sampleLib = () => (S.data.libraries || []).find(l => l.sample)?.id || 0;
+const inSample = () => !!S.lib && S.lib === sampleLib();
 const isChannel = id => /^_channel-UC[\w-]{22}$/.test(id);   // storage.channel_source: a followed channel's videos
 const FALLBACK = () => S.data.fallback_category;
 const playlistName = id => (S.data.playlists.find(p => p.id === id) || {}).title || id;
@@ -151,7 +155,7 @@ function categoryNames() {
   return [...names].sort((a, b) => (a === FALLBACK()) - (b === FALLBACK()) || a.localeCompare(b));
 }
 function queueUrls(list) {
-  const ids = list.map(v => v.video_id), out = [];
+  const ids = list.map(v => v.video_id).filter(id => !isSample(id)), out = [];
   for (let i = 0; i < ids.length; i += 50) out.push('https://www.youtube.com/watch_videos?video_ids=' + ids.slice(i, i + 50).map(encodeURIComponent).join(','));
   return out;
 }
@@ -171,7 +175,7 @@ const statusIcon = s => s === 'completed'
     : '<svg viewBox="0 0 20 20"><circle class="st-ring" cx="10" cy="10" r="8"/></svg>';
 
 const VERDICT_LABEL = { watch: 'Watch', skim: 'Skim', skip: 'Skip' };
-const thumb = v => `<img class="thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'" onload="if (this.naturalWidth <= 120) this.style.visibility='hidden'">`;  // 120px = YouTube's "no thumbnail" placeholder
+const thumb = v => isSample(v.video_id) ? '<span class="thumb thumb-sample">Sample</span>' : `<img class="thumb" src="https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'" onload="if (this.naturalWidth <= 120) this.style.visibility='hidden'">`;  // 120px = YouTube's "no thumbnail" placeholder
 const badge = v => v.rating
   ? `<span class="vb vb-${v.rating.verdict}"><b>${v.rating.score.toFixed(1)}</b>${VERDICT_LABEL[v.rating.verdict]}</span>`
   : '<span class="vb vb-none">Not rated</span>';
@@ -297,8 +301,35 @@ function renderView() {
     else $('#sq')?.focus();
   }
   else { v.innerHTML = videos().length ? viewLibrary() : emptyState(); renderList(); }
+  if (inSample() && !['settings', 'help'].some(x => r === x || r.startsWith(x + '/'))) v.insertAdjacentHTML('afterbegin', sampleBanner());
 }
-const emptyState = () => `<div class="empty"><h2>Your library is empty</h2><p>Add a playlist to start building your study library.</p><a class="btn btn-dark" href="#/sources">Add a playlist</a></div>`;
+const sampleOffer = () => sampleLib()
+  ? `<p class="note" style="margin-top:14px">Your sample library is still here. <button class="btn-text" data-act="sample-open">Open the sample library</button></p>`
+  : `<div class="sample-offer"><p class="note">Not ready to add your own? Look around a sample library first: 8 made-up videos with ratings, summaries, search and answers. No sign-in or AI needed.</p>
+      <button class="btn btn-sm" data-act="sample-load">Try the sample library</button></div>`;
+const emptyState = () => route() === 'home' ? getStarted(true)
+  : `<div class="empty"><h2>Your library is empty</h2><p>Add a playlist to start building your study library.</p><a class="btn btn-dark" href="#/sources">Add a playlist</a>${sampleOffer()}</div>`;
+const sampleBanner = () => `<div class="sample-banner" role="note"><b>Sample library.</b> Made-up videos to show what YourTube does: their ratings, summaries and answers were written by hand, not by an AI. Change anything you like; it doesn't touch your own library.
+  <span class="sample-banner-acts"><button class="btn-text" data-act="sample-leave">Back to my library</button> <button class="btn-text" data-act="sample-remove">Remove the sample</button></span></div>`;
+// Three steps for a new library: add a playlist, choose an AI, rate. Shown on Home until done or hidden.
+function getStarted(empty = false) {
+  const own = S.data.videos.filter(v => !isSample(v.video_id));
+  const steps = [
+    [S.data.playlists.some(p => p.library_id !== sampleLib()), 'Add a playlist', 'Paste a playlist link, or WL for Watch Later. YourTube only reads it.', '<a class="btn btn-sm btn-dark" href="#/sources">Add a playlist</a>'],
+    [!!S.data.ai.ready_for?.rate, 'Choose an AI', 'A free Gemini key works, or a model on this computer. Ratings, summaries and Ask use it.', '<a class="btn btn-sm" href="#/settings/cloud">Choose an AI</a>'],
+    [own.some(v => v.rating), 'Rate your videos', 'Each video gets Watch, Skim or Skip, with the reason and the parts worth your time.', own.length && S.data.ai.ready_for?.rate ? '<button class="btn btn-sm" data-act="rate-batch">Rate videos</button>' : ''],
+  ];
+  if (!empty && (steps.every(x => x[0]) || store.get('ytkb.getstarted.hidden'))) return '';
+  const next = steps.findIndex(x => !x[0]);
+  return `<section class="section home-card get-started">
+    <div class="goal-head"><h2 class="h">${empty ? 'Welcome to YourTube' : 'Get started'}</h2><span class="grow"></span>${empty ? '' : '<button class="btn-text" data-act="getstarted-hide">Hide</button>'}</div>
+    <ol class="steps">${steps.map(([done, title, text, act], i) => `<li class="${done ? 'done' : i === next ? 'next' : ''}">
+      <span class="step-n" aria-hidden="true">${done ? '✓' : i + 1}</span>
+      <div><b>${title}</b>${done ? ' <span class="faint">· done</span>' : ''}<div class="note">${text}</div></div>
+      ${!done && i === next ? `<div>${act}</div>` : ''}</li>`).join('')}</ol>
+    ${own.length ? '' : sampleOffer()}
+  </section>`;
+}
 
 /* ---------------- library ---------------- */
 function statusFilter(v, status, src) {
@@ -517,6 +548,7 @@ function viewHome() {
     </div>
   </section>
 
+  ${inSample() ? '' : getStarted()}
   ${goalsCard()}
 
   <section class="section home-card">
@@ -800,7 +832,8 @@ function viewSources() {
       <thead><tr><th>Playlist</th>${many ? '<th>Library</th>' : ''}<th class="r">Videos</th><th class="r">Watch time</th><th>Last synced</th><th></th></tr></thead>
       <tbody>${pls.map(p => {
         const synced = isPlaylistSynced(p);
-        const syncBtn = isSingle(p.id)
+        const syncBtn = p.id === '_sample' ? '<span class="faint" style="font-size:12.5px">Made-up videos: nothing to sync</span>'
+          : isSingle(p.id)
           ? '<span class="faint" style="font-size:12.5px">Videos added by link</span>'
           : isChannel(p.id) ? '<span class="faint" style="font-size:12.5px">Followed channel: new uploads come in by themselves</span>'
           : synced
@@ -816,17 +849,18 @@ function viewSources() {
           ${cleanupStatus}
           ${p.access?.startsWith('browser:') ? `<div class="faint" style="font-size:12px">with your ${esc(p.access.slice(8).replace(/\b\w/g, c => c.toUpperCase()))} login</div>` : p.access === 'cookies' ? '<div class="faint" style="font-size:12px">with cookies.txt</div>' : ''}
           ${p.removed_videos ? `<div class="faint" style="font-size:12.5px">${p.removed_videos} removed on YouTube, kept in library</div>` : ''}</td>
-        ${many ? `<td data-label="Library"><select data-change="pl-lib" data-id="${esc(p.id)}" aria-label="Library for ${esc(p.title)}" style="max-width:160px">
-          ${S.data.libraries.map(l => `<option value="${l.id}" ${p.library_id === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></td>` : ''}
+        ${many ? p.id === '_sample' ? `<td data-label="Library">${esc(libName(p.library_id))}</td>` : `<td data-label="Library"><select data-change="pl-lib" data-id="${esc(p.id)}" aria-label="Library for ${esc(p.title)}" style="max-width:160px">
+          ${S.data.libraries.filter(l => !l.sample).map(l => `<option value="${l.id}" ${p.library_id === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></td>` : ''}
         <td class="r" data-label="Videos">${p.active_videos || 0}</td>
         <td class="r" data-label="Watch time">${fmt(p.duration_seconds)}</td>
         ${syncCell}
         <td class="r" data-label="Actions" style="white-space:nowrap">${syncBtn}
           ${(p.active_videos || 0) >= 2 && p.active_videos <= 50 ? `<button class="btn-text" data-act="pl-path" data-id="${esc(p.id)}" title="Turn this playlist into a learning path">Learning path</button>` : ''}
           ${isChannel(p.id) ? `<a class="btn-text" href="https://www.youtube.com/channel/${encodeURIComponent(p.id.slice(9))}" target="_blank" rel="noopener">YouTube ↗</a>`
-            : /^[\w-]+$/.test(p.id) && !isSingle(p.id) ? `<a class="btn-text" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">YouTube ↗</a>` : ''}
-          ${finished && !archived ? `<button class="btn-text" data-act="pl-archive" data-id="${esc(p.id)}" data-job-btn title="Keeps titles, status, notes, ratings and summaries; deletes transcripts, slide pictures and search data to free storage. Nothing changes on YouTube.">Archive</button>` : ''}
-          <button class="btn-text" data-act="pl-remove" data-id="${esc(p.id)}" data-job-btn aria-label="${archived ? 'Remove completely' : 'Remove'} ${esc(p.title)} from YourTube">${archived ? 'Remove completely' : 'Remove'}</button></td>
+            : /^[\w-]+$/.test(p.id) && !isSingle(p.id) && p.id !== '_sample' ? `<a class="btn-text" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">YouTube ↗</a>` : ''}
+          ${finished && !archived && p.id !== '_sample' ? `<button class="btn-text" data-act="pl-archive" data-id="${esc(p.id)}" data-job-btn title="Keeps titles, status, notes, ratings and summaries; deletes transcripts, slide pictures and search data to free storage. Nothing changes on YouTube.">Archive</button>` : ''}
+          ${p.id === '_sample' ? '<button class="btn-text" data-act="sample-remove">Remove the sample</button>'
+            : `<button class="btn-text" data-act="pl-remove" data-id="${esc(p.id)}" data-job-btn aria-label="${archived ? 'Remove completely' : 'Remove'} ${esc(p.title)} from YourTube">${archived ? 'Remove completely' : 'Remove'}</button>`}</td>
       </tr>`;
       }).join('')}</tbody></table></div>` : `<p class="note">${S.lib && S.data.playlists.length ? `No playlists in ${esc(libName(S.lib))} yet. Add one above, or move one here from another library.` : 'No playlists yet. Add one above.'}</p>`}
   </section>
@@ -2435,14 +2469,14 @@ function renderDrawer() {
       <span class="grow">${i >= 0 ? `${i + 1} of ${S.visible.length}` : ''}</span>
       <button class="btn-text" data-act="ask-video" data-id="${esc(v.video_id)}" title="Ask a question answered from this video only">Ask about this video</button>
       <a class="btn-text" href="/api/export/markdown?id=${encodeURIComponent(v.video_id)}" download title="Download this video's notes, summary and key points as Markdown">Export note</a>
-      <a class="btn-text" href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube ↗</a>
+      ${isSample(v.video_id) ? '' : `<a class="btn-text" href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube ↗</a>`}
       <button class="btn icon-btn" data-act="close" aria-label="Close">✕</button>
     </div>
     <div class="drawer-body">
-      <div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0" title="${esc(v.title)}"
-        referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+      ${isSample(v.video_id) ? '<div class="embed embed-sample"><p>A made-up sample video, so there is nothing to play. On a real video the player is here, and clicking a time in the summary or transcript jumps to that moment.</p></div>' : `<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0" title="${esc(v.title)}"
+        referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`}
       <div><h3>${esc(v.title)}</h3><div class="by">${esc(v.channel || 'Unknown channel')}
-        ${S.channels === undefined ? (loadChannels(), '') : followedTitle(v.channel) ? '<span class="faint"> · Following</span>'
+        ${isSample(v.video_id) ? '' : S.channels === undefined ? (loadChannels(), '') : followedTitle(v.channel) ? '<span class="faint"> · Following</span>'
           : ` · <button class="btn-text" style="height:auto;padding:0" data-act="channel-follow" data-value="${esc(v.video_id)}" data-job-btn title="Add this channel's new uploads to your library by themselves">Follow channel</button>`}</div></div>
       <div class="speeds">${d ? SPEEDS.map(s => `<span class="${s === S.speed ? 'on' : ''}">${sx(s)} <b>${fmt(d / s)}</b></span>`).join('') : 'No duration available'}</div>
       <div id="d-summary">${drawerSummary(v)}</div>
@@ -2775,7 +2809,7 @@ function drawerSummary(v) {
   const relationLabel = { prerequisite: 'Prerequisites', deeper: 'Go deeper', other_view: 'Other views', same_topic: 'Same topic' };
   const grouped = {};
   for (const item of s.learn_more?.related || []) (grouped[item.relation] ||= []).push(item);
-  return `<section class="section card" style="margin:0"><h4 class="h">AI summary</h4>
+  return `<section class="section card" style="margin:0"><h4 class="h">${isSample(v.video_id) ? 'Sample summary <span class="faint">(written by hand)</span>' : 'AI summary'}</h4>
     ${otherLang(s.language) ? `<div class="kv-line lang-note">Summary in ${esc(s.language)} · <button class="btn-text" style="padding:0;height:auto" data-act="summarize-one" data-id="${esc(v.video_id)}" data-job-btn>Redo in ${esc(cur)}</button></div>` : ''}
     ${s.tldr ? `<p class="tldr">${esc(s.tldr)}</p>` : ''}
     ${s.minutes?.length ? `<div class="field-label">Minutes</div><ul>${s.minutes.map((m, i) => `<li><div class="chap"><span>${time(m.t)}</span><span><b>${esc(m.topic)}</b>${(m.notes || []).map(n => `<small class="minute-note">${esc(n)}</small>`).join('')}${(moments[i] || []).length ? `<span class="also">Also in ${(moments[i] || []).map(x => `<button class="also-chip" data-act="play-at" data-id="${esc(x.video_id)}" data-t="${at(x.t)}" title="${esc(x.title)} @ ${clock(at(x.t))}">${esc(x.title)} · ${clock(at(x.t))}</button>`).join('')}</span>` : ''}</span></div></li>`).join('')}</ul>` : ''}
@@ -2864,6 +2898,7 @@ async function loadDetails(id) {
 }
 function seek(t) {
   const f = $('.drawer .embed iframe'), v = S.drawer && byId(S.drawer);
+  if (v && isSample(v.video_id)) { toast(`On a real video this plays from ${clock(Math.max(0, t | 0))}`); return; }
   if (f && v) f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0&autoplay=1&start=${Math.max(0, t | 0)}`;
 }
 const catNote = v => v.category_locked
@@ -3271,6 +3306,32 @@ document.addEventListener('click', async e => {
       } catch (err) { toast(err.message, true); }
       break;
     }
+    case 'sample-load': {
+      el.disabled = true;
+      try {
+        const r = await api('/api/sample', { action: 'load' });
+        S.lib = r.library; store.set('ytkb.lib', S.lib);
+        await load();
+        location.hash = '#/home';
+        toast('Sample library ready. Open a video, search, or look at the answers in Ask.');
+      } catch (err) { toast(err.message, true); el.disabled = false; }
+      break;
+    }
+    case 'sample-open': S.lib = sampleLib(); store.set('ytkb.lib', S.lib); await load(); location.hash = '#/home'; break;
+    case 'sample-leave': S.lib = (S.data.libraries.find(l => !l.sample) || { id: 1 }).id; store.set('ytkb.lib', S.lib); await load(); break;
+    case 'sample-remove': {
+      if (!confirm('Remove the sample library? Its made-up videos, the sample answers and anything you did with them (statuses, notes, goals) go. Your own library is not touched.')) break;
+      try {
+        const was = sampleLib();
+        await api('/api/sample', { action: 'remove' });
+        if (S.lib === was) { S.lib = 1; store.set('ytkb.lib', 1); }
+        S.ask.hist = null;
+        await load();
+        toast('Sample library removed');
+      } catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'getstarted-hide': store.set('ytkb.getstarted.hidden', 1); refresh(); break;
     case 'goal-new': S.goalForm = { id: null, ids: [] }; refresh(); $('#goal-title')?.focus(); break;
     case 'goal-make': {
       const ids = S.visible.filter(v => S.sel.has(v.video_id)).map(v => v.video_id);
