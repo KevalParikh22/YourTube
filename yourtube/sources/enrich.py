@@ -128,6 +128,7 @@ def fetch_details(ydl: yt_dlp.YoutubeDL, video_id: str) -> Dict[str, Any]:
         'language': info.get('language'),
         'yt_categories': info.get('categories') or [],
         'upload_date': info.get('upload_date'),   # YYYYMMDD, used to judge freshness
+        'channel_id': info.get('channel_id'),
         'segments': [],
     }
     if "Music" in details['yt_categories']:

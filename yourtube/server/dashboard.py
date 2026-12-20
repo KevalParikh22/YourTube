@@ -52,6 +52,11 @@ STATIC = {
     "inter.woff2": (os.path.join(STATIC_DIR, "inter.woff2"), "font/woff2"),
     "source-serif-4.woff2": (os.path.join(STATIC_DIR, "source-serif-4.woff2"), "font/woff2"),
     "icon.svg": (os.path.join(STATIC_DIR, "icon.svg"), "image/svg+xml"),
+    "manifest.webmanifest": (os.path.join(STATIC_DIR, "manifest.webmanifest"), "application/manifest+json"),
+    "icon-192.png": (os.path.join(STATIC_DIR, "icon-192.png"), "image/png"),
+    "icon-512.png": (os.path.join(STATIC_DIR, "icon-512.png"), "image/png"),
+    "icon-maskable-512.png": (os.path.join(STATIC_DIR, "icon-maskable-512.png"), "image/png"),
+    "apple-touch-icon.png": (os.path.join(STATIC_DIR, "apple-touch-icon.png"), "image/png"),
     "OFL.txt": (os.path.join(STATIC_DIR, "OFL.txt"), "text/plain"),
     "app.css": (os.path.join(STATIC_DIR, "app.css"), "text/css; charset=utf-8"),
     "app.js": (os.path.join(STATIC_DIR, "app.js"), "text/javascript; charset=utf-8"),
@@ -65,6 +70,36 @@ FRAMES_DIR = os.path.join(os.environ.get("YTKB_DATA_DIR") or ROOT_DIR, "frames")
 _FRAME_PATH = re.compile(r"^/frames/([\w-]{1,32})/(\d{1,6})\.jpg$")   # only frames/<video id>/<second>.jpg
 ALLOWED_BROWSERS = {"auto", "chrome", "edge", "firefox", "brave", "opera", "vivaldi", "chromium", "safari"}
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+# Phones fetch the app manifest and its icons without cookies; they say nothing about the library
+PUBLIC_STATIC = {"manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"}
+# Open from my phone (docs/internal/future/mobile-remote-access.md): one Tailscale name may be added to the allowed
+# hosts. Only *.ts.net names: Tailscale serve keeps them inside the user's own tailnet (Funnel is never suggested).
+REMOTE_HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.ts\.net$")
+_remote_cache = {"mtime": None, "host": ""}
+
+def remote_host():
+    """The Tailscale name the phone may use, or "" (off). Read from settings.json, again only when it changes."""
+    try:
+        mtime = os.path.getmtime(llm.SETTINGS_PATH)
+    except OSError:
+        mtime = None
+    if mtime != _remote_cache["mtime"]:
+        host = llm.load_settings().get("remote_host") or ""
+        _remote_cache.update(mtime=mtime, host=host if isinstance(host, str) and REMOTE_HOST_RE.match(host) else "")
+    return _remote_cache["host"]
+
+def tailscale_name():
+    """This computer's Tailscale name (from `tailscale status --json`), or None when Tailscale isn't there."""
+    exe = shutil.which("tailscale")
+    if not exe:
+        return None
+    try:
+        out = subprocess.run([exe, "status", "--json"], capture_output=True, text=True, timeout=5)
+        name = (json.loads(out.stdout or "{}").get("Self") or {}).get("DNSName") or ""
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    name = name.rstrip(".").lower()
+    return name if REMOTE_HOST_RE.match(name) else None
 MAX_BODY = 12_000_000
 _VOICE_AVAILABLE = None
 
@@ -584,6 +619,7 @@ def _check_channels():
                 for v in new:
                     if v["channel"] == "Unknown Channel":
                         v["channel"] = ch["title"]
+                    v["channel_id"] = v.get("channel_id") or ch["id"]
                 classify_playlist_videos(new, load_taxonomy(library=ch["library_id"]))
                 storage.save_playlist({"id": storage.channel_source(ch["id"]), "title": ch["title"], "url": ""},
                                       new, partial=True, library_id=ch["library_id"])
@@ -915,6 +951,31 @@ def _library_videos(library):
     """IDs of the videos in a library."""
     return [vid for vid, lib in storage.video_libraries().items() if lib == library]
 
+def _check_history(browser, cookies):
+    """Reads the newest part of the YouTube watch history and keeps the library videos in it as suggestions."""
+    from extractor import read_history, HISTORY_COUNT
+    print(f"Reading your YouTube watch history (newest {HISTORY_COUNT} videos). Nothing changes on YouTube.")
+    try:
+        ids = read_history(browser, cookies)
+    except ValueError as e:
+        print(f"Error: {e}")
+        return False
+    res = storage.save_history_matches(ids)
+    print(f"Read {res['read']} videos; {res['in_library']} of them are in your library and not marked watched"
+          f" ({res['new']} new). Confirm them on Home.")
+    return True
+
+def _forget_library(lib_id):
+    """After a library is deleted: its taxonomy file and its settings entry (presets, notes, proposal, interests)."""
+    from classifier import taxonomy_path
+    path = taxonomy_path(lib_id)
+    if os.path.exists(path):
+        os.remove(path)
+    settings = llm.load_settings()
+    if str(lib_id) in (settings.get("libraries") or {}):
+        settings["libraries"].pop(str(lib_id))
+        llm.save_settings(settings)
+
 def _reclassify(library=None, ids=None, unlock=False):
     """Keyword re-sorting with each video's own library's categories. Returns how many changed."""
     libs = storage.video_libraries()
@@ -973,6 +1034,9 @@ def build_state(library=1):
         "courses": storage.list_courses(),
         "paths": storage.list_paths(library or None),   # library 0 = all libraries
         "goals": storage.list_goals(library or None),
+        "review": storage.review_today(library or None),   # today's quiz questions (Home: Daily review)
+        "watched_elsewhere": storage.history_suggestions(),
+        "taste": storage.event_counts(),   # decisions recorded for a future taste model   # found in the YouTube history, not marked watched yet
         "indexed": indexed,
     }
 
@@ -999,11 +1063,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def _can_open_folder(self):
         # A phone over Tailscale would open the folder on this computer, not on the phone; Docker has no desktop.
-        return self.client_address[0] in ("127.0.0.1", "::1") and not os.path.exists("/.dockerenv")
+        # tailscale serve connects from 127.0.0.1 too, so the address alone can't tell: the Host name must be local.
+        return self._local() and self.client_address[0] in ("127.0.0.1", "::1") and not os.path.exists("/.dockerenv")
+
+    def _remote_state(self):
+        host, local = remote_host(), self._local()
+        return {"host": host, "detected": tailscale_name() if local else None, "local": local,
+                # The access link with its token: only shown on this computer, to be opened once on the phone
+                "link": f"https://{host}/?t={TOKEN}" if local and host and TOKEN else None}
+
+    def _host(self):
+        return (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+
+    def _local(self):
+        """Opened on this computer (not from the phone through Tailscale)."""
+        return self._host() in ALLOWED_HOSTS
 
     def _host_ok(self):
-        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
-        return host in ALLOWED_HOSTS
+        host = self._host()
+        return host in ALLOWED_HOSTS or (bool(host) and host == remote_host())
 
     def _send(self, code, body, content_type="application/json; charset=utf-8", extra_headers=None):
         data = body if isinstance(body, bytes) else body.encode("utf-8")
@@ -1084,6 +1162,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._error("Forbidden host", 403)
         url = urlparse(self.path)
+        if url.path.startswith("/static/") and url.path[len("/static/"):] in PUBLIC_STATIC:
+            path, ctype = STATIC[url.path[len("/static/"):]]
+            if not os.path.isfile(path):
+                return self._error("Not found", 404)
+            with open(path, "rb") as f:
+                return self._send(200, f.read(), ctype, extra_headers={"Cache-Control": "public, max-age=604800"})
         qs = parse_qs(url.query)
         playlist = (qs.get("playlist") or ["all"])[0]
 
@@ -1095,6 +1179,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, self._token_help(), "text/html; charset=utf-8")
             # Swap the link's token for a cookie, then drop it from the address bar
             cookie = f"{self._cookie_name()}={TOKEN}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000"
+            if not self._local():   # the phone's address is HTTPS (tailscale serve): never send the token over plain HTTP
+                cookie += "; Secure"
             return self._send(303, b"", "text/plain", extra_headers={"Location": "/", "Set-Cookie": cookie})
         if not self._token_ok():
             if url.path in ("/", "/index.html"):
@@ -1153,13 +1239,34 @@ class Handler(BaseHTTPRequestHandler):
                                "protection": {"token": TOKEN is not None, "host": self.server.server_address[0],
                                               "post_header": True, "keys": keys,
                                               "local_only": bool(settings.get("local_only"))}})
+        if url.path == "/api/remote":
+            return self._json(self._remote_state())
+        if url.path in ("/api/digest", "/api/export/digest"):
+            import digest
+            def num(key, default, cast=int):
+                try:
+                    return cast((qs.get(key) or [default])[0])
+                except (TypeError, ValueError):
+                    return cast(default)
+            lib = _library((qs.get("library") or ["0"])[0])
+            d = digest.build(lib or None, minutes_a_day=num("mins", 60), days_a_week=num("days", 5),
+                             speed=num("speed", 1.0, float))
+            if url.path == "/api/digest":
+                return self._json(d)
+            name = f"Week to {d['until']}.md"
+            lib_name = next((l["name"] for l in storage.get_libraries() if l["id"] == lib), "") if lib else ""
+            data = digest.markdown(d, lib_name).encode("utf-8")
+            files.save_export(name, data)
+            return self._send(200, data, "text/markdown; charset=utf-8",
+                              extra_headers={"Content-Disposition": _attachment(name)})
         if url.path == "/api/channels":
             next_check = next((t["not_before"] for t in JOB.snapshot()["queue"] if t["kind"] == "channels" and t["not_before"]), None)
             channels = storage.get_channels()
             hidden = [n for n in llm.load_settings().get("channel_suggestions_hidden") or [] if isinstance(n, str)]
             return self._json({"channels": [{k: v for k, v in c.items() if k != "seen"} for c in channels],
                                "hours": _channel_hours(), "hour_choices": list(CHANNEL_HOURS), "next_check": next_check,
-                               "suggestions": storage.channel_suggestions([c["title"] for c in channels] + list(hidden))})
+                               "suggestions": storage.channel_suggestions([c["title"] for c in channels] + list(hidden),
+                                                                              exclude_ids=[c["id"] for c in channels])})
         if url.path == "/api/ai/usage":
             midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)   # this computer's day
             utc = lambda t: t.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -1463,6 +1570,11 @@ class Handler(BaseHTTPRequestHandler):
                 n = storage.update_videos(ids, status=body.get("status"),
                                           category=_clean(body.get("category")), notes=body.get("notes"))
                 return self._json({"ok": True, "updated": n})
+            if path == "/api/videos/opened":
+                vid = body.get("id")
+                if not isinstance(vid, str) or not vid or len(vid) > 64:
+                    return self._error("id is required")
+                return self._json({"ok": True, "recorded": storage.record_opened(vid)})
 
             lib = _library(body.get("library"))
             if path in ("/api/ingest", "/api/channels/follow") and lib is not None and lib == storage.sample_library_id():
@@ -1496,6 +1608,7 @@ class Handler(BaseHTTPRequestHandler):
                     storage.rename_library(lib_id, body.get("name"))
                 elif action == "delete":
                     storage.delete_library(lib_id)
+                    _forget_library(lib_id)
                 else:
                     return self._error("Unknown action")
                 return self._json({"ok": True, "libraries": storage.get_libraries()})
@@ -2081,6 +2194,48 @@ class Handler(BaseHTTPRequestHandler):
                 if type(pid) is not int or not storage.delete_path(pid):
                     return self._error("Unknown learning path", 404)
                 return self._json({"ok": True})
+
+            if path == "/api/remote":
+                if not self._local():
+                    return self._error("Change phone access on the computer running YourTube", 403)
+                host = body.get("host")
+                host = host.strip().lower().rstrip(".") if isinstance(host, str) else None
+                if host is None or (host and (len(host) > 253 or not REMOTE_HOST_RE.match(host))):
+                    return self._error("Give this computer's Tailscale name, like my-pc.tail1234.ts.net (or empty to turn it off)")
+                settings = llm.load_settings()
+                settings["remote_host"] = host
+                llm.save_settings(settings)
+                return self._json({"ok": True, **self._remote_state()})
+
+            if path == "/api/history/check":
+                access = body.get("access") or "auto"
+                browser = cookies = None
+                if not isinstance(access, str):
+                    return self._error("Unsupported access method")
+                if access == "cookies":
+                    cookies = _clean(body.get("cookies_file"))
+                    if not cookies or not os.path.isfile(cookies):
+                        return self._error("cookies.txt file not found: choose access again")
+                elif access in ALLOWED_BROWSERS:
+                    browser = access
+                else:
+                    return self._error("Reading your YouTube history needs a sign-in: choose a browser login or a cookies.txt file")
+                return self._queued(JOB.start("history", "Check YouTube history", lambda: _check_history(browser, cookies)))
+            if path == "/api/history/dismiss":
+                ids = body.get("ids")
+                if not isinstance(ids, list) or not ids or len(ids) > 500 or not all(isinstance(i, str) for i in ids):
+                    return self._error("ids must be a list of up to 500 video ids")
+                return self._json({"ok": True, "dismissed": storage.dismiss_history(ids)})
+
+            if path == "/api/review/answer":
+                vid, key, knew = body.get("video_id"), body.get("key"), body.get("knew")
+                if not isinstance(vid, str) or not isinstance(key, str) or not isinstance(knew, bool):
+                    return self._error("Give video_id, key and knew (true or false)")
+                try:
+                    card = storage.review_answer(vid, key, knew)
+                except ValueError as e:
+                    return self._error(str(e), 404)
+                return self._json({"ok": True, **card, "review": storage.review_today(lib or None)})
 
             if path == "/api/goal":
                 fields, error = _goal_fields(body, lib)

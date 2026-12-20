@@ -1,5 +1,6 @@
 """Separate libraries: storage, per-library categories and settings, and the API."""
 import json
+import os
 import threading
 import unittest
 import urllib.error
@@ -36,6 +37,20 @@ class LibraryStorageTest(unittest.TestCase):
             storage.delete_library(1, db_path=db)
         storage.rename_library(1, "Tech", db_path=db)
         self.assertEqual(storage.get_libraries(db_path=db)[0]["name"], "Tech")
+
+    def test_delete_library_leaves_nothing_behind(self):
+        db = temp_db()
+        lib = storage.create_library("Cooking", db_path=db)
+        storage.create_goal("Learn knife skills", library_id=lib, db_path=db)
+        storage.create_path("Knife course", ["k1"], library_id=lib, db_path=db)
+        storage.save_page(lib, "Knives", {"title": "Knives"}, [], "h", db_path=db)
+        storage.follow_channel("UCchef", "Chef", [], library_id=lib, db_path=db)   # no upload yet, so no playlist
+        storage.delete_library(lib, db_path=db)
+        self.assertEqual(storage.list_goals(db_path=db), [])
+        self.assertEqual(storage.list_paths(db_path=db), [])
+        with storage.get_connection(db) as conn:
+            self.assertIsNone(conn.execute("SELECT 1 FROM topic_pages WHERE library_id = ?", (lib,)).fetchone())
+        self.assertEqual([(c["id"], c["library_id"]) for c in storage.get_channels(db_path=db)], [("UCchef", 1)])
 
     def test_rename_and_release_limited_to_some_videos(self):
         db = temp_db()
@@ -116,7 +131,11 @@ class LibraryApiTest(unittest.TestCase):
         self.assertEqual(code, 200)
         moved = next(v for v in self.call("/api/state")[1]["videos"] if v["video_id"] == "w1")
         self.assertNotEqual(moved["category"], "Fitness")                          # re-sorted with library 1's categories
+        tax = classifier.taxonomy_path(lib)
+        self.assertTrue(os.path.exists(tax))
         self.assertEqual(self.call("/api/libraries", {"action": "delete", "id": lib})[0], 200)
+        self.assertFalse(os.path.exists(tax))                                       # its categories file is gone
+        self.assertNotIn(str(lib), llm.load_settings().get("libraries") or {})     # and its interests
 
 
 if __name__ == "__main__":

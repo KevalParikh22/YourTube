@@ -799,7 +799,10 @@ class DashboardTest(unittest.TestCase):
         # Allow-list contains only the approved assets with expected types
         self.assertEqual(set(dashboard.STATIC.keys()),
                          {"inter.woff2", "source-serif-4.woff2", "icon.svg", "OFL.txt", "app.css", "app.js",
-                          "swagger/swagger-ui-bundle.js", "swagger/swagger-ui.css", "swagger/LICENSE"})
+                          "swagger/swagger-ui-bundle.js", "swagger/swagger-ui.css", "swagger/LICENSE",
+                          "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
+                          "apple-touch-icon.png"})
+        self.assertLessEqual(dashboard.PUBLIC_STATIC, set(dashboard.STATIC))   # served without the token
         self.assertEqual(dashboard.STATIC["inter.woff2"][1], "font/woff2")
         self.assertEqual(dashboard.STATIC["source-serif-4.woff2"][1], "font/woff2")
         self.assertEqual(dashboard.STATIC["icon.svg"][1], "image/svg+xml")

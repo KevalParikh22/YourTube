@@ -1,6 +1,6 @@
 # Use YourTube from your phone (remote access)
 
-**Status:** designed, not built. Waiting for a decision (2026-11-01).
+**Status:** built 2026-12-19 (steps 2–5), off by default; step 6, the real-phone check, is S32 in MANUAL-TESTS.md. Choices made: the setting survives a restart (the token still guards it); the access link is shown with a Copy button instead of a QR code (no QR library, and no outside service); no service worker (Chrome installs without one now; add one only if a phone refuses).
 **Background:** [mobile-options.md](mobile-options.md) compares this with a separate phone app and with hosting, and recommends this one.
 
 ## The idea

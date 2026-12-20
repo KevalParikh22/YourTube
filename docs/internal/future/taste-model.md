@@ -2,6 +2,8 @@
 
 **Problem:** Ratings judge videos against the interests you write down. Real taste shows in behaviour: what you open, finish, skip, drop half-way, rewatch, or leave in the queue for months.
 
+**Status (2026-12-19):** step 1 started. `video_events` records status changes (with the AI verdict and score at the time), manual category changes and opened videos (`storage.record_opened`, one per half hour, from the video panel); `storage.event_counts` is shown in Settings → Scoring → Learning from your choices against a target of 300 decisions. Not recorded yet: watch progress inside the player (the YouTube embed would need its IFrame API). Steps 2–5 wait for the data.
+
 **Plan**
 1. Collect signals (local only, never uploaded): opened, watch progress, finished, skipped, dropped at %, time in queue before action, notes written, rating overridden by you. Most exist already in video status and progress; add an events table for the rest.
 2. Features per video: channel, length, category, topic embedding (from the meaning index), language, upload age, AI verdict.

@@ -2273,6 +2273,187 @@
         }
       }
     },
+    "/api/videos/opened": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Note that a video was opened",
+        "description": "Kept on this computer for a future taste model (`video_events`), with status and category changes. One visit per video per half hour; sample videos are not recorded. Counts are in `/api/state` as `taste`.",
+        "operationId": "videoOpened",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}}}
+        },
+        "responses": {
+          "200": {"description": "recorded: false when it was a sample video, unknown, or opened just before", "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "recorded": {"type": "boolean"}}}}}},
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"}
+        }
+      }
+    },
+    "/api/digest": {
+      "get": {
+        "tags": ["Export"],
+        "summary": "Weekly digest",
+        "description": "The last 7 days: videos added (`added`), finished (`finished`) and skipped, the top 5 unwatched picks by AI score, the time left at the given speed with the finish date at the given minutes a day and days a week (`left`), and how many review questions are due today.",
+        "operationId": "getDigest",
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {"name": "library", "in": "query", "schema": {"type": "integer"}, "description": "0 or left out: every library but the sample"},
+          {"name": "mins", "in": "query", "schema": {"type": "integer", "default": 60}, "description": "Minutes a day (Home's plan)"},
+          {"name": "days", "in": "query", "schema": {"type": "integer", "default": 5}, "description": "Days a week"},
+          {"name": "speed", "in": "query", "schema": {"type": "number", "default": 1}, "description": "Playback speed"}
+        ],
+        "responses": {
+          "200": {"description": "The digest", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "401": {"$ref": "#/components/responses/Error401"}
+        }
+      }
+    },
+    "/api/export/digest": {
+      "get": {
+        "tags": ["Export"],
+        "summary": "Weekly digest as Markdown",
+        "description": "The same digest as a Markdown note (`Week to <date>.md`), also saved in `exports/`.",
+        "operationId": "exportDigest",
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {"name": "library", "in": "query", "schema": {"type": "integer"}, "description": "0 or left out: every library but the sample"},
+          {"name": "mins", "in": "query", "schema": {"type": "integer", "default": 60}, "description": "Minutes a day (Home's plan)"},
+          {"name": "days", "in": "query", "schema": {"type": "integer", "default": 5}, "description": "Days a week"},
+          {"name": "speed", "in": "query", "schema": {"type": "number", "default": 1}, "description": "Playback speed"}
+        ],
+        "responses": {
+          "200": {"description": "Markdown file", "content": {"text/markdown": {"schema": {"type": "string"}}}},
+          "401": {"$ref": "#/components/responses/Error401"}
+        }
+      }
+    },
+    "/api/remote": {
+      "get": {
+        "tags": ["Files"],
+        "summary": "Phone access status",
+        "description": "Whether the dashboard can be opened from a phone through Tailscale (`host`, empty = off). On this computer it also returns the Tailscale name found by `tailscale status` (`detected`) and the access link to open once on the phone (`link`, holds the token); opened from the phone, both are null.",
+        "operationId": "getRemote",
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {"description": "Status", "content": {"application/json": {"schema": {"type": "object", "properties": {"host": {"type": "string"}, "detected": {"type": ["string", "null"]}, "local": {"type": "boolean"}, "link": {"type": ["string", "null"]}}}}}},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"}
+        }
+      },
+      "post": {
+        "tags": ["Files"],
+        "summary": "Turn phone access on or off",
+        "description": "Adds this computer's Tailscale name (`*.ts.net` only) to the allowed hosts, or removes it with an empty `host`. The access token stays required. Refused (403) unless sent from this computer.",
+        "operationId": "setRemote",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"type": "object", "properties": {"host": {"type": "string", "description": "e.g. my-pc.tail1234.ts.net, or empty to turn it off"}}, "required": ["host"]}}}
+        },
+        "responses": {
+          "200": {"description": "The new status (as GET)", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"}
+        }
+      }
+    },
+    "/api/history/check": {
+      "post": {
+        "tags": ["Library"],
+        "summary": "Check the YouTube watch history",
+        "description": "Queues a task (kind `history`) that reads the newest 300 videos of the signed-in account's YouTube watch history, read-only, and keeps the library videos in it that are not done as suggestions (`watched_elsewhere` in `/api/state`). Nothing is marked by itself.",
+        "operationId": "checkHistory",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                    "access": {"type": "string", "description": "A browser login (auto, firefox, chrome, ...) or cookies"},
+                    "cookies_file": {"type": "string", "description": "Path to cookies.txt when access is cookies"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Queued", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobQueued"}}}},
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "409": {"description": "A history check is already running or waiting"}
+        }
+      }
+    },
+    "/api/history/dismiss": {
+      "post": {
+        "tags": ["Library"],
+        "summary": "Say no to videos found in the YouTube history",
+        "description": "They are not suggested again, even when a later check finds them.",
+        "operationId": "dismissHistory",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"ids": {"type": "array", "maxItems": 500, "items": {"type": "string"}}},
+                "required": ["ids"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "How many were dismissed", "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "dismissed": {"type": "integer"}}}}}},
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"}
+        }
+      }
+    },
+    "/api/review/answer": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Answer a daily review question",
+        "description": "Records whether you knew the answer to one quiz question from a watched video's summary. Knew moves it up a box, so it comes back later (3, 7, 16, 35 then 90 days); not knew brings it back tomorrow. Today's questions are in `/api/state` as `review`.",
+        "operationId": "answerReview",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                    "video_id": {"type": "string"},
+                    "key": {"type": "string", "description": "The question's key from `review.items`"},
+                    "knew": {"type": "boolean"},
+                    "library": {"type": "integer", "description": "Which library's questions to return (0 = all)"}
+                },
+                "required": ["video_id", "key", "knew"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The question's new box and due date, and today's questions after this answer",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "box": {"type": "integer"}, "due": {"type": "string", "format": "date"}, "review": {"type": "object"}}}}}
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"description": "No summary of that video has this question"}
+        }
+      }
+    },
     "/api/goal": {
       "post": {
         "tags": ["Videos"],

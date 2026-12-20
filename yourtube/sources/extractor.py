@@ -82,6 +82,7 @@ def extract_video(video_id: str) -> Dict[str, Any]:
         raise ValueError("YouTube did not return this video. It may be private, deleted or age-restricted.")
     return {"video_id": info["id"], "title": info.get("title") or "Untitled Video",
             "channel": info.get("uploader") or info.get("channel") or "Unknown Channel",
+            "channel_id": info.get("channel_id"),
             "duration_seconds": int(info.get("duration") or 0), "url": f"https://www.youtube.com/watch?v={info['id']}",
             "position": 0, "category": "Uncategorized", "status": "unwatched"}
 
@@ -117,6 +118,28 @@ def read_latest_uploads(channel_id: str, count: Optional[int] = 15) -> List[Dict
     url = f"https://www.youtube.com/playlist?list=UU{channel_id[2:]}"
     raw = _read_playlist_once(url, {"playlistend": count})   # extra yt-dlp options go in the same dict as cookies
     return _parse_playlist(raw, url, None)["videos"]
+
+HISTORY_URL = "https://www.youtube.com/feed/history"
+HISTORY_COUNT = 300   # newest entries read; the whole history can be thousands of videos
+
+def read_history(browser: Optional[str] = None, cookies_file: Optional[str] = None,
+                 count: int = HISTORY_COUNT) -> List[str]:
+    """IDs of the videos in the signed-in account's watch history, newest first. Read-only: nothing on YouTube
+    changes. YouTube's history says a video was opened, not that it was finished."""
+    if browser and browser.lower() == "auto":
+        browser = detect_browser()
+        if not browser:
+            raise ValueError("No browser signed in to YouTube was found. Sign in to YouTube in Firefox or Chrome, "
+                             "or use a cookies.txt file.")
+    opts: Dict[str, Any] = {"playlistend": int(count)}
+    if browser:
+        opts["cookiesfrombrowser"] = (browser.lower(),)
+    elif cookies_file:
+        opts["cookiefile"] = cookies_file
+    else:
+        raise ValueError("Reading your YouTube history needs a sign-in: choose a browser login or a cookies.txt file.")
+    raw = _read_playlist(HISTORY_URL, opts)
+    return [v["video_id"] for v in _parse_playlist(raw, HISTORY_URL, browser)["videos"]]
 
 def normalize_playlist_url(playlist_url: str) -> str:
     """Accepts a full URL, a bare playlist ID, or 'WL' / 'watch later'."""
@@ -272,6 +295,7 @@ def _parse_playlist(raw_info: Dict[str, Any], playlist_url: str, browser: Option
             'video_id': video_id,
             'title': title,
             'channel': channel,
+            'channel_id': entry.get('channel_id'),   # not every listing carries it; details fill it in later
             'duration_seconds': int(duration) if duration else 0,
             'url': url,
             'position': position,

@@ -59,6 +59,8 @@ VIDEOS_DDL = f"""
         category_source TEXT NOT NULL DEFAULT 'keywords',
         has_visuals INTEGER,
         ai_no_match TEXT,
+        archived INTEGER NOT NULL DEFAULT 0,
+        channel_id TEXT,
         FOREIGN KEY(playlist_id) REFERENCES playlists(id)
     )
 """
@@ -210,6 +212,7 @@ def init_db(db_path: str = DB_PATH) -> None:
             ("has_visuals", "INTEGER"),          # slides/whiteboard: NULL = not set, 0/1 = set by the user
             ("ai_no_match", "TEXT"),            # taxonomy_key() when the AI found no category for this unsorted video
             ("archived", "INTEGER NOT NULL DEFAULT 0"),   # transcripts and search data freed (archive_playlist)
+            ("channel_id", "TEXT"),             # 'UC…' when YouTube gave it; followed channels match on it, not the name
         ):
             if col not in existing:
                 cursor.execute(f"ALTER TABLE videos ADD COLUMN {col} {ddl}")
@@ -382,6 +385,42 @@ def init_db(db_path: str = DB_PATH) -> None:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        # What the user decides about videos, kept for a future taste model (docs/internal/future/taste-model.md):
+        # kind 'status' / 'category' (value: JSON {from, to, verdict, score}) and 'opened' (the video panel).
+        # Local only; never sent anywhere. Sample videos are not recorded.
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS video_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                video_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                value TEXT,
+                at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_video_events_video ON video_events(video_id, kind, at)")
+        # Videos found in the user's YouTube watch history (read_history), suggested as watched until the user
+        # marks them or says no (dismissed = 1, never suggested again)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS history_matches (
+                video_id TEXT PRIMARY KEY,
+                found_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                dismissed INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        # Daily review: one row per quiz question answered at least once. key = sha1 of the question, so a summary
+        # made again starts its changed questions over. box 0–5 (Leitner); due = YYYY-MM-DD it comes back.
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS review_cards (
+                video_id TEXT NOT NULL,
+                key TEXT NOT NULL,
+                box INTEGER NOT NULL DEFAULT 0,
+                due TEXT NOT NULL,
+                last_day TEXT NOT NULL,
+                knew INTEGER NOT NULL DEFAULT 0,
+                missed INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (video_id, key)
+            )
+        """)
         # Videos the user removed from YourTube: a playlist sync skips them (see remove_videos)
         cursor.execute("CREATE TABLE IF NOT EXISTS removed_videos (video_id TEXT PRIMARY KEY, removed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
         asks = _columns(cursor, "ask_history")
@@ -474,12 +513,14 @@ def save_playlist(playlist_info: Dict[str, Any], videos: List[Dict[str, Any]], d
 
         for idx, v in enumerate(videos):
             cursor.execute("""
-                INSERT INTO videos (video_id, playlist_id, title, channel, duration_seconds, url, category, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'unwatched')
+                INSERT INTO videos (video_id, playlist_id, title, channel, duration_seconds, url, category, status,
+                                    channel_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'unwatched', ?)
                 ON CONFLICT(video_id) DO UPDATE SET
                     playlist_id = excluded.playlist_id,
                     title = excluded.title,
                     channel = excluded.channel,
+                    channel_id = COALESCE(excluded.channel_id, videos.channel_id),
                     duration_seconds = excluded.duration_seconds,
                     url = excluded.url,
                     category = CASE WHEN videos.category_locked = 1 THEN videos.category ELSE excluded.category END
@@ -491,6 +532,7 @@ def save_playlist(playlist_info: Dict[str, Any], videos: List[Dict[str, Any]], d
                 v.get('duration_seconds', 0),
                 v.get('url', f"https://www.youtube.com/watch?v={v['video_id']}"),
                 v.get('category', 'Uncategorized'),
+                v.get('channel_id') or None,
             ))
             cursor.execute("""
                 INSERT INTO playlist_items (playlist_id, video_id, position, removed)
@@ -653,7 +695,8 @@ def get_playlist(playlist_id: str, db_path: str = DB_PATH) -> Optional[Dict[str,
 
 # Everything YourTube fetched or made for a video; removing a playlist clears these for its own videos
 VIDEO_DATA_TABLES = ("video_details", "transcript_segments", "visual_segments", "media_jobs", "video_ratings",
-                     "video_summaries", "category_suggestions", "courses", "video_activity")
+                     "video_summaries", "category_suggestions", "courses", "video_activity", "review_cards", "history_matches",
+                     "video_events")
 
 def _removal_groups(cursor: sqlite3.Cursor, playlist_id: str) -> Dict[str, List[str]]:
     """The playlist's videos: 'shared' (in another playlist too), 'kept_notes' (only here, with notes), 'removed'."""
@@ -820,11 +863,24 @@ def update_videos(
 
     with get_connection(db_path) as conn:
         cursor = conn.cursor()
+        before = {r["video_id"]: dict(r) for r in cursor.execute(
+            "SELECT v.video_id, v.status, v.category, r.verdict, r.score FROM videos v "
+            "LEFT JOIN video_ratings r ON r.video_id = v.video_id WHERE v.video_id IN (SELECT value FROM json_each(?))",
+            (json.dumps(ids),))} if status is not None or category is not None else {}
         cursor.execute(
             f"UPDATE videos SET {', '.join(sets)} WHERE video_id IN (SELECT value FROM json_each(?))",
             (*params, json.dumps(ids))
         )
         updated = cursor.rowcount
+        events = []
+        for vid, old in before.items():
+            if vid.startswith("sample-"):
+                continue
+            for kind, new in (("status", status), ("category", category)):
+                if new is not None and new != old[kind]:
+                    events.append((vid, kind, json.dumps({"from": old[kind], "to": new, "verdict": old["verdict"],
+                                                          "score": old["score"]}, ensure_ascii=False)))
+        cursor.executemany("INSERT INTO video_events (video_id, kind, value) VALUES (?, ?, ?)", events)
         if status is not None and status not in DONE_STATUSES:
             # Back on the list: an archived video gets its details (and so its transcript) fetched again
             cursor.execute("DELETE FROM video_details WHERE video_id IN (SELECT value FROM json_each(?)) AND video_id IN "
@@ -1085,6 +1141,8 @@ def save_details(video_id: str, result: Dict[str, Any], db_path: str = DB_PATH) 
             conn.commit()
             return
         tries = (prev['tries'] if prev is not None else 0) + 1 if result['status'] == 'failed' else 0
+        if result.get('channel_id'):   # fills in the channel ID for videos saved before it was kept
+            cursor.execute("UPDATE videos SET channel_id = ? WHERE video_id = ?", (result['channel_id'], video_id))
         cursor.execute("""
             INSERT INTO video_details (video_id, status, description, tags, chapters, language, yt_categories,
                                        caption_lang, caption_kind, tries, error, upload_date, fetched_at)
@@ -1826,7 +1884,12 @@ def delete_library(library_id: int, db_path: str = DB_PATH) -> None:
             raise ValueError("Move this library's playlists to another library first")
         if not conn.execute("DELETE FROM libraries WHERE id = ?", (int(library_id),)).rowcount:
             raise ValueError("Unknown library")
-        conn.execute("DELETE FROM goals WHERE library_id = ?", (int(library_id),))   # an empty library's goals cover nothing
+        lib = int(library_id)
+        # Its goals, learning paths and topic pages cover nothing now. Followed channels stay followed: a channel with
+        # no new upload yet has no playlist, and its next check would otherwise save videos into a missing library.
+        for table in ("goals", "course_paths", "topic_pages"):
+            conn.execute(f"DELETE FROM {table} WHERE library_id = ?", (lib,))
+        conn.execute("UPDATE channels SET library_id = 1 WHERE library_id = ?", (lib,))
         conn.commit()
 
 def set_playlist_library(playlist_id: str, library_id: int, db_path: str = DB_PATH) -> None:
@@ -1933,24 +1996,29 @@ def unfollow_channel(channel_id: str, db_path: str = DB_PATH) -> bool:
 CHANNEL_SUGGEST_MIN = 3   # watched videos before a channel is suggested to follow
 
 def channel_suggestions(exclude: Iterable[str] = (), limit: int = 5, min_watched: int = CHANNEL_SUGGEST_MIN,
-                        db_path: str = DB_PATH) -> List[Dict[str, Any]]:
+                        db_path: str = DB_PATH, exclude_ids: Iterable[str] = ()) -> List[Dict[str, Any]]:
     """
     Channels to suggest following, from what was watched: [{'channel', 'watched', 'total', 'video_id'}], most watched
-    first. watched = completed or in progress; video_id is one of those, enough to follow the channel. Channels are
-    matched by name, as followed ones are; exclude holds names to leave out (followed or hidden), any case.
+    first. watched = completed or in progress; video_id is one of those, enough to follow the channel. Videos are
+    grouped by channel name; exclude holds names to leave out (followed or hidden), any case, and exclude_ids
+    followed channel IDs, so a followed channel that was renamed is still left out.
     """
     skip = {(name or "").strip().lower() for name in exclude}
+    skip_ids = set(exclude_ids)
     init_db(db_path)
     with get_connection(db_path) as conn:
         rows = conn.execute("""
             SELECT channel, SUM(status IN ('completed', 'in_progress')) AS watched, COUNT(*) AS total,
-                   MAX(CASE WHEN status IN ('completed', 'in_progress') THEN video_id END) AS video_id
+                   MAX(CASE WHEN status IN ('completed', 'in_progress') THEN video_id END) AS video_id,
+                   GROUP_CONCAT(DISTINCT channel_id) AS ids
             FROM videos
             WHERE TRIM(COALESCE(channel, '')) != '' AND channel != 'Unknown Channel'
               AND video_id NOT LIKE 'sample-%'   -- the sample library's made-up channels can't be followed
             GROUP BY channel HAVING watched >= ?
             ORDER BY watched DESC, total DESC, channel""", (int(min_watched),)).fetchall()
-    return [dict(r) for r in rows if r["channel"].strip().lower() not in skip][:max(0, int(limit))]
+    out = [{k: r[k] for k in ("channel", "watched", "total", "video_id")} for r in rows
+           if r["channel"].strip().lower() not in skip and not skip_ids & set((r["ids"] or "").split(","))]
+    return out[:max(0, int(limit))]
 
 def save_queued_task(kind: str, label: str, args: Dict[str, Any], not_before: str, db_path: str = DB_PATH) -> int:
     """Keeps a task waiting for the night; returns its row id."""
@@ -2316,6 +2384,140 @@ def rename_goal_category(library_id: int, old: str, new: str, db_path: str = DB_
 def drop_goal_category(library_id: int, name: str, db_path: str = DB_PATH) -> int:
     """Takes a deleted category out of one library's goals (a goal left with nothing keeps showing, empty)."""
     return _edit_goal_categories(library_id, lambda cats: [c for c in cats if c != name], db_path)
+
+# --- Viewing decisions for a future taste model -------------------------------------------------------------
+
+OPEN_GAP_MINUTES = 30   # opening the same video again within this time is one visit
+
+def record_opened(video_id: str, db_path: str = DB_PATH) -> bool:
+    """Notes that the user opened a video's panel. False: unknown, a sample video, or already noted just now."""
+    if not isinstance(video_id, str) or video_id.startswith("sample-"):
+        return False
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        if not conn.execute("SELECT 1 FROM videos WHERE video_id = ?", (video_id,)).fetchone():
+            return False
+        if conn.execute("SELECT 1 FROM video_events WHERE video_id = ? AND kind = 'opened' AND at > datetime('now', ?)",
+                        (video_id, f"-{OPEN_GAP_MINUTES} minutes")).fetchone():
+            return False
+        conn.execute("INSERT INTO video_events (video_id, kind) VALUES (?, 'opened')", (video_id,))
+        conn.commit()
+    return True
+
+def event_counts(db_path: str = DB_PATH) -> Dict[str, Any]:
+    """How much the taste model would have to learn from: {'decisions', 'opened', 'videos', 'since'}.
+    decisions = status changes to completed or skipped, or back from them."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        r = conn.execute("""
+            SELECT SUM(kind = 'status' AND (json_extract(value, '$.to') IN ('completed', 'skipped')
+                                             OR json_extract(value, '$.from') IN ('completed', 'skipped'))) AS decisions,
+                   SUM(kind = 'opened') AS opened, COUNT(DISTINCT video_id) AS videos, MIN(at) AS since
+            FROM video_events""").fetchone()
+    return {"decisions": r["decisions"] or 0, "opened": r["opened"] or 0, "videos": r["videos"] or 0, "since": r["since"]}
+
+# --- Watched on YouTube: history matches suggested as watched ------------------------------------------------
+
+def save_history_matches(video_ids: Iterable[str], db_path: str = DB_PATH) -> Dict[str, int]:
+    """Keeps the history videos that are in the library and not done yet as suggestions. Ones the user said no to
+    stay dismissed. Returns {'read', 'in_library', 'new'}."""
+    ids = list(dict.fromkeys(i for i in video_ids if isinstance(i, str)))
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        found = [r[0] for r in conn.execute(
+            "SELECT video_id FROM videos WHERE video_id IN (SELECT value FROM json_each(?)) "
+            "AND status NOT IN ('completed', 'skipped')", (json.dumps(ids),))]
+        before = conn.total_changes
+        conn.executemany("INSERT OR IGNORE INTO history_matches (video_id) VALUES (?)", [(i,) for i in found])
+        new = conn.total_changes - before
+        conn.commit()
+    return {"read": len(ids), "in_library": len(found), "new": new}
+
+def history_suggestions(db_path: str = DB_PATH) -> List[str]:
+    """Videos from the YouTube history still to confirm: not dismissed and not marked done since."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        return [r[0] for r in conn.execute(
+            "SELECT h.video_id FROM history_matches h JOIN videos v ON v.video_id = h.video_id "
+            "WHERE h.dismissed = 0 AND v.status NOT IN ('completed', 'skipped') ORDER BY h.found_at, h.rowid")]
+
+def dismiss_history(video_ids: Iterable[str], db_path: str = DB_PATH) -> int:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        n = conn.execute("UPDATE history_matches SET dismissed = 1 WHERE video_id IN (SELECT value FROM json_each(?))",
+                         (json.dumps([i for i in video_ids if isinstance(i, str)]),)).rowcount
+        conn.commit()
+    return n
+
+# --- Daily review: quiz questions from summaries of watched videos, spaced out (Leitner boxes) ----------------
+
+REVIEW_PER_DAY = 3
+REVIEW_DAYS = (1, 3, 7, 16, 35, 90)   # days until a question comes back, by box (0 = not known yet)
+
+def _review_key(question: str) -> str:
+    import hashlib
+    return hashlib.sha1(question.strip().lower().encode()).hexdigest()[:12]
+
+def review_today(library: Optional[int] = None, today: Optional[str] = None, per_day: int = REVIEW_PER_DAY,
+                 db_path: str = DB_PATH) -> Dict[str, Any]:
+    """
+    Today's questions: {'items': [{video_id, key, title, q, a, t, box, new}], 'done_today', 'per_day', 'questions'}.
+    Questions come from summaries of videos marked completed or in progress (library None: every library). Ones
+    that are due come first (oldest due date first); the rest of the day's places go to new questions, newest
+    watched video first and one per video before a second. Nothing is shown once per_day were answered today.
+    """
+    import datetime
+    today = today or datetime.date.today().isoformat()
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        rows = conn.execute("""
+            SELECT v.video_id, v.title, s.quiz FROM video_summaries s JOIN videos v ON v.video_id = s.video_id
+            WHERE v.status IN ('completed', 'in_progress')
+            ORDER BY COALESCE(v.status_updated_at, v.added_at) DESC, v.rowid DESC""").fetchall()
+        cards = {(r["video_id"], r["key"]): dict(r) for r in conn.execute("SELECT * FROM review_cards")}
+    libs = video_libraries(db_path) if library else {}
+    questions = []   # (video order, question order, item)
+    for vi, r in enumerate(rows):
+        if library and libs.get(r["video_id"]) != int(library):
+            continue
+        for qi, q in enumerate(json.loads(r["quiz"] or "[]")):
+            if not isinstance(q, dict) or not q.get("q") or not q.get("a"):
+                continue
+            key = _review_key(q["q"])
+            card = cards.get((r["video_id"], key))
+            questions.append((vi, qi, {"video_id": r["video_id"], "key": key, "title": r["title"], "q": q["q"],
+                                       "a": q["a"], "t": q.get("t"), "box": card["box"] if card else 0,
+                                       "new": card is None, "_due": card["due"] if card else None,
+                                       "_last": card["last_day"] if card else None}))
+    done_today = sum(1 for _, _, it in questions if it["_last"] == today)
+    left = max(0, int(per_day) - done_today)
+    due = sorted((it for _, _, it in questions if not it["new"] and it["_due"] <= today and it["_last"] != today),
+                 key=lambda it: (it["_due"], it["box"]))
+    fresh = [it for _, _, it in sorted((x for x in questions if x[2]["new"]), key=lambda x: (x[1], x[0]))]
+    items = (due + fresh)[:left]
+    for it in items:
+        it.pop("_due"), it.pop("_last")
+    return {"items": items, "done_today": done_today, "per_day": int(per_day), "questions": len(questions)}
+
+def review_answer(video_id: str, key: str, knew: bool, today: Optional[str] = None, db_path: str = DB_PATH) -> Dict[str, Any]:
+    """Records one answer: knew moves the question up a box (it comes back later), not knew starts it over
+    (back tomorrow). Returns {'box', 'due'}. Raises ValueError for a question no summary of that video has."""
+    import datetime
+    day = datetime.date.fromisoformat(today) if today else datetime.date.today()
+    summary = get_summary(video_id, db_path=db_path)
+    if not summary or not any(isinstance(q, dict) and q.get("q") and _review_key(q["q"]) == key for q in summary["quiz"]):
+        raise ValueError("Unknown question")
+    with get_connection(db_path) as conn:
+        r = conn.execute("SELECT box FROM review_cards WHERE video_id = ? AND key = ?", (video_id, key)).fetchone()
+        box = min(len(REVIEW_DAYS) - 1, (r["box"] + 1) if r else 1) if knew else 0
+        due = (day + datetime.timedelta(days=REVIEW_DAYS[box])).isoformat()
+        conn.execute("""
+            INSERT INTO review_cards (video_id, key, box, due, last_day, knew, missed) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(video_id, key) DO UPDATE SET box = excluded.box, due = excluded.due, last_day = excluded.last_day,
+                knew = review_cards.knew + excluded.knew, missed = review_cards.missed + excluded.missed""",
+            (video_id, key, box, due, day.isoformat(), int(bool(knew)), int(not knew)))
+        conn.commit()
+    return {"box": box, "due": due}
 
 def _edit_goal_categories(library_id: int, edit: Callable[[List[str]], List[str]], db_path: str) -> int:
     init_db(db_path)

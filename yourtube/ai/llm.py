@@ -195,6 +195,7 @@ def default_settings() -> Dict[str, Any]:
         "night": {"on": False, "minutes": 90, "start": "01:00", "end": "06:00"},
         "channel_suggestions_hidden": [],   # channel names the user said Not interested to (Followed channels)
         "rating_formula": {},     # overrides of rater.DEFAULT_FORMULA (weights, interest penalty and bonus)
+        "remote_host": "",        # this computer's Tailscale name (*.ts.net) the phone may open; empty = phone access off
     }
 
 def load_settings(path: str = SETTINGS_PATH) -> Dict[str, Any]:

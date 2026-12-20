@@ -16,13 +16,13 @@ Nothing here is built. The owner picks what goes first.
 
 | # | Feature | Effort | Who |
 |---|---|---|---|
-| 5 | **Daily review**: 3 questions a day from summaries of recently watched videos, spaced over time, each linking to the answering moment | M | Claude, agy |
-| 6 | **"Watched on YouTube" suggestions**: read your YouTube history (sign-in, read-only) and suggest marking those videos watched | M | Claude, agy |
-| 7 | **Phone as a remote** (already designed: [mobile-remote-access.md](mobile-remote-access.md)) | M | Claude, agy |
+| 5 **Built 2026-12-19** | **Daily review**: 3 questions a day from summaries of recently watched videos, spaced over time, each linking to the answering moment | M | Claude, agy |
+| 6 **Built 2026-12-19** | **"Watched on YouTube" suggestions**: read your YouTube history (sign-in, read-only) and suggest marking those videos watched | M | Claude, agy |
+| 7 **Built 2026-12-19** | **Phone as a remote** (already designed: [mobile-remote-access.md](mobile-remote-access.md)) | M | Claude, agy |
 | 8 **Built 2026-12-12** (Help page, linked from Get started) | **"What can I do now?" check**: one card saying what works already (keyword search, watch time) and what needs a free key or a model, with the next step | S | codex, agy |
 
 ## Proposed by one
-- **Weekly digest** (Claude): new videos, top picks, what you finished, the new finish date. S.
+- **Built 2026-12-19:** **Weekly digest** (Claude): new videos, top picks, what you finished, the new finish date. S.
 - **"Not found" honesty in answers** (codex): when evidence is weak, say so clearly instead of a thin answer. S, part of #1.
 
 ## Simplify or cut (for discussion)

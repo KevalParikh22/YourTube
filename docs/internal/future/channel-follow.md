@@ -8,7 +8,7 @@
 - Each check queues the next (`not_before`, every 1/3/6/12/24 h, default 6); the first runs 2 min after the dashboard starts. Checks only run while the dashboard runs.
 - UI: **Follow channel** in the video panel; Playlists → **Followed channels** (follow by link, what happens to new videos, interval, Check now, Unfollow); Home shows a **New from followed channels** card (up to 5 unwatched uploads from the last 7 days).
 - Channel suggestions (step 5, done 2026-12-11): Playlists → Followed channels → **Suggested from what you watch** lists up to 5 channels with 3 or more videos completed or in progress (`storage.channel_suggestions`, `suggestions` in `GET /api/channels`), most watched first. **Follow** follows through one of those videos (the existing `/api/channels/follow`); **Not interested** adds the name to `settings.channel_suggestions_hidden` (`POST /api/channels/hide-suggestion`).
-- Still open: channels are matched by name, not ID (no channel ID is stored per video), both for "Following" in the video panel and for leaving followed channels out of the suggestions; a renamed channel would show up again.
+- Channel IDs (2026-12-19): `videos.channel_id` is kept from playlist listings (`extractor`), filled in by details fetches (`enrich`, `save_details`) and set for followed-channel uploads. "Following" in the video panel (`followedChannel`) and the suggestions (`channel_suggestions(exclude_ids=)`) match by ID, falling back to the name for videos without one.
 
 **Plan**
 1. Data: `channels` table (id, title, url, followed_at, last_checked, auto: none / details / summarise / rate+summarise, library).

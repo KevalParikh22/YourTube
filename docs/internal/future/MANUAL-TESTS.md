@@ -24,6 +24,12 @@ Section 1 is done (2026-10-24: all working). Do the rest as sessions, one at a t
 | **S26 · Learning goals** | S26 below | ~15 min | A library with a few categories and some watched videos |
 | **S27 · Sample library and first steps** | S27 below | ~20 min | Nothing; S27.5 needs an AI |
 | **S28 · What can I do now?** | S28 below | ~10 min | Ideally a second computer without local AI |
+| **S29 · Channel IDs, library delete** | S29 below | ~10 min | A synced playlist; a followed channel you can find a video of |
+| **S30 · Daily review** | S30 below | ~5 min a day over 3 days | A few watched videos with summaries |
+| **S31 · Watched on YouTube** | S31 below | ~10 min | A browser signed in to YouTube with watch history on; a few library videos you watched on YouTube |
+| **S32 · Phone as a remote** | S32 below | ~20 min | Tailscale on this computer and a phone; HTTPS certificates on in the Tailscale admin console |
+| **S33 · Weekly digest** | S33 below | ~5 min | A library used for a week (some videos added and watched) |
+| **S34 · Learning from your choices** | S34 below | ~2 min, after a few days of use | Nothing |
 
 ### S28 · What can I do now? (2026-12-12)
 
@@ -33,6 +39,57 @@ Section 1 is done (2026-10-24: all working). Do the rest as sessions, one at a t
 | S28.2 | Steps lead somewhere | Follow each link under Needs one step | Each opens the page where that step is done | |
 | S28.3 | Check again | Do one step (e.g. choose an AI, or `ollama pull` an image model and set it for slides), then Check again | The item moves to Works now | |
 | S28.4 | Another computer | Open the card on a laptop without Ollama or Whisper | Meaning search, transcription, slides and voice say what to install; nothing hangs | |
+
+### S29 · Channel IDs and deleting a library (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S29.1 | IDs arrive | Sync a playlist, then open a video of a channel you follow | The panel says "Following" (now matched by the channel's ID, not its name) | |
+| S29.2 | Older videos | Fetch details for a video saved before this change, of a followed channel | Still "Following"; Followed channels → suggestions never list a channel you follow | |
+| S29.3 | Delete a library | Make a library, follow a channel into it, add a goal and a learning path, then delete the library | Deleted; the channel is still followed (now in the first library); no goal or path from it is left | |
+
+### S30 · Daily review (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S30.1 | Good questions | Home → Daily review, answer today's 3 | Questions make sense on their own; answers are right; "Watch the answer from" opens the moment that explains it | |
+| S30.2 | Spacing | Answer one "Not yet" today, then open Home tomorrow and in 3 days | The "Not yet" question is back tomorrow; one you knew is back after 3 days, not before | |
+| S30.3 | Done for today | After 3 answers, reload Home | "Done for today"; no fourth question | |
+
+### S31 · Watched on YouTube (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S31.1 | Reads the history | Watch (open) 2 library videos on youtube.com, then Playlists → Check my YouTube history | The log says how many were read and found; Home shows both under Watched on YouTube? | |
+| S31.2 | Read-only | Check YouTube afterwards | History, playlists and Watch Later unchanged | |
+| S31.3 | Confirm and say no | Watched on one, Not watched on the other, then check the history again | The first is completed; the second is not suggested again | |
+| S31.4 | Signed out / history paused | Try with a browser not signed in, and with YouTube history paused | A clear "Error:" line; nothing found, nothing breaks | |
+
+### S32 · Phone as a remote (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S32.1 | Refused until on | `tailscale serve --bg 8765`, open the `https://…ts.net` address on the phone with phone access off | "Forbidden host" | |
+| S32.2 | Turn on, sign in | Settings → General → Open from my phone: name found by itself? Turn on, open the copied link once on the phone | The dashboard opens on the phone; a reload still works (cookie kept) | |
+| S32.3 | Install as app | Android: Install app / iPhone: Add to Home Screen | YourTube icon on the home screen; opens full screen | |
+| S32.4 | Use it | On the phone: Home, rate a video, Ask a question, stop a task | All work; the computer does the work | |
+| S32.5 | Without the link | Open the ts.net address on another device in your tailnet without the link | "Open your dashboard link" page only | |
+| S32.6 | Turn off | Turn off on the computer, reload on the phone | Refused straight away; the phone can't turn it back on | |
+
+### S33 · Weekly digest (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S33.1 | Right numbers | Home → This week after a normal week | New, finished and skipped match what you did; the finish date matches the one at the top of Home | |
+| S33.2 | Markdown note | Download as Markdown, open it in your notes app | Readable; links open the videos; top picks and one review question are there | |
+| S33.3 | Libraries | Switch library, and choose All | Each shows its own week; All leaves out the sample | |
+
+### S34 · Learning from your choices (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S34.1 | Counts grow | Use YourTube as usual for a few days, then Settings → Scoring → Learning from your choices | Decisions and opened videos go up; the bar fills slowly | |
+| S34.2 | Nothing leaves | Settings → Storage (developer mode): the `video_events` table | Rows only for your real videos, none for sample ones | |
 
 ### S27 · Sample library and first steps (2026-12-12)
 

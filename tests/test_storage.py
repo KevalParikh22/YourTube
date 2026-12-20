@@ -451,8 +451,13 @@ class RemoveVideosTest(unittest.TestCase):
         for vid in ("gone", "kept"):
             storage.save_details(vid, {"status": "done", "segments": [{"start": 0, "text": f"spoken words of {vid}"}]}, db_path=self.db)
             storage.save_rating(vid, {"score": 7, "verdict": "watch", "reason": "good"}, db_path=self.db)
-            storage.save_summary(vid, {"tldr": f"summary of {vid}"}, db_path=self.db)
+            storage.save_summary(vid, {"tldr": f"summary of {vid}", "quiz": [{"q": "Why?", "a": "Because.", "t": 1}]},
+                                 db_path=self.db)
             storage.save_parts(vid, [{"start": 0, "end": 60, "title": "t"}], db_path=self.db)
+            storage.review_answer(vid, storage._review_key("Why?"), True, db_path=self.db)
+        storage.save_history_matches(["gone", "kept"], db_path=self.db)
+        for vid in ("gone", "kept"):
+            storage.record_opened(vid, db_path=self.db)
         storage.save_embeddings("m", [(h, 1, b"\0\0\0\0") for (h,) in sqlite3.connect(self.db).execute("SELECT hash FROM search_docs")],
                                 db_path=self.db)
 
@@ -685,3 +690,22 @@ class ChannelSuggestionTest(unittest.TestCase):
         self.assertEqual(len(storage.channel_suggestions(limit=1, db_path=self.db)), 1)
         self.assertEqual([s["channel"] for s in storage.channel_suggestions(min_watched=2, db_path=self.db)],
                          ["Andrej", "Bob Talks", "Casual"])
+
+    def test_followed_channel_left_out_by_id_after_a_rename(self):
+        vids = [{**video(f"r{i}", channel="New Name"), "channel_id": "UCrenamed"} for i in range(3)]
+        storage.save_playlist(playlist("PLR"), vids, db_path=self.db)
+        storage.update_videos(["r0", "r1", "r2"], status="completed", db_path=self.db)
+        self.assertIn("New Name", [s["channel"] for s in storage.channel_suggestions(db_path=self.db)])
+        got = storage.channel_suggestions(["Old Name"], exclude_ids=["UCrenamed"], db_path=self.db)
+        self.assertNotIn("New Name", [s["channel"] for s in got])
+        self.assertNotIn("ids", got[0])
+
+
+class ChannelIdTest(unittest.TestCase):
+    def test_kept_from_listings_and_filled_in_by_details(self):
+        db = temp_db()
+        storage.save_playlist(playlist("PL1"), [{**video("v1"), "channel_id": "UCone"}, video("v2")], db_path=db)
+        storage.save_playlist(playlist("PL1"), [video("v1"), video("v2")], db_path=db)   # a listing without IDs keeps them
+        storage.save_details("v2", {"status": "no_captions", "channel_id": "UCtwo"}, db_path=db)
+        got = {v["video_id"]: v["channel_id"] for v in storage.get_library(db_path=db)}
+        self.assertEqual(got, {"v1": "UCone", "v2": "UCtwo"})

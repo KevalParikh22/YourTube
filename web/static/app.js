@@ -24,6 +24,7 @@ const JOB_TEXT = {
   embed: ['Updating the meaning index…', 'Meaning index updated', 'Index update stopped or failed. See the log.'],
   remove: ['Removing from YourTube…', 'Removed from YourTube', 'Removing failed. See the log.'],
   channels: ['Reading followed channels…', 'Followed channels checked', 'Reading the channel failed. See the log.'],
+  history: ['Reading your YouTube history…', 'YouTube history checked', 'Reading the history failed. See the log.'],
   archive: ['Archiving playlist and freeing storage…', 'Playlist archived', 'Archiving the playlist failed. See the log.'],
   prune: ['Dropping vectors of other embedding models…', 'Old vectors dropped', 'Dropping old vectors failed. See the log.'],
   backup: ['Backing up the library…', 'Library backup created', 'Library backup failed. See the log.'],
@@ -65,7 +66,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sx = s => `${s}×`;
-const plural = (n, w) => `${n} ${n === 1 ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const plural = (n, w) => `${n} ${n === 1 ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(s|x|z|ch|sh)$/.test(w) ? w + 'es' : w + 's'}`;
 const otherLang = l => !!l && l.trim().toLowerCase() !== (S.data.ai.language || 'English').trim().toLowerCase();
 const tip = text => `<button type="button" class="tip" aria-label="More info" data-tip="${esc(text)}"><span aria-hidden="true">i</span><span class="tip-text">${esc(text)}</span></button>`;
 function fmt(sec) {
@@ -191,6 +192,7 @@ async function load({ keepEdits = false } = {}) {
   const dirty = keepEdits && (unsavedCategoryEdits() || unsavedGoalForm());
   try {
     S.data = await api(`/api/state?library=${S.lib}`);
+    S.loads = (S.loads || 0) + 1;   // the weekly digest reloads after any change
     if (S.data.library !== S.lib) { S.lib = S.data.library; store.set('ytkb.lib', S.lib); }   // e.g. a deleted library
   } catch (e) {
     $('#view').innerHTML = `<div class="empty"><h2>The local server isn't running</h2>Start it with <code>python dashboard.py</code>, then reload this page.<p class="faint">${esc(e.message)}</p></div>`;
@@ -594,7 +596,10 @@ function viewHome() {
   </section>
 
   ${inSample() ? '' : getStarted()}
+  ${watchedCard()}
   ${goalsCard()}
+  ${reviewCard()}
+  ${digestCard()}
 
   <section class="section home-card">
     <h2 class="h">Today's session</h2>
@@ -738,6 +743,79 @@ function goalsCard() {
         <button class="btn-text" data-act="goal-reopen" data-goal="${g.id}">Reopen</button> <button class="btn-text" data-act="goal-delete" data-goal="${g.id}">Delete</button></li>`).join('')}</ul></details>` : ''}
   </section>`;
 }
+// Watched on YouTube: videos found in the YouTube history (POST /api/history/check), not marked watched here yet
+const watchedElsewhere = () => (S.data.watched_elsewhere || []).map(byId).filter(v => v && !isDone(v) && !isSample(v.video_id)
+  && (!S.lib || v.library === S.lib));
+function historyCheckCard() {
+  const n = watchedElsewhere().length;
+  return `<section class="section card"><h2 class="h">Watched on YouTube</h2>
+    <p class="note">Finds videos in your library that you already opened on YouTube, from the newest 300 in your YouTube watch history, using the sign-in chosen above. You confirm each one; nothing is marked by itself and nothing changes on YouTube.</p>
+    <div class="actions" style="margin-top:10px"><button class="btn btn-sm" data-act="history-check" data-job-btn>Check my YouTube history</button>
+      ${n ? `<a class="btn-text" href="#/home">${plural(n, 'video')} to confirm on Home →</a>` : ''}</div></section>`;
+}
+function watchedCard() {
+  const list = watchedElsewhere();
+  if (!list.length) return '';
+  const shown = list.slice(0, 8);
+  return `<section class="section home-card" id="watched-elsewhere"><h2 class="h">Watched on YouTube?</h2>
+    <p class="note">${plural(list.length, 'video')} from your library ${list.length === 1 ? 'is' : 'are'} in your YouTube watch history. YouTube only says you opened ${list.length === 1 ? 'it' : 'them'}, not that you finished.</p>
+    <ul class="rows">${shown.map(v => `<li class="watched-row"><button class="btn-text grow" data-act="open" data-id="${esc(v.video_id)}">${esc(v.title)}</button>
+      <span class="faint">${fmt(v.duration_seconds)}</span>
+      <button class="btn btn-sm" data-act="history-mark" data-id="${esc(v.video_id)}">Watched</button>
+      <button class="btn-text" data-act="history-no" data-id="${esc(v.video_id)}">Not watched</button></li>`).join('')}</ul>
+    ${list.length > shown.length ? `<p class="faint" style="font-size:12.5px">And ${plural(list.length - shown.length, 'more video')}.</p>` : ''}
+    <div class="actions" style="margin-top:10px">${list.length > 1 ? `<button class="btn btn-sm btn-dark" data-act="history-mark-all">Mark all ${list.length} watched</button>
+      <button class="btn-text" data-act="history-no-all">None of these</button>` : ''}</div></section>`;
+}
+// Weekly digest (GET /api/digest): the last 7 days, worked out on the server with Home's plan; also as Markdown
+const digestQuery = () => `library=${S.lib || 0}&mins=${S.plan.mins}&days=${S.plan.days}&speed=${S.speed}`;
+async function loadDigest(key) {
+  S.digest = { key, loading: true };
+  try { S.digest = { key, data: await api(`/api/digest?${digestQuery()}`) }; } catch (e) { S.digest = { key, error: e.message }; }
+  if (route() === 'home') refresh();
+}
+function digestCard() {
+  if (!videos().length) return '';
+  const key = `${digestQuery()}&n=${S.loads}`;
+  if (S.digest?.key !== key) loadDigest(key);   // sets the key at once, so a redraw doesn't fetch twice
+  const d = S.digest?.data;
+  const head = `<section class="section home-card" id="digest"><h2 class="h">This week${d ? ` <span class="faint" style="font-weight:400;font-size:13px">· ${shortDate(new Date(d.since + 'T00:00'))} to ${shortDate(new Date(d.until + 'T00:00'))}</span>` : ''}</h2>`;
+  if (S.digest?.error) return head + `<p class="warn-text">${esc(S.digest.error)}</p></section>`;
+  if (!d) return head + '<p class="faint">Loading…</p></section>';
+  const stat = (n, label, sub) => `<div class="digest-stat"><b class="num">${n}</b><span>${label}</span><small class="faint">${sub}</small></div>`;
+  const list = (title, vs) => vs.length ? `<details><summary class="faint" style="cursor:pointer">${title}</summary><ul class="rows">${vs.map(v =>
+    `<li><button class="btn-text" style="height:auto;padding:2px 0;white-space:normal;text-align:left" data-act="open" data-id="${esc(v.video_id)}">${esc(v.title)}</button></li>`).join('')}</ul></details>` : '';
+  return head + `<div class="digest-stats">
+      ${stat(d.added.count, 'new', fmt(d.added.seconds))}
+      ${stat(d.finished.count, 'finished', fmt(d.finished.seconds) + (d.skipped ? ` · ${d.skipped} skipped` : ''))}
+      ${stat(fmt(d.left.seconds), 'left', d.left.finish ? `done by ${shortDate(new Date(d.left.finish + 'T00:00'))}` : 'all watched')}
+    </div>
+    ${list(`What you finished (${d.finished.count})`, d.finished.videos)}
+    ${list(`New this week (${d.added.count})`, d.added.videos)}
+    <div class="actions" style="margin-top:10px"><a class="btn btn-sm" href="/api/export/digest?${digestQuery()}" download>Download as Markdown</a></div>
+  </section>`;
+}
+// Daily review: today's quiz questions from summaries of watched videos (storage.review_today), one at a time
+function reviewCard() {
+  const r = S.data.review;
+  if (!r || !r.questions) return '';   // no watched video has a summary with questions yet
+  const total = Math.min(r.per_day, r.done_today + r.items.length), it = r.items[0];
+  const head = `<h2 class="h">Daily review${it ? ` <span class="faint" style="font-weight:400;font-size:13px">· question ${r.done_today + 1} of ${total}</span>` : ''}</h2>`;
+  if (!it) return `<section class="section home-card" id="review">${head}<p class="note">${r.done_today
+    ? `Done for today: ${plural(r.done_today, 'question')} answered. More tomorrow.`
+    : 'Nothing to review today. Questions come back when they are due.'}</p></section>`;
+  const shown = S.reviewShown === it.video_id + ':' + it.key;
+  return `<section class="section home-card" id="review">${head}
+    <p class="review-q">${esc(it.q)}</p>
+    <p class="faint review-from">From <button class="btn-text" data-act="open" data-id="${esc(it.video_id)}">${esc(it.title)}</button>${it.new ? ' · new' : ''}</p>
+    ${shown ? `<div class="review-a"><p>${esc(it.a)}</p>
+        ${it.t != null ? `<button class="btn-text" data-act="play-at" data-id="${esc(it.video_id)}" data-t="${Math.floor(it.t)}">Watch the answer from ${clock(it.t)}</button>` : ''}</div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn btn-sm btn-dark" data-act="review-answer" data-knew="1">I knew it</button>
+        <button class="btn btn-sm" data-act="review-answer" data-knew="0">Not yet</button></div>`
+    : `<div class="actions" style="margin-top:10px"><button class="btn btn-sm" data-act="review-show">Show answer</button></div>`}
+  </section>`;
+}
 // A goal form with typed changes: a background reload would wipe them
 function unsavedGoalForm() {
   if (route() !== 'home' || !S.goalForm) return false;
@@ -870,6 +948,7 @@ function viewSources() {
   </section>
 
   ${viewDetailsCard()}
+  ${historyCheckCard()}
 
   <section class="section">
     <h2 class="h">Your playlists</h2>
@@ -920,7 +999,9 @@ async function loadChannels() {
   if (['sources', 'knowledge'].includes(route())) refresh();
   if (S.drawer) renderDrawer();
 }
-const followedTitle = name => Array.isArray(S.channels?.channels) && S.channels.channels.some(c => c.title === name);
+// By channel ID when the video has one (a renamed channel still matches), else by name
+const followedChannel = v => Array.isArray(S.channels?.channels) &&
+  S.channels.channels.some(c => v.channel_id ? c.id === v.channel_id : c.title === v.channel);
 function viewChannels() {
   const C = S.channels;
   if (C === undefined) loadChannels();
@@ -1183,7 +1264,7 @@ function setLogText(el, text) {
 function updateJob() {
   const box = $('#job'), all = S.data?.job;
   if (!box || !all) return;
-  const myKinds = route() === 'categories' ? ['discover', 'suggest'] : route().startsWith('settings') ? ['pull', 'embed'] : route() === 'knowledge' ? ['knowledge'] : ['sync', 'details', 'asr', 'visual'];
+  const myKinds = route() === 'categories' ? ['discover', 'suggest'] : route().startsWith('settings') ? ['pull', 'embed'] : route() === 'knowledge' ? ['knowledge'] : ['sync', 'details', 'asr', 'visual', 'history'];
   // The top-level fields follow the newest task in any lane; show this page's own running task instead.
   const lane = (all.lanes || []).filter(l => l.running && myKinds.includes(l.kind)).sort((a, b) => b.id - a.id)[0];
   const job = lane ? { ...all, ...lane } : all;
@@ -2094,6 +2175,7 @@ function viewGeneral() {
     <p class="hint">Descriptions are collapsed by default in each video panel.</p>
     <p class="hint">Display options ${tip('Watch times use this speed by default; the Home page can change it too. Display settings are saved in this browser.')}</p>
   </section>
+  ${remoteCard()}
   <section class="section card">
     <h2 class="h">Developer</h2>
     <label class="check" style="margin-top:8px"><input type="checkbox" data-change="developer" ${ai.developer ? 'checked' : ''}>
@@ -2105,6 +2187,38 @@ function viewGeneral() {
     <p class="note">Every endpoint the dashboard uses, with a Try it out button. It works offline and needs this same access.</p>
     <div class="actions"><a class="btn btn-sm" href="/docs/api" target="_blank" rel="noopener">Open the API reference ↗</a></div>
   </section>`;
+}
+// Open from my phone (GET/POST /api/remote): one Tailscale name added to the allowed hosts; the token stays required
+async function loadRemote() {
+  S.remote = 'loading';
+  try { S.remote = await api('/api/remote'); } catch (e) { S.remote = { error: e.message }; }
+  if (route().startsWith('settings')) refresh();
+}
+function remoteCard() {
+  if (S.remote === undefined) loadRemote();
+  const r = S.remote, port = location.port || '8765';
+  const head = '<section class="section card" id="remote"><h2 class="h">Open from my phone</h2>';
+  if (!r || r === 'loading') return head + '<p class="faint">Loading…</p></section>';
+  if (r.error) return head + `<p class="warn-text">${esc(r.error)}</p></section>`;
+  if (!r.local) return head + `<p class="note">On for <b>${esc(r.host)}</b>. Phone access is turned on or off on the computer running YourTube.</p></section>`;
+  if (!r.host) return head + `
+    <p class="note">Use YourTube on your phone, at home or away, while this computer does the work. It goes through <b>Tailscale</b>, a free private network between your own devices; the access link is still needed. Off until you turn it on.</p>
+    <ol class="remote-steps">
+      <li>Install Tailscale on this computer and on your phone, signed in to the same account, and turn on <b>HTTPS certificates</b> in the Tailscale admin console (DNS page).</li>
+      <li>On this computer, run <code>tailscale serve --bg ${esc(port)}</code>. <b>Never use <code>tailscale funnel</code></b>: it puts the dashboard on the public internet.</li>
+      <li>Turn it on here with this computer's Tailscale name.</li>
+    </ol>
+    <div class="route" style="margin-top:10px"><label class="field-label" for="remote-host" style="margin:0">Tailscale name</label>
+      <input id="remote-host" type="text" value="${esc(r.detected || '')}" placeholder="my-pc.tail1234.ts.net" autocomplete="off" spellcheck="false" style="width:100%"></div>
+    ${r.detected ? '' : '<p class="hint">Tailscale was not found on this computer, or is not signed in. The name is shown in the Tailscale app, under this computer.</p>'}
+    <div class="actions" style="margin-top:10px"><button class="btn btn-sm btn-dark" data-act="remote-on">Turn on</button></div></section>`;
+  return head + `
+    <p class="note">On for <b>https://${esc(r.host)}</b> (with <code>tailscale serve --bg ${esc(port)}</code> running on this computer).</p>
+    <p class="note" style="margin-top:8px">Open this link <b>once</b> on your phone; after that the phone remembers it. It holds your access token: send it only to your own phone.</p>
+    <div class="remote-link"><input id="remote-link" type="text" readonly value="${esc(r.link || '')}" aria-label="Access link for the phone">
+      <button class="btn btn-sm" data-act="remote-copy">Copy</button></div>
+    <p class="hint">Then use your browser's <b>Install app</b> (Android) or <b>Share → Add to Home Screen</b> (iPhone) to open it like an app.</p>
+    <div class="actions" style="margin-top:10px"><button class="btn btn-sm" data-act="remote-off">Turn off</button></div></section>`;
 }
 function viewScoring() {
   const ai = S.data.ai, formula = ratingFormula(ai.rating_formula || {});
@@ -2118,6 +2232,19 @@ function viewScoring() {
     </div>
     <div class="kv-line" id="formula-example">Example: ${formulaExample(formula)}</div>
     <div class="actions"><button class="btn btn-dark btn-sm" data-act="formula-save">Save</button><button class="btn btn-sm" data-act="formula-reset">Reset to default</button></div>
+  </section>
+  ${tasteCard()}`;
+}
+// Decisions recorded for a future taste model (storage.event_counts); about TASTE_NEEDED make it worth building
+const TASTE_NEEDED = 300;
+function tasteCard() {
+  const t = S.data.taste || { decisions: 0, opened: 0 };
+  const pct = Math.min(100, Math.round(t.decisions / TASTE_NEEDED * 100));
+  return `<section class="section card"><h2 class="h">Learning from your choices</h2>
+    <p class="note">YourTube keeps a record of what you open, finish, skip and re-sort, so it can later learn your taste from what you do, not only from what you wrote under About you. It stays on this computer and is never sent to an AI or anywhere else.</p>
+    <div class="kv-line" style="margin-top:8px"><b>${plural(t.decisions, 'decision')}</b> recorded (finished, skipped, or taken back)${t.opened ? `, ${plural(t.opened, 'video')} opened` : ''}${t.since ? ` since ${esc(shortDate(new Date(t.since.replace(' ', 'T') + 'Z')))}` : ''}.</div>
+    <div class="meter" style="margin-top:8px" role="img" aria-label="${pct}% of the decisions needed"><i style="width:${pct}%"></i></div>
+    <p class="hint">Recommendations from your choices need about ${TASTE_NEEDED} decisions to beat the AI ratings; until then the AI ratings are used as they are.</p>
   </section>`;
 }
 function viewAbout() {
@@ -2521,7 +2648,7 @@ function renderDrawer() {
       ${isSample(v.video_id) ? '<div class="embed embed-sample"><p>A made-up sample video, so there is nothing to play. On a real video the player is here, and clicking a time in the summary or transcript jumps to that moment.</p></div>' : `<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0" title="${esc(v.title)}"
         referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`}
       <div><h3>${esc(v.title)}</h3><div class="by">${esc(v.channel || 'Unknown channel')}
-        ${isSample(v.video_id) ? '' : S.channels === undefined ? (loadChannels(), '') : followedTitle(v.channel) ? '<span class="faint"> · Following</span>'
+        ${isSample(v.video_id) ? '' : S.channels === undefined ? (loadChannels(), '') : followedChannel(v) ? '<span class="faint"> · Following</span>'
           : ` · <button class="btn-text" style="height:auto;padding:0" data-act="channel-follow" data-value="${esc(v.video_id)}" data-job-btn title="Add this channel's new uploads to your library by themselves">Follow channel</button>`}</div></div>
       <div class="speeds">${d ? SPEEDS.map(s => `<span class="${s === S.speed ? 'on' : ''}">${sx(s)} <b>${fmt(d / s)}</b></span>`).join('') : 'No duration available'}</div>
       <div id="d-summary">${drawerSummary(v)}</div>
@@ -2964,7 +3091,15 @@ function saveNotes() {
   const ta = $('#d-notes'), v = S.drawer && byId(S.drawer);
   if (ta && v && ta.value !== (v.notes || '')) update([v.video_id], { notes: ta.value });
 }
-function openDrawer(id) { saveNotes(); if (S.drawer !== id) S.drawerOpen = {}; S.drawer = id; renderDrawer(); }
+function openDrawer(id) {
+  saveNotes();
+  if (S.drawer !== id) {
+    S.drawerOpen = {};
+    // Kept on this computer for a future taste model; the server counts one visit per half hour
+    if (!isSample(id)) api('/api/videos/opened', { id }).catch(() => {});
+  }
+  S.drawer = id; renderDrawer();
+}
 // Open/closed sections of the video panel, remembered so redraws (a task finishing, details reloading) don't close them
 const keepOpen = (k, dflt = false) => `data-keep="${k}" ${(S.drawerOpen[k] ?? dflt) ? 'open' : ''}`;
 document.addEventListener('toggle', e => { const k = e.target.dataset?.keep; if (k) S.drawerOpen[k] = e.target.open; }, true);
@@ -3378,6 +3513,48 @@ document.addEventListener('click', async e => {
     }
     case 'readiness-refresh': await loadReadiness(); break;
     case 'getstarted-hide': store.set('ytkb.getstarted.hidden', 1); refresh(); break;
+    case 'remote-on': case 'remote-off': {
+      const host = act === 'remote-on' ? ($('#remote-host')?.value || '').trim() : '';
+      if (act === 'remote-on' && !host) { toast("Enter this computer's Tailscale name", true); $('#remote-host')?.focus(); break; }
+      try { S.remote = await api('/api/remote', { host }); refresh(); toast(host ? 'Phone access on' : 'Phone access off'); }
+      catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'remote-copy': {
+      const box = $('#remote-link');
+      try { await navigator.clipboard.writeText(box.value); toast('Link copied'); }
+      catch { box.select(); toast('Select the link and copy it', true); }
+      break;
+    }
+    case 'history-check': {
+      const g = S.ingest;
+      try { await queued(await api('/api/history/check', { access: g.access, cookies_file: g.cookies }), 'History check'); }
+      catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'history-mark': case 'history-mark-all': {
+      const ids = act === 'history-mark' ? [id] : watchedElsewhere().map(v => v.video_id);
+      await update(ids, { status: 'completed' });
+      toast(`${plural(ids.length, 'video')} marked watched`);
+      break;
+    }
+    case 'history-no': case 'history-no-all': {
+      const ids = act === 'history-no' ? [id] : watchedElsewhere().map(v => v.video_id);
+      try { await api('/api/history/dismiss', { ids }); S.data.watched_elsewhere = (S.data.watched_elsewhere || []).filter(x => !ids.includes(x)); refresh(); }
+      catch (err) { toast(err.message, true); }
+      break;
+    }
+    case 'review-show': { const it = S.data.review?.items?.[0]; if (it) { S.reviewShown = it.video_id + ':' + it.key; refresh(); } break; }
+    case 'review-answer': {
+      const it = S.data.review?.items?.[0];
+      if (!it) break;
+      try {
+        const res = await api('/api/review/answer', { video_id: it.video_id, key: it.key, knew: el.dataset.knew === '1' });
+        S.data.review = res.review; S.reviewShown = null; refresh();
+        $('#review button')?.focus({ preventScroll: true });
+      } catch (err) { toast(err.message, true); }
+      break;
+    }
     case 'goal-new': S.goalForm = { id: null, ids: [] }; refresh(); $('#goal-title')?.focus(); break;
     case 'goal-make': {
       const ids = S.visible.filter(v => S.sel.has(v.video_id)).map(v => v.video_id);

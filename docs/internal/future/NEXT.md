@@ -24,7 +24,7 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | # | Task | Size | Where | Notes |
 |---|---|---|---|---|
 | 1 **Done** | **Price for Gemini 3.5 Flash-Lite** (and any other model you use) | XS | `yourtube/ai/llm.py` `PRICES` | Added `gemini-3.5-flash-lite` (`$0.30` / `$2.50` per 1M tokens) and `gemini-3.8-flash` (`$0.75` / `$3.75`) to `PRICES`, plus `CostTest` in `tests/test_llm.py`. |
-| 2 | **Run the manual tests** S18–S28 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
+| 2 | **Run the manual tests** S18–S34 | — | appendix below | Nothing in them has been checked with real YouTube and real AI yet. S22.1 (rating quality after the prompt change) matters most. Write results in the Result column and turn every problem into a task. |
 | 3 **Done 2026-12-11** (Haiku 5.5 long-prompt price checked 2026-12-11) | **Token saving, rest** | M | `yourtube/ai/llm.py`, `rater.py`, `summarizer.py`, `storage.py` | (a) Claude prompt caching: the prompt must be sent as two text blocks (fixed instructions with `cache_control: {"type": "ephemeral"}`, then the video), which means `build_prompt` returns the two parts and `make_completer`/`_anthropic` accept them. (b) Count cached tokens at their lower price: Gemini `usageMetadata.cachedContentTokenCount`, OpenAI `usage.prompt_tokens_details.cached_tokens`, Claude `usage.cache_read_input_tokens` (today they are all priced as normal input, so Usage over-reports). (c) Rate from an existing summary instead of the transcript. (d) `video_id` column in `ai_usage`. (e) Show actual vs estimated cost after a run. Details: [token-tracking.md](token-tracking.md). |
 | 4 **Done** | **Daily budget field polish** | XS | `web/static/app.js` (`viewAI`, search `daily-cap`) | Added the **Daily budget** heading, `.route` field row (`max="1000"`, `placeholder="No cap"`), and the hint covering all cloud AI (Claude included), local midnight reset, and empty = no cap. |
 | 5 **Done 2026-12-11** (reminders still need notifications) | **Courses and learning paths, rest** | M | `summarizer.py`, `storage.py`, `exporter.py`, `app.js` | Markdown export of a whole learning path; reorder videos in a path after it is made; make a path from a playlist in one click. Reminders need a notification mechanism first (none exists; the dashboard only runs locally). Idea: split parts at topic changes with the LLM instead of chapters/pauses. Details: [video-course.md](video-course.md). |
@@ -35,7 +35,11 @@ bash scripts/setup.sh                     # creates .venv and installs everythin
 | 11 **Done 2026-12-12** | **Learning goals** (roadmap-v2 #3) | M | `storage.py` (`goals`), `dashboard.py` (`/api/goal*`), `app.js` (`goalsCard`) | Goals with an optional due date, linked to categories and/or videos; Home shows progress, time left, finish date at your pace, on track or behind (minutes a day needed) and the next video. Library → Make a goal. Category rename/delete follow into goals. Manual checks: S26. Voice input (#2) is on hold: the user is making a voice model. |
 | 12 **Done 2026-12-12** | **Sample library and first steps** (roadmap-v2 #4) | M | `sample_library.py` + `.json`, `dashboard.py` (`/api/sample`), `app.js` (`getStarted`, `sampleBanner`) | 8 made-up videos with hand-written transcripts, ratings, summaries and 2 answers in their own library (`libraries.sample`); one click from an empty Home; Remove takes all of it out; real playlists never go in. Get started card (playlist → AI → rate). Manual checks: S27. Next: #8 the readiness card. |
 | 13 **Done 2026-12-12** | **"What can I do now?" card** (roadmap-v2 #8) | S | `dashboard.readiness` (`GET /api/readiness`), `app.js` (`readinessCard`) | On Help, linked from Get started: 13 things, what works on this computer now and the one step each of the rest needs. Media checks reuse `embedder.available`, `local_asr.available`, `local_visual.model_sees_images`, `voice.available`. Manual checks: S28. |
-| 10 | **Recommendations from how you choose and drop videos** | XL | [taste-model.md](taste-model.md) | Last. Needs a few hundred real keep/skip decisions before it can beat the AI ratings. |
+| 14 **Done 2026-12-19** | **Daily review** (roadmap-v2 #5) | M | `storage.review_today/review_answer` (`review_cards`), `POST /api/review/answer`, `app.js` (`reviewCard`) | 3 questions a day from summary quizzes of watched videos, Leitner spacing (1, 3, 7, 16, 35, 90 days), each with a link to the answering moment. Manual checks: S30. |
+| 15 **Done 2026-12-19** | **"Watched on YouTube" suggestions** (roadmap-v2 #6) | M | `extractor.read_history`, `storage.save_history_matches/history_suggestions/dismiss_history` (`history_matches`), `POST /api/history/{check,dismiss}`, `app.js` (`historyCheckCard`, `watchedCard`) | Reads the newest 300 history entries with the sign-in, read-only; library videos not done become suggestions on Home; never marked by itself. Real-account check: S31. |
+| 16 **Done 2026-12-19** (QR code and service worker left out) | **Phone as a remote** (roadmap-v2 #7) | M | `dashboard.remote_host/tailscale_name`, `GET/POST /api/remote`, `PUBLIC_STATIC`, `web/static/manifest.webmanifest` + icons, `app.js` (`remoteCard`) | Off by default; one `*.ts.net` name added to the allowed hosts, token still required, `Secure` cookie on that name, changeable only from this computer; folder opening refused for the phone. Real phone check: S32. |
+| 17 **Done 2026-12-19** (a page and a note; no Monday reminder, the app has no notifications) | **Weekly digest** | S | `digest.py` (`build`, `markdown`), `GET /api/digest`, `/api/export/digest`, `app.js` (`digestCard`) | Last 7 days: new, finished, skipped, top picks, time left and finish date at Home's plan, one review question. Manual checks: S33. |
+| 10 **Step 1 done 2026-12-19** (recording decisions) | **Recommendations from how you choose and drop videos** | XL | [taste-model.md](taste-model.md) | Decisions are now recorded (`video_events`; Settings → Scoring shows the count against 300). The model itself waits for that data. Manual checks: S34. |
 
 ## 3. Rules every AI working here follows (from the local `AGENTS.md`)
 
@@ -70,7 +74,7 @@ What we learned:
 - Tasks that touch the same files (`app.js`, `dashboard.py`) should depend on each other, not run in parallel.
 - Always check the worker's claims: one docs worker wrote "stale or ready pages" where it meant "stale or unbuilt"; one filter counted every video with details as "has a transcript" (the right check is `v.details.sources`, the saved transcripts).
 
-## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S28)
+## Appendix: pending manual tests (copy of `docs/internal/future/MANUAL-TESTS.md` S18–S34)
 
 Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note what you saw in the Result column, especially anything confusing, wrong or slow.
 
@@ -87,6 +91,12 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S26 · Learning goals | ~15 min | A library with a few categories and some watched videos |
 | S27 · Sample library and first steps | ~20 min | Nothing; S27.5 needs an AI |
 | S28 · What can I do now? | ~10 min | Ideally a second computer without local AI |
+| S29 · Channel IDs, library delete | ~10 min | A synced playlist; a followed channel you can find a video of |
+| S30 · Daily review | ~5 min a day over 3 days | A few watched videos with summaries |
+| S31 · Watched on YouTube | ~10 min | A browser signed in to YouTube with watch history on; a few library videos you watched on YouTube |
+| S32 · Phone as a remote | ~20 min | Tailscale on this computer and a phone; HTTPS certificates on |
+| S33 · Weekly digest | ~5 min | A library used for a week |
+| S34 · Learning from your choices | ~2 min after a few days | Nothing |
 
 ### S18 · Video activity history (2026-11-21)
 
@@ -234,3 +244,54 @@ Start the dashboard with `.venv/bin/python dashboard.py`. For each test, note wh
 | S28.2 | Steps lead somewhere | Follow each link under Needs one step | Each opens the page where that step is done | |
 | S28.3 | Check again | Do one step (e.g. choose an AI, or `ollama pull` an image model and set it for slides), then Check again | The item moves to Works now | |
 | S28.4 | Another computer | Open the card on a laptop without Ollama or Whisper | Meaning search, transcription, slides and voice say what to install; nothing hangs | |
+
+### S29 · Channel IDs and deleting a library (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S29.1 | IDs arrive | Sync a playlist, then open a video of a channel you follow | The panel says "Following" (now matched by the channel's ID, not its name) | |
+| S29.2 | Older videos | Fetch details for a video saved before this change, of a followed channel | Still "Following"; Followed channels → suggestions never list a channel you follow | |
+| S29.3 | Delete a library | Make a library, follow a channel into it, add a goal and a learning path, then delete the library | Deleted; the channel is still followed (now in the first library); no goal or path from it is left | |
+
+### S30 · Daily review (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S30.1 | Good questions | Home → Daily review, answer today's 3 | Questions make sense on their own; answers are right; "Watch the answer from" opens the moment that explains it | |
+| S30.2 | Spacing | Answer one "Not yet" today, then open Home tomorrow and in 3 days | The "Not yet" question is back tomorrow; one you knew is back after 3 days, not before | |
+| S30.3 | Done for today | After 3 answers, reload Home | "Done for today"; no fourth question | |
+
+### S31 · Watched on YouTube (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S31.1 | Reads the history | Watch (open) 2 library videos on youtube.com, then Playlists → Check my YouTube history | The log says how many were read and found; Home shows both under Watched on YouTube? | |
+| S31.2 | Read-only | Check YouTube afterwards | History, playlists and Watch Later unchanged | |
+| S31.3 | Confirm and say no | Watched on one, Not watched on the other, then check the history again | The first is completed; the second is not suggested again | |
+| S31.4 | Signed out / history paused | Try with a browser not signed in, and with YouTube history paused | A clear "Error:" line; nothing found, nothing breaks | |
+
+### S32 · Phone as a remote (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S32.1 | Refused until on | `tailscale serve --bg 8765`, open the `https://…ts.net` address on the phone with phone access off | "Forbidden host" | |
+| S32.2 | Turn on, sign in | Settings → General → Open from my phone: name found by itself? Turn on, open the copied link once on the phone | The dashboard opens on the phone; a reload still works (cookie kept) | |
+| S32.3 | Install as app | Android: Install app / iPhone: Add to Home Screen | YourTube icon on the home screen; opens full screen | |
+| S32.4 | Use it | On the phone: Home, rate a video, Ask a question, stop a task | All work; the computer does the work | |
+| S32.5 | Without the link | Open the ts.net address on another device in your tailnet without the link | "Open your dashboard link" page only | |
+| S32.6 | Turn off | Turn off on the computer, reload on the phone | Refused straight away; the phone can't turn it back on | |
+
+### S33 · Weekly digest (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S33.1 | Right numbers | Home → This week after a normal week | New, finished and skipped match what you did; the finish date matches the one at the top of Home | |
+| S33.2 | Markdown note | Download as Markdown, open it in your notes app | Readable; links open the videos; top picks and one review question are there | |
+| S33.3 | Libraries | Switch library, and choose All | Each shows its own week; All leaves out the sample | |
+
+### S34 · Learning from your choices (2026-12-19)
+
+| # | Test | Steps | Expect | Result |
+|---|---|---|---|---|
+| S34.1 | Counts grow | Use YourTube as usual for a few days, then Settings → Scoring → Learning from your choices | Decisions and opened videos go up; the bar fills slowly | |
+| S34.2 | Nothing leaves | Settings → Storage (developer mode): the `video_events` table | Rows only for your real videos, none for sample ones | |
