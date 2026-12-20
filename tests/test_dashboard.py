@@ -1108,7 +1108,7 @@ class ServiceAndStartupTest(unittest.TestCase):
 
     def test_service_unit_text_and_script(self):
         import subprocess
-        service_sh = os.path.join(dashboard.ROOT_DIR, "scripts", "service.sh")
+        service_sh = os.path.join(dashboard.ROOT_DIR, "setup", "service.sh")
         try:
             os.chmod(service_sh, 0o755)
         except OSError:
@@ -1131,7 +1131,7 @@ class ServiceAndStartupTest(unittest.TestCase):
         self.assertIn("<key>RunAtLoad</key>", script_text)
 
         # Check service.ps1 exists and has restart settings
-        service_ps1 = os.path.join(dashboard.ROOT_DIR, "scripts", "service.ps1")
+        service_ps1 = os.path.join(dashboard.ROOT_DIR, "setup", "service.ps1")
         self.assertTrue(os.path.exists(service_ps1))
         with open(service_ps1, "r", encoding="utf-8") as f:
             ps1_text = f.read()

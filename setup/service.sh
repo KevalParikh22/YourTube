@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # YourTube background service manager (Linux systemd and macOS LaunchAgent).
 # Usage:
-#   bash scripts/service.sh install [--port 8765]
-#   bash scripts/service.sh uninstall
-#   bash scripts/service.sh status
-#   bash scripts/service.sh open [--port 8765]
-#   bash scripts/service.sh restart
-#   bash scripts/service.sh update
+#   bash setup/service.sh install [--port 8765]
+#   bash setup/service.sh uninstall
+#   bash setup/service.sh status
+#   bash setup/service.sh open [--port 8765]
+#   bash setup/service.sh restart
+#   bash setup/service.sh update
 set -euo pipefail
 
 PORT=8765
@@ -52,7 +52,7 @@ fi
 
 PY="$ROOT/.venv/bin/python"
 if [ ! -x "$PY" ]; then
-  echo "Error: .venv/bin/python not found in $ROOT. Run bash scripts/setup.sh first." >&2
+  echo "Error: .venv/bin/python not found in $ROOT. Run bash setup/setup.sh first." >&2
   exit 1
 fi
 
@@ -199,7 +199,7 @@ EOF
       if [ "$OS" != "Linux" ] && [ "$OS" != "Darwin" ]; then
         echo "Error: unsupported operating system: $OS" >&2
       else
-        echo "Error: YourTube service is not installed. Run: bash scripts/service.sh install" >&2
+        echo "Error: YourTube service is not installed. Run: bash setup/service.sh install" >&2
       fi
       exit 1
     fi
@@ -218,22 +218,22 @@ EOF
     fi
     if "$PY" -c "import faster_whisper" >/dev/null 2>&1 || "$PY" -c "import mlx_whisper" >/dev/null 2>&1; then
       if "$PY" -m pip --version >/dev/null 2>&1; then
-        "$PY" -m pip install -q -r "$ROOT/requirements-local.txt"
+        "$PY" -m pip install -q -r "$ROOT/setup/requirements-local.txt"
       else
-        python3 -m pip --python "$PY" install -q -r "$ROOT/requirements-local.txt"
+        python3 -m pip --python "$PY" install -q -r "$ROOT/setup/requirements-local.txt"
       fi
       if [ "$("$PY" "$ROOT/local_setup.py" --gpu-vendor)" = nvidia ]; then
         if "$PY" -m pip --version >/dev/null 2>&1; then
-          "$PY" -m pip install -q -r "$ROOT/requirements-nvidia.txt"
+          "$PY" -m pip install -q -r "$ROOT/setup/requirements-nvidia.txt"
         else
-          python3 -m pip --python "$PY" install -q -r "$ROOT/requirements-nvidia.txt"
+          python3 -m pip --python "$PY" install -q -r "$ROOT/setup/requirements-nvidia.txt"
         fi
       fi
     fi
     if service_installed; then
       restart_service
     else
-      echo "Updated. Start it with: bash scripts/service.sh install"
+      echo "Updated. Start it with: bash setup/service.sh install"
     fi
     ;;
 esac

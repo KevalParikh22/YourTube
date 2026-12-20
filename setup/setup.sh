@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # YourTube setup for Linux and macOS. Full guide: docs/SETUP.md
-#   bash scripts/setup.sh            # app only: Python environment and dependencies
-#   bash scripts/setup.sh --local-ai # also local AI: Ollama plus a model sized for this computer
-#   bash scripts/setup.sh --service  # also keep the dashboard running: starts at login, restarts after a crash
+#   bash setup/setup.sh            # app only: Python environment and dependencies
+#   bash setup/setup.sh --local-ai # also local AI: Ollama plus a model sized for this computer
+#   bash setup/setup.sh --service  # also keep the dashboard running: starts at login, restarts after a crash
 #   options: -y/--yes (no questions), YTKB_MODEL=name (choose the model)
 # Safe to run again: every step checks first and skips what is already done.
 # It asks before installing anything system-wide (Ollama's installer may ask for your password).
 set -euo pipefail
 
-# Find the YourTube folder: where you run it from, next to this script, or one level up (scripts/)
+# Find the YourTube folder: where you run it from, next to this script, or one level up (setup/)
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT=""
 for d in "$PWD" "$HERE" "$(dirname "$HERE")"; do
@@ -65,7 +65,7 @@ if [ "$LOCAL_AI" = 1 ]; then
     if ask "Run Ollama's official installer now? It may ask for your password."; then
       curl -fsSL https://ollama.com/install.sh | sh
     else
-      warn "Skipped. Install Ollama yourself, then run: bash scripts/setup.sh --local-ai"; exit 0
+      warn "Skipped. Install Ollama yourself, then run: bash setup/setup.sh --local-ai"; exit 0
     fi
   fi
   ok "$(ollama --version 2>/dev/null | head -1)"
@@ -89,11 +89,11 @@ if [ "$LOCAL_AI" = 1 ]; then
   if .venv/bin/python -c 'import faster_whisper' 2>/dev/null || .venv/bin/python -c 'import mlx_whisper' 2>/dev/null; then ok "Local transcription engine installed"
   elif ask "Install local transcription ($ASR_SIZE)?"; then
     if .venv/bin/python -m pip --version >/dev/null 2>&1; then
-      .venv/bin/python -m pip install -q -r requirements-local.txt
-      [ "$GPU_VENDOR" != nvidia ] || .venv/bin/python -m pip install -q -r requirements-nvidia.txt
+      .venv/bin/python -m pip install -q -r setup/requirements-local.txt
+      [ "$GPU_VENDOR" != nvidia ] || .venv/bin/python -m pip install -q -r setup/requirements-nvidia.txt
     else
-      "$PY" -m pip --python .venv/bin/python install -q -r requirements-local.txt
-      [ "$GPU_VENDOR" != nvidia ] || "$PY" -m pip --python .venv/bin/python install -q -r requirements-nvidia.txt
+      "$PY" -m pip --python .venv/bin/python install -q -r setup/requirements-local.txt
+      [ "$GPU_VENDOR" != nvidia ] || "$PY" -m pip --python .venv/bin/python install -q -r setup/requirements-nvidia.txt
     fi
     [ "$GPU_VENDOR" != amd ] || echo '  It runs on the CPU. With a Radeon RX 6000 or newer it can use the GPU: see "Graphics cards" in docs/SETUP.md.'
     ok "Local transcription installed (the speech model downloads on first use: ~1.6 GB)"
@@ -101,7 +101,7 @@ if [ "$LOCAL_AI" = 1 ]; then
 
   say "5. Model sized for this computer"
   MODEL="${YTKB_MODEL:-$(.venv/bin/python local_setup.py --recommended)}"
-  echo "  Recommended: $MODEL (override with YTKB_MODEL=name bash scripts/setup.sh --local-ai)"
+  echo "  Recommended: $MODEL (override with YTKB_MODEL=name bash setup/setup.sh --local-ai)"
   if ollama list | awk 'NR>1 {print $1}' | grep -qx "$MODEL"; then ok "$MODEL already downloaded"
   elif ask "Download $MODEL now?"; then .venv/bin/python local_setup.py --pull "$MODEL"
   else warn "Skipped. Download it later from the AI page."; fi
@@ -122,8 +122,8 @@ say "Done"
 echo
 if [ "$SERVICE" = 1 ]; then
   say "Background service"
-  bash scripts/service.sh install && sleep 2 && bash scripts/service.sh open || warn "Could not install the service. Start it by hand: .venv/bin/python dashboard.py"
+  bash setup/service.sh install && sleep 2 && bash setup/service.sh open || warn "Could not install the service. Start it by hand: .venv/bin/python dashboard.py"
 else
   echo "  Start the dashboard:  .venv/bin/python dashboard.py"
-  echo "  Keep it running:      bash scripts/service.sh install   (starts at login, restarts after a crash)"
+  echo "  Keep it running:      bash setup/service.sh install   (starts at login, restarts after a crash)"
 fi

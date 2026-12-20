@@ -56,3 +56,7 @@ recovered-conversation-*.md
 # Dashboard screenshots from the test packs: large, and they may show the real library (kept local)
 docs/internal/past/test-pack/*.png
 docs/internal/past/test-pack-after/*.png
+
+# Moved-aside old files (see archive decisions); sanchalak worker state
+archive/
+.sanchalak/

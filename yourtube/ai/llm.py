@@ -694,7 +694,7 @@ def _anthropic(cfg: Dict[str, Any], key: str, system: str, prompt: Any) -> str:
     try:
         import anthropic
     except ImportError:
-        raise LLMError("The Claude provider needs the anthropic package. Run: bash scripts/setup.sh") from None
+        raise LLMError("The Claude provider needs the anthropic package. Run: bash setup/setup.sh") from None
     client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT)
     model = cfg["model"]
     parts = _prompt_parts(prompt)
