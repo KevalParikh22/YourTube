@@ -23,30 +23,30 @@ Everything you need to install, configure and run YourTube on your own computer.
 
 | | Native (recommended) | Docker (optional) |
 |---|---|---|
-| Linux | `scripts/setup.sh` | Works; GPU only for the AI in Ollama on the host |
-| macOS | `scripts/setup.sh` | Works, but no Apple GPU inside Docker |
-| Windows | `scripts\setup.ps1` (not yet tested) | Works with Docker Desktop |
+| Linux | `setup/setup.sh` | Works; GPU only for the AI in Ollama on the host |
+| macOS | `setup/setup.sh` | Works, but no Apple GPU inside Docker |
+| Windows | `setup\setup.ps1` (not yet tested) | Works with Docker Desktop |
 | Private playlists and Watch Later | Reads your browser's sign-in | Needs a `cookies.txt` export (expires) |
 | Local transcription | Yes (GPU on NVIDIA, AMD Radeon, Apple Silicon) | No (the image stays small) |
 
 Pick **native** unless you don't want Python on your computer, or you only use cloud AI and public playlists. Docker is described in **Docker (optional)** (section 3).
 
-Download the setup script from the dashboard (**Help** page, ? icon) or use the copy in `scripts/`, then run it **inside the YourTube folder** (the one containing `dashboard.py`).
+Download the setup script from the dashboard (**Help** page, ? icon) or use the copy in `setup/`, then run it **inside the YourTube folder** (the one containing `dashboard.py`).
 
 **Linux and macOS**
 
 ```bash
-bash scripts/setup.sh              # the app only
-bash scripts/setup.sh --local-ai   # the app plus local AI (Ollama and a model that fits your computer)
-bash scripts/setup.sh --local-ai --service   # recommended: also keep the dashboard running (see "Keep it running")
+bash setup/setup.sh              # the app only
+bash setup/setup.sh --local-ai   # the app plus local AI (Ollama and a model that fits your computer)
+bash setup/setup.sh --local-ai --service   # recommended: also keep the dashboard running (see "Keep it running")
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1            # the app only
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -LocalAI   # the app plus local AI
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -LocalAI -Service   # also keep it running (not yet tested)
+powershell -ExecutionPolicy Bypass -File setup\setup.ps1            # the app only
+powershell -ExecutionPolicy Bypass -File setup\setup.ps1 -LocalAI   # the app plus local AI
+powershell -ExecutionPolicy Bypass -File setup\setup.ps1 -LocalAI -Service   # also keep it running (not yet tested)
 ```
 
 With `--service` the dashboard is now running and opens in your browser, and you can skip the next command. Otherwise start the dashboard. It opens in your browser through its **access link** (`http://127.0.0.1:8765/?t=…`, also printed in the terminal). The link carries a private token, so other people using the same computer can't open your dashboard. After the first visit your browser remembers it, and plain http://127.0.0.1:8765 works.
@@ -60,17 +60,17 @@ With `--service` the dashboard is now running and opens in your browser, and you
 Instead of starting it by hand each time, install it as a background service. It starts when you log in and restarts by itself if it crashes. If the YourTube folder is on a drive that mounts after login, the service keeps retrying every 15 seconds until the folder is there.
 
 ```bash
-bash scripts/service.sh install      # Linux (systemd user service) and macOS (LaunchAgent)
-bash scripts/service.sh open         # open the dashboard with its access link
-bash scripts/service.sh status       # is it running?
-bash scripts/service.sh uninstall    # stop it and remove the service
-bash scripts/service.sh restart      # run the new code after an update
-bash scripts/service.sh update       # git pull, refresh dependencies, then restart
+bash setup/service.sh install      # Linux (systemd user service) and macOS (LaunchAgent)
+bash setup/service.sh open         # open the dashboard with its access link
+bash setup/service.sh status       # is it running?
+bash setup/service.sh uninstall    # stop it and remove the service
+bash setup/service.sh restart      # run the new code after an update
+bash setup/service.sh update       # git pull, refresh dependencies, then restart
 ```
 
-Add `--port 8766` to `install` and `open` to use another port. On Windows: `powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Install` (also `-Open`, `-Status`, `-Restart`, `-Uninstall`; not yet tested). After updating YourTube, restart the service so it runs the new code: `bash scripts/service.sh restart` on Linux and macOS, `scripts\service.ps1 -Restart` on Windows. `update` needs a git checkout and the service installed (without the service it only updates).
+Add `--port 8766` to `install` and `open` to use another port. On Windows: `powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Install` (also `-Open`, `-Status`, `-Restart`, `-Uninstall`; not yet tested). After updating YourTube, restart the service so it runs the new code: `bash setup/service.sh restart` on Linux and macOS, `setup\service.ps1 -Restart` on Windows. `update` needs a git checkout and the service installed (without the service it only updates).
 
-Starting `dashboard.py` while it already runs prints "YourTube is already running on port 8765" and exits; open it with `bash scripts/service.sh open` or `.venv/bin/python dashboard.py --print-url`.
+Starting `dashboard.py` while it already runs prints "YourTube is already running on port 8765" and exits; open it with `bash setup/service.sh open` or `.venv/bin/python dashboard.py --print-url`.
 
 ### What the setup script does
 
@@ -80,7 +80,7 @@ Starting `dashboard.py` while it already runs prints "YourTube is already runnin
 | 2. Environment | Creates `.venv` and installs `requirements.txt` (yt-dlp, anthropic, and secretstorage on Linux) | No (only inside the project folder) |
 | 3. ffmpeg | Checks that it is installed and tells you how to install it if not | — |
 | 4. Ollama *(local AI only)* | Installs Ollama with its official installer (Linux) or `winget` (Windows), then starts it | **Yes**. The installer may ask for your password |
-| 4b. Local transcription *(local AI only)* | Installs faster-whisper from `requirements-local.txt` (about 400 MB; plus mlx-whisper on Apple Silicon). With an NVIDIA GPU also `requirements-nvidia.txt` (CUDA libraries, about 1 GB more). With an AMD GPU it points you to **Graphics cards** (section 5). The speech model downloads on first use (~1.6 GB) | **Yes** |
+| 4b. Local transcription *(local AI only)* | Installs faster-whisper from `setup/requirements-local.txt` (about 400 MB; plus mlx-whisper on Apple Silicon). With an NVIDIA GPU also `setup/requirements-nvidia.txt` (CUDA libraries, about 1 GB more). With an AMD GPU it points you to **Graphics cards** (section 5). The speech model downloads on first use (~1.6 GB) | **Yes** |
 | 5. Model *(local AI only)* | Downloads the model that fits your GPU and makes it YourTube's default AI | **Yes** |
 | 6. Embedding model *(local AI only)* | Downloads `qwen3-embedding:0.6b` (0.64 GB) for questions and search by meaning | **Yes** |
 | 7. Service *(`--service` only)* | Installs the background service (see "Keep it running") and opens the dashboard | No (only files in your user folder) |
@@ -95,7 +95,7 @@ The script is safe to run again: every step skips what is already done.
 | Local AI | `--local-ai` | `-LocalAI` | Also install Ollama and a model |
 | No questions | `-y` / `--yes` | `-Yes` | Answer "yes" to every question |
 | Keep it running | `--service` | `-Service` | Start the dashboard at login and restart it after a crash |
-| Choose the model | `YTKB_MODEL=qwen3.5:2b bash scripts/setup.sh --local-ai` | `$env:YTKB_MODEL="qwen3.5:2b"` | Use this model instead of the recommendation |
+| Choose the model | `YTKB_MODEL=qwen3.5:2b bash setup/setup.sh --local-ai` | `$env:YTKB_MODEL="qwen3.5:2b"` | Use this model instead of the recommendation |
 | Help | `--help` | — | Show usage |
 
 ---
@@ -126,15 +126,15 @@ Install Docker (Docker Desktop on Windows and macOS), then inside the YourTube f
 
 ```bash
 mkdir data                                  # your library, settings and logs live here
-docker compose up -d --build                # build and start; it restarts by itself
-docker compose exec yourtube python dashboard.py --print-url   # the access link to open
+docker compose -f setup/docker-compose.yml up -d --build                # build and start; it restarts by itself
+docker compose -f setup/docker-compose.yml exec yourtube python dashboard.py --print-url   # the access link to open
 ```
 
-- **Your data** is in `./data` (database, settings, categories, logs, slide thumbnails). Back it up like `yt_kb.db`. Create the folder yourself before the first start. On Linux the container runs as user 1000; if your user ID is different, start it with `YTKB_UID=$(id -u) YTKB_GID=$(id -g) docker compose up -d`.
+- **Your data** is in `./data` (database, settings, categories, logs, slide thumbnails). Back it up like `yt_kb.db`. Create the folder yourself before the first start. On Linux the container runs as user 1000; if your user ID is different, start it with `YTKB_UID=$(id -u) YTKB_GID=$(id -g) docker compose -f setup/docker-compose.yml up -d`.
 - **Only this computer can open it:** the port is published as `127.0.0.1:8765`. Don't change it to `8765:8765`: that puts the dashboard on your network, where the localhost check doesn't protect it.
 - **Private playlists and Watch Later:** the container can't read your browser's sign-in. Export a `cookies.txt` for youtube.com with a browser extension, save it as `data/cookies.txt`, and choose *cookies.txt file* with the path **`/data/cookies.txt`** when adding the playlist. The export expires after a while; export it again when syncs fail. Public playlists need nothing.
 - **Local AI:** run Ollama on the computer itself, not in Docker. The container reaches it at `host.docker.internal:11434` automatically (`YTKB_OLLAMA_URL`); an address you saved in Settings → Local AI wins. Local transcription is not in the image.
-- **Update:** `git pull && docker compose up -d --build`. **Stop:** `docker compose down` (your data stays in `./data`).
+- **Update:** `git pull && docker compose -f setup/docker-compose.yml up -d --build`. **Stop:** `docker compose -f setup/docker-compose.yml down` (your data stays in `./data`).
 
 ---
 
@@ -162,7 +162,7 @@ On the command line:
 **Notes by system**
 
 - **Linux:** Chrome cookies need the `secretstorage` package (in requirements.txt) and an unlocked keyring; Firefox works without.
-- **Windows:** Chrome, Edge and Brave use app-bound encryption, so their cookies usually can't be read; use Firefox or a cookies.txt export. The setup script is `scripts\setup.ps1` (not yet tested on Windows).
+- **Windows:** Chrome, Edge and Brave use app-bound encryption, so their cookies usually can't be read; use Firefox or a cookies.txt export. The setup script is `setup\setup.ps1` (not yet tested on Windows).
 - **macOS:** reading Chrome cookies triggers a Keychain prompt; allow it, or use Firefox.
 - **Several Google accounts:** "Detect" tries each browser signed in to YouTube until one can read the playlist (one that returns it empty is used only if none returns videos). If the playlist belongs to an account not signed in to any browser, sign in with that account, or export a `cookies.txt` while it is active. Listing your playlists (`--list`) still uses the first signed-in browser. On the Playlists page, each playlist's own **Sync** button syncs that playlist again with the sign-in it last used; to add another playlist, paste its link in the box and use the main **Sync** button.
 - **Keep `cookies.txt` private.** It works like your password.
@@ -175,7 +175,7 @@ AI is optional. Without it, categories come from keywords. With it you get propo
 
 ### Local AI (free, private, offline)
 
-Set it up with `bash scripts/setup.sh --local-ai`, or on **Settings → Local AI** → *Local AI on this computer* → **Download** → **Use**.
+Set it up with `bash setup/setup.sh --local-ai`, or on **Settings → Local AI** → *Local AI on this computer* → **Download** → **Use**.
 
 | Your GPU memory | Recommended model | Download | Notes |
 |---|---|---|---|
@@ -208,13 +208,13 @@ For videos with **no captions**, or captions in the **wrong script** (for exampl
 - **Speed:** on an RTX 3050 (4 GB) about 2.5 min per hour of audio on the GPU (`large-v3-turbo`); on the CPU (`small`) about 10–16 min per hour (16 min measured on a Ryzen 7 7730U laptop). Choose the model in Settings → Local AI (*Speech-to-text model*; Auto picks by device).
 - **No speech:** if Whisper hears nothing (music or silence), the panel says so and offers **Try again**; the batch does not pick that video again.
 - **Both kept:** when a video already has captions, both transcripts are stored. The video panel's *Transcript used for search, ratings and summaries* switch picks which one counts. After switching, use **Rate again** to refresh that video's rating.
-- **Needs:** `faster-whisper` (installed by `scripts/setup.sh --local-ai`) and ffmpeg. Which graphics cards it uses: see **Graphics cards** (section 5).
+- **Needs:** `faster-whisper` (installed by `setup/setup.sh --local-ai`) and ffmpeg. Which graphics cards it uses: see **Graphics cards** (section 5).
 
 ### Graphics cards
 
 | Card | Local AI (Ollama) | Local transcription | Slide reading |
 |---|---|---|---|
-| **NVIDIA** | GPU | GPU (faster-whisper, CUDA; `requirements-nvidia.txt`) | GPU (through Ollama) |
+| **NVIDIA** | GPU | GPU (faster-whisper, CUDA; `setup/requirements-nvidia.txt`) | GPU (through Ollama) |
 | **AMD Radeon** RX 6000 / 7000 / 9000 | GPU (ROCm; on Windows RX 7000 only, others through Vulkan) | GPU after a manual step (below); otherwise CPU | GPU (through Ollama) |
 | **Apple Silicon** (M1 and later) | GPU (Metal) | GPU (mlx-whisper, installed automatically) | GPU (through Ollama) |
 | **Intel** Arc / integrated | Usually CPU (Ollama's Intel support is unofficial, through Vulkan) | CPU | Follows Ollama |
@@ -273,7 +273,7 @@ Switching the index to another service builds a new index; the old one is kept, 
 Settings has a side menu: **General** (default playback speed and theme, kept in this browser), **About you**, **AI by task**, **Cloud AI**, **Local AI**, **Sync and details**, **Storage** and **Scoring** (how scores are calculated). General also links to the **API reference**.
 
 **About you:**
-- **What are you looking for?** Say it (🎙 **Record**, up to 3 minutes; you can record several times) or type it, in your own words. **Write my interests with AI** turns it into four short lines (Learn, Level, Skip, Goal), keeping what still applies from your current interests. **Use this** puts the draft into Interests; nothing is saved until you press **Save**. Voice is turned into text on your computer by Whisper (`small` model on the CPU, about 10 seconds per minute of speech; the first use downloads it, ~0.5 GB) and the recording is deleted right away. The model is loaded for each recording and released afterwards, so it takes no memory in between. It needs local transcription (`bash scripts/setup.sh --local-ai`); the browser asks once for microphone access.
+- **What are you looking for?** Say it (🎙 **Record**, up to 3 minutes; you can record several times) or type it, in your own words. **Write my interests with AI** turns it into four short lines (Learn, Level, Skip, Goal), keeping what still applies from your current interests. **Use this** puts the draft into Interests; nothing is saved until you press **Save**. Voice is turned into text on your computer by Whisper (`small` model on the CPU, about 10 seconds per minute of speech; the first use downloads it, ~0.5 GB) and the recording is deleted right away. The model is loaded for each recording and released afterwards, so it takes no memory in between. It needs local transcription (`bash setup/setup.sh --local-ai`); the browser asks once for microphone access.
 - **Interests:** what you want to learn. Ratings favour videos that match. Optional; if filled in, at least 3 words and at most 2,000 characters.
 - **Language:** summaries, ratings (reasons, key points, minutes), course parts, knowledge pages and Ask answers are written in this language (default English), even for videos in another language; names, code and on-screen text stay as they are. A summary or rating made in another language says so in the video panel with **Redo in …**, and Settings → About you counts them with a **Redo in …** button for all of them (it shows the cost first). Ones made before the language was saved are not counted.
 
@@ -448,7 +448,7 @@ dashboard.py   [--port 8765] [--host 127.0.0.1] [--no-open] [--print-url]   # --
 main.py        [URL|ID|WL] [--browser auto|firefox|chrome|chromium|brave|edge] [--cookies FILE]
                [--ai] [--list] [--details [N]]
 local_setup.py [--pull MODEL] [--use MODEL] [--recommended] [--embed-model] [--use-embed MODEL] [--gpu-vendor]
-scripts/service.sh {install|uninstall|status|open|restart|update} [--port N]
+setup/service.sh {install|uninstall|status|open|restart|update} [--port N]
 main.py        --embed          # update the meaning-based search index
 ```
 
@@ -457,11 +457,11 @@ main.py        --embed          # update the meaning-based search index
 ## 8. Updating
 
 ```bash
-bash scripts/service.sh update             # git pull, refresh dependencies, restart the service
+bash setup/service.sh update             # git pull, refresh dependencies, restart the service
 # or by hand:
 git pull                                   # if you got YourTube with git
-bash scripts/setup.sh                      # refresh dependencies
-bash scripts/service.sh restart            # if you use the background service (Windows: scripts\service.ps1 -Restart)
+bash setup/setup.sh                      # refresh dependencies
+bash setup/service.sh restart            # if you use the background service (Windows: setup\service.ps1 -Restart)
 .venv/bin/python -m pip install -U yt-dlp  # when syncs suddenly fail: YouTube changed something
 # venv made --without-pip ("No module named pip"): python3 -m pip --python .venv/bin/python install -U yt-dlp
 ```
@@ -477,7 +477,7 @@ When something fails, the task's card shows the cause and a fix. **Try again** r
 | Problem | Fix |
 |---|---|
 | A sync fails, and trying again fails too | Read the cause on the card, or in Help → Logs → Show recent problems. A playlist re-syncs with the access it was added with; for a private playlist or Watch Later choose your browser login before adding it. |
-| The dashboard doesn't open after a restart | `bash scripts/service.sh status`; if it isn't installed, start it with `.venv/bin/python dashboard.py` or install the service. |
+| The dashboard doesn't open after a restart | `bash setup/service.sh status`; if it isn't installed, start it with `.venv/bin/python dashboard.py` or install the service. |
 | "The playlist does not exist" | Wrong ID, or a private playlist read without a sign-in. Run `main.py --list`. |
 | "YouTube rotated the … sign-in during the read" (yt-dlp: "cookies are no longer valid") | YouTube replaced the browser's sign-in while YourTube was reading it, so the private playlist looked missing. YourTube already retries once. Open youtube.com in that browser, reload the page, wait a minute, then sync again; or use a `cookies.txt` exported from a private window. |
 | Private playlist has 0 videos | The chosen browser isn't signed in to YouTube. Try **Detect**, or another browser. |
@@ -485,19 +485,19 @@ When something fails, the task's card shows the cause and a fix. **Try again** r
 | Ollama "not running" | Run `ollama serve` (or `systemctl start ollama`). |
 | Local model very slow | The model doesn't fit in GPU memory. Pick a smaller one, or lower the context size. |
 | AI returns errors | Settings → Cloud AI or Local AI → **Save and test** shows the exact error. |
-| Rate or summarise long videos at night | Settings → AI by task → **Night queue**: tick it, choose the length (default over 90 min), the start time (default 01:00) and the end time (default 06:00). Rate and Summarise then run the shorter videos right away and queue the long ones for the night; the task list shows them with **Run now** and **Remove**. A night task still running at the end time stops, and the videos it hasn't done wait for the next night. The dashboard must be running at night (`bash scripts/service.sh install`). Waiting tasks are kept when it stops or restarts; one whose start time passed while it was off runs if the night is still on, else the next night | — |
+| Rate or summarise long videos at night | Settings → AI by task → **Night queue**: tick it, choose the length (default over 90 min), the start time (default 01:00) and the end time (default 06:00). Rate and Summarise then run the shorter videos right away and queue the long ones for the night; the task list shows them with **Run now** and **Remove**. A night task still running at the end time stops, and the videos it hasn't done wait for the next night. The dashboard must be running at night (`bash setup/service.sh install`). Waiting tasks are kept when it stops or restarts; one whose start time passed while it was off runs if the night is still on, else the next night | — |
 | How much did the cloud AI use? | Settings → Cloud AI → **Usage** lists calls, tokens and approximate cost per task and model, today and over the last 30 days; each task's log also ends with an "AI use" line. Costs use approximate list prices (a model without one shows "price unknown"); the provider's console has the exact bill. |
 | What has run on this video? | Open it and expand **Activity** at the bottom of the video panel: every details fetch, transcription, slide reading, rating and summary, when it ran, with which model, whether it failed (and why), and the cloud AI tokens and approximate cost it used. Meaning-index updates show as *Added to meaning index* (without tokens: one update covers many videos). Work from before this list existed shows without tokens. Cards show *transcript*, *summarised* and *indexed* marks next to the rating, and the Library's **Show** list has **Not in meaning index** next to the transcript and summary filters below. |
-| `pip install` says "externally-managed-environment" | Don't install into the system Python. Run `bash scripts/setup.sh`, or `python3 -m pip --python .venv/bin/python install -r requirements.txt` |
-| Local transcription "needs faster-whisper" | `bash scripts/setup.sh --local-ai`, or `.venv/bin/python -m pip install -r requirements-local.txt` |
-| Local transcription very slow | It runs on the CPU: check the GPU line in Settings → Local AI. NVIDIA: `.venv/bin/python -m pip install -r requirements-nvidia.txt`. AMD: see **Graphics cards** (section 5). Intel GPUs and older laptop graphics always use the CPU. |
+| `pip install` says "externally-managed-environment" | Don't install into the system Python. Run `bash setup/setup.sh`, or `python3 -m pip --python .venv/bin/python install -r requirements.txt` |
+| Local transcription "needs faster-whisper" | `bash setup/setup.sh --local-ai`, or `.venv/bin/python -m pip install -r setup/requirements-local.txt` |
+| Local transcription very slow | It runs on the CPU: check the GPU line in Settings → Local AI. NVIDIA: `.venv/bin/python -m pip install -r setup/requirements-nvidia.txt`. AMD: see **Graphics cards** (section 5). Intel GPUs and older laptop graphics always use the CPU. |
 | Docker: the dashboard can't reach Ollama | Ollama must run on the computer itself. Docker Desktop (Windows, macOS) reaches it as is. On Linux Ollama listens only on 127.0.0.1, which containers can't reach: set `OLLAMA_HOST=172.17.0.1` (Docker's bridge address, see `ip addr show docker0`) in Ollama's service with `sudo systemctl edit ollama`. Avoid `0.0.0.0` unless a firewall blocks port 11434, since that opens Ollama to your network. |
-| Docker: "Permission denied" under `/data` | Create `./data` before the first start, and start with `YTKB_UID=$(id -u) YTKB_GID=$(id -g) docker compose up -d`. |
+| Docker: "Permission denied" under `/data` | Create `./data` before the first start, and start with `YTKB_UID=$(id -u) YTKB_GID=$(id -g) docker compose -f setup/docker-compose.yml up -d`. |
 | Answers say "keywords only" | The meaning index is off: download the embedding model (`ollama pull qwen3-embedding:0.6b`), then run `.venv/bin/python main.py --embed`. |
 | An answer misses something you know is in a video | Fetch details (or transcribe) for that video first. Try other words: the small local model links meanings well but not always (it misses "offline" for "running locally"). |
 | The dashboard says "Open your dashboard link" | Open the link printed when it started, or get it with `.venv/bin/python dashboard.py --print-url`. Each browser needs the link once. |
 | Dashboard won't start: port in use | `.venv/bin/python dashboard.py --port 8770` |
-| Windows script blocked | Run it with `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1` |
+| Windows script blocked | Run it with `powershell -ExecutionPolicy Bypass -File setup\setup.ps1` |
 
 ---
 

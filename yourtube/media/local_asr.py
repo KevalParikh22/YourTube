@@ -299,7 +299,7 @@ def run_asr(
         if not queue:
             return True
         if not available():
-            print("Error: Local transcription needs faster-whisper and ffmpeg. Run: bash scripts/setup.sh --local-ai")
+            print("Error: Local transcription needs faster-whisper and ffmpeg. Run: bash setup/setup.sh --local-ai")
             return False
         _clear_cache()
         dev = device() if make_transcriber is Transcriber else "cpu"
@@ -318,7 +318,7 @@ def run_asr(
         if not queue:
             return True
         if shutil.which("ffmpeg") is None:
-            print("Error: Transcription needs ffmpeg. Run: bash scripts/setup.sh")
+            print("Error: Transcription needs ffmpeg. Run: bash setup/setup.sh")
             return False
         _clear_cache()
         print(f"   {len(queue)} video{'s' if len(queue) != 1 else ''}"
@@ -331,10 +331,10 @@ def run_asr(
     engines = [engine] + ([helper] if helper else [])
     for worker_engine in engines:
         if worker_engine == "local" and not available():
-            print("Error: Local transcription needs faster-whisper and ffmpeg. Run: bash scripts/setup.sh --local-ai")
+            print("Error: Local transcription needs faster-whisper and ffmpeg. Run: bash setup/setup.sh --local-ai")
             return False
         if worker_engine != "local" and shutil.which("ffmpeg") is None:
-            print("Error: Transcription needs ffmpeg. Run: bash scripts/setup.sh")
+            print("Error: Transcription needs ffmpeg. Run: bash setup/setup.sh")
             return False
 
     for v in queue:

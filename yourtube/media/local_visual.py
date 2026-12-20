@@ -223,7 +223,7 @@ def run_visual(
             readers[provider] = read
         elif provider == "local":
             if not available():
-                print("Error: Reading slides needs ffmpeg and Pillow. Run: bash scripts/setup.sh --local-ai")
+                print("Error: Reading slides needs ffmpeg and Pillow. Run: bash setup/setup.sh --local-ai")
                 return False
             if not model or not model_sees_images(base, model):
                 print(f"Error: The vision model ({model or 'none'}) isn't available in Ollama or can't read images. "

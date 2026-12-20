@@ -1,4 +1,4 @@
-# Local transcription and slide reading (Phase 2.5 L1, L2). Installed by: bash scripts/setup.sh --local-ai
+# Local transcription and slide reading (Phase 2.5 L1, L2). Installed by: bash setup/setup.sh --local-ai
 faster-whisper>=1.1
 pillow>=10   # frame hashing and thumbnails for slide reading
 mlx-whisper; sys_platform == "darwin" and platform_machine == "arm64"

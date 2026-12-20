@@ -4,13 +4,13 @@ Map of the codebase. The user guide is `docs/SETUP.md`.
 
 ## Folders
 
-- **Project root:** Entry point shims (`dashboard.py`, `main.py`, `local_setup.py`), dependency manifests (`requirements.txt`, `requirements-local.txt`, `requirements-nvidia.txt`), configuration, and local data files (`yt_kb.db`, `settings.json`, `taxonomy.json`).
+- **Project root:** Entry point shims (`dashboard.py`, `main.py`, `local_setup.py`), the main dependency manifest (`requirements.txt`), configuration, and local data files (`yt_kb.db`, `settings.json`, `taxonomy.json`).
 - **`yourtube/<area>/`:** Application modules grouped by area (`core/` (storage, classifier, metrics, exporter, files, applog, parallel), `sources/` (extractor, enrich: reads YouTube), `ai/` (llm and the AI tasks: rating, summaries, knowledge, Ask, interests), `search/` (embedder, retrieval), `media/` (local and cloud transcription, slides, voice, local AI setup), `server/` (dashboard), `cli/` (main)). Every area folder is added to `sys.path` by entry points and tests.
 - **`web/`:** Dashboard frontend: `web/index.html` (markup), `web/static/app.js` and `app.css` (the app, served no-cache), fonts and icon, `web/static/api.html` plus the pinned `swagger/` bundle for `/docs/api`. Everything under `/static/` goes through the `dashboard.STATIC` allow-list.
 - **`yourtube/core/files.py`:** Settings → Storage: `usage()`, `backup()` / `restore()` (SQLite backup API; never settings.json), `clear(key)`, `save_export()` (every export is also kept in `exports/`).
 - **`docs/openapi.json`:** OpenAPI 3.1 description of every `/api/` route; `tests/test_openapi.py` fails when a route is added without it.
 - **`docs/`:** Documentation index (`docs/README.md`), setup guide (`docs/SETUP.md`), architecture map and the API description (`docs/openapi.json`).
-- **`scripts/`:** Linux/macOS and Windows setup and service scripts (`scripts/setup.sh`, `scripts/service.sh`, `scripts/setup.ps1`, `scripts/service.ps1`).
+- **`setup/`:** Everything for installing and running: setup and service scripts (`setup.sh`, `service.sh`, `setup.ps1`, `service.ps1`), optional dependency lists (`requirements-local.txt`, `requirements-nvidia.txt`) and the optional Docker files (`Dockerfile`, `Dockerfile.dockerignore`, `docker-compose.yml`; run with `docker compose -f setup/docker-compose.yml up -d`).
 - **`tests/`:** `unittest` coverage by module; test setup redirects DB, taxonomy, and settings to temporary files (`tests/__init__.py`).
 
 ## Data flow
@@ -27,13 +27,13 @@ Map of the codebase. The user guide is `docs/SETUP.md`.
 - **`yourtube/cli/main.py`:** CLI and sync pipeline; options include browser/cookies, playlist listing, details, AI suggestions, and embedding.
 - **`yourtube/server/dashboard.py`:** Local HTTP server, API handlers, and queued background jobs (`dashboard.Job`).
 - **`yourtube/core/storage.py`:** SQLite schema/migrations and persistence for playlists, video details, transcripts, search, embeddings, Q&A, and libraries.
-- **`yourtube/core/classifier.py`, `enrich.py`, `local_asr.py`, `local_visual.py`, `ai_classifier.py`, `rater.py`:** Categorization, metadata/caption fetching, optional local transcription and visual analysis, AI category proposals, and ratings.
-- **`yourtube/ai/llm.py`, `embedder.py`, `retrieval.py`, `asker.py`:** AI provider configuration, embedding, retrieval, and question answering.
-- **`yourtube/core/metrics.py`, `exporter.py`, `tools.py`, `knowledge.py`, `voice.py`:** Watch-time metrics, exports, playlist tools, knowledge synthesis pages, and voice recording transcription.
+- **`yourtube/core/classifier.py`, `yourtube/sources/enrich.py`, `yourtube/media/local_asr.py`, `cloud_asr.py`, `local_visual.py`, `yourtube/ai/ai_classifier.py`, `rater.py`:** Categorization, metadata/caption fetching, local or cloud transcription and slide reading, AI category proposals, and ratings.
+- **`yourtube/ai/llm.py`, `asker.py`, `summarizer.py`, `knowledge.py`, `yourtube/search/embedder.py`, `retrieval.py`:** AI provider configuration, question answering, summaries, knowledge pages, embedding and retrieval.
+- **`yourtube/core/metrics.py`, `exporter.py`, `digest.py`, `sample_library.py`, `yourtube/media/voice.py`:** Watch-time metrics, exports, the weekly digest, the sample library, and voice recording transcription.
 
 ## Run and test
 
-- Setup: `bash scripts/setup.sh` (optionally `--local-ai`, `--service`); details in `docs/SETUP.md`.
+- Setup: `bash setup/setup.sh` (optionally `--local-ai`, `--service`); details in `docs/SETUP.md`.
 - Dashboard: `.venv/bin/python dashboard.py` at `http://127.0.0.1:8765`.
 - CLI sync: `.venv/bin/python main.py "<playlist URL | ID | WL>"`.
 - Local AI setup: `.venv/bin/python local_setup.py`.

@@ -50,31 +50,31 @@ Many people have a Watch Later playlist running into hundreds of videos with no 
 
 Linux and macOS:
 ```bash
-bash scripts/setup.sh              # app only
-bash scripts/setup.sh --local-ai   # app plus local AI (Ollama and a model sized for your GPU)
-bash scripts/setup.sh --local-ai --service   # recommended: also keep dashboard running as a service
+bash setup/setup.sh              # app only
+bash setup/setup.sh --local-ai   # app plus local AI (Ollama and a model sized for your GPU)
+bash setup/setup.sh --local-ai --service   # recommended: also keep dashboard running as a service
 ```
 
 Windows (PowerShell):
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1            # app only
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -LocalAI   # app plus local AI
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -LocalAI -Service
+powershell -ExecutionPolicy Bypass -File setup\setup.ps1            # app only
+powershell -ExecutionPolicy Bypass -File setup\setup.ps1 -LocalAI   # app plus local AI
+powershell -ExecutionPolicy Bypass -File setup\setup.ps1 -LocalAI -Service
 ```
 
 ### Docker (optional)
 
 ```bash
 mkdir data
-docker compose up -d --build
-docker compose exec yourtube python dashboard.py --print-url
+docker compose -f setup/docker-compose.yml up -d --build
+docker compose -f setup/docker-compose.yml exec yourtube python dashboard.py --print-url
 ```
 
 For manual setup, GPU drivers, and detailed configuration, see [docs/SETUP.md](docs/SETUP.md).
 
 ## Quick start
 
-1. **Start the dashboard**: Run `.venv/bin/python dashboard.py` (or `bash scripts/service.sh open`) and open the access link (`http://127.0.0.1:8765/?t=...`).
+1. **Start the dashboard**: Run `.venv/bin/python dashboard.py` (or `bash setup/service.sh open`) and open the access link (`http://127.0.0.1:8765/?t=...`).
 2. **Add a playlist**: On **Playlists**, paste a playlist URL, ID, or `WL` (Watch Later), and select **Detect my browser login**.
 3. **Sync**: Click **Sync** (or run `.venv/bin/python main.py <ID> --browser auto`) to import videos into your library.
 4. **Rate**: On **Library**, click **Rate unrated** to generate Watch / Skim / Skip recommendations matched to your interests.
@@ -88,7 +88,7 @@ dashboard.py       Dashboard server entry point shim
 main.py            CLI and sync pipeline entry point shim
 local_setup.py     Local AI and GPU detection entry point shim
 web/               Dashboard single-page interface (HTML, CSS, JS, API docs)
-scripts/           Setup and background service scripts (Linux, macOS, Windows)
+setup/             Setup and service scripts, optional requirements, Docker files
 tests/             Unit test suite (unittest)
 docs/              Setup guide, documentation index, architecture, OpenAPI
 ```

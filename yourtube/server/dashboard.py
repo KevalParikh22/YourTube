@@ -41,8 +41,8 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 WEB_DIR = os.path.join(ROOT_DIR, "web")
 # The only files /download/ serves (name -> path, content type); nothing else on disk is reachable
 DOWNLOADS = {
-    "setup.sh": (os.path.join(ROOT_DIR, "scripts", "setup.sh"), "text/x-shellscript; charset=utf-8"),
-    "setup.ps1": (os.path.join(ROOT_DIR, "scripts", "setup.ps1"), "text/plain; charset=utf-8"),
+    "setup.sh": (os.path.join(ROOT_DIR, "setup", "setup.sh"), "text/x-shellscript; charset=utf-8"),
+    "setup.ps1": (os.path.join(ROOT_DIR, "setup", "setup.ps1"), "text/plain; charset=utf-8"),
     "SETUP.md": (os.path.join(ROOT_DIR, "docs", "SETUP.md"), "text/markdown; charset=utf-8"),
     "yourtube.log": (applog.LOG_FILE, "text/plain; charset=utf-8"),
 }
@@ -1544,7 +1544,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/voice/transcribe":
             if not voice.available():
-                return self._error("Voice input needs local transcription. Run: bash scripts/setup.sh --local-ai", 503)
+                return self._error("Voice input needs local transcription. Run: bash setup/setup.sh --local-ai", 503)
             audio = body.get("audio")
             mime = body.get("mime")
             if not isinstance(audio, str):
@@ -1976,10 +1976,10 @@ class Handler(BaseHTTPRequestHandler):
                 engine = llm.media_provider(settings, "transcribe")
                 if engine == "local":
                     if not local_asr.available():
-                        return self._error("Local transcription needs faster-whisper and ffmpeg: run bash scripts/setup.sh --local-ai")
+                        return self._error("Local transcription needs faster-whisper and ffmpeg: run bash setup/setup.sh --local-ai")
                 else:
                     if shutil.which("ffmpeg") is None:
-                        return self._error("Transcription needs ffmpeg: run bash scripts/setup.sh")
+                        return self._error("Transcription needs ffmpeg: run bash setup/setup.sh")
                 label = _label("Transcribe locally" if engine == "local" else f"Transcribe with {llm.PROVIDERS[engine]['label']}", ids)
                 return self._queued(JOB.start("asr", label,
                                               lambda: local_asr.run_asr_isolated(ids, should_stop=JOB.stop_requested), key=ids))

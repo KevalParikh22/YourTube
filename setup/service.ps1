@@ -1,9 +1,9 @@
 # YourTube service management for Windows (PowerShell). NOT YET TESTED ON WINDOWS — please report problems.
-#   powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Install [-Port 8765]
-#   powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Uninstall
-#   powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Status
-#   powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Open
-#   powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Restart
+#   powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Install [-Port 8765]
+#   powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Uninstall
+#   powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Status
+#   powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Open
+#   powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Restart
 param(
     [Parameter(Position=0)]
     [string]$Action,
@@ -16,7 +16,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-# Find the YourTube folder: current folder, next to this script, or one level up (scripts\)
+# Find the YourTube folder: current folder, next to this script, or one level up (setup\)
 $root = @((Get-Location).Path, $PSScriptRoot, (Split-Path $PSScriptRoot -Parent)) |
   Where-Object { (Test-Path (Join-Path $_ "dashboard.py")) -and (Test-Path (Join-Path $_ "requirements.txt")) } |
   Select-Object -First 1
@@ -29,7 +29,7 @@ $dashboardPy = Join-Path $root "dashboard.py"
 
 if ($Install -or $Action -match '^(?i)install$') {
     if (-not (Test-Path $pythonw)) {
-        Write-Warning "Python not found at $pythonw. Run scripts\setup.ps1 first."
+        Write-Warning "Python not found at $pythonw. Run setup\setup.ps1 first."
         exit 1
     }
     $act = New-ScheduledTaskAction -Execute $pythonw -Argument "`"$dashboardPy`" --no-open --port $Port" -WorkingDirectory $root
@@ -49,7 +49,7 @@ elseif ($Status -or $Action -match '^(?i)status$') {
 }
 elseif ($Open -or $Action -match '^(?i)open$') {
     if (-not (Test-Path $python)) {
-        Write-Warning "Python not found at $python. Run scripts\setup.ps1 first."
+        Write-Warning "Python not found at $python. Run setup\setup.ps1 first."
         exit 1
     }
     $url = & $python $dashboardPy --print-url --port $Port
@@ -59,7 +59,7 @@ elseif ($Open -or $Action -match '^(?i)open$') {
 }
 elseif ($Restart -or $Action -match '^(?i)restart$') {
     if (-not (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue)) {
-        Write-Warning "YourTube service is not installed. Run scripts\service.ps1 -Install"
+        Write-Warning "YourTube service is not installed. Run setup\service.ps1 -Install"
         exit 1
     }
     Stop-ScheduledTask -TaskName $taskName
@@ -67,6 +67,6 @@ elseif ($Restart -or $Action -match '^(?i)restart$') {
     Write-Host "YourTube dashboard restarted."
 }
 else {
-    Write-Host "Usage: powershell -ExecutionPolicy Bypass -File scripts\service.ps1 {-Install|-Uninstall|-Status|-Open|-Restart} [-Port 8765]"
+    Write-Host "Usage: powershell -ExecutionPolicy Bypass -File setup\service.ps1 {-Install|-Uninstall|-Status|-Open|-Restart} [-Port 8765]"
     exit 2
 }

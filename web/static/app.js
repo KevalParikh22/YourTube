@@ -341,11 +341,11 @@ function readinessCard() {
       : R.embed.provider === 'local' ? `Needs the embedding model ${esc(R.embed.model)} in Ollama: <a href="#/settings/local">Settings → Local AI → Meaning-based search</a>, or use Gemini or OpenAI for it in <a href="#/settings/routing">AI by task</a>.`
       : 'Check the key for the provider chosen in <a href="#/settings/routing">AI by task</a>.'],
     [R.transcribe.ready, 'Transcribe videos without captions', R.transcribe.ready ? (R.transcribe.provider === 'local' ? 'On this computer, free.' : `With ${esc(R.transcribe.provider)}.`)
-      : `Needs Whisper on this computer (<code>bash scripts/setup.sh --local-ai</code>${R.ffmpeg ? '' : ' and ffmpeg'}), or a cloud AI for Transcription in <a href="#/settings/routing">AI by task</a> (Groq is the cheapest).`],
+      : `Needs Whisper on this computer (<code>bash setup/setup.sh --local-ai</code>${R.ffmpeg ? '' : ' and ffmpeg'}), or a cloud AI for Transcription in <a href="#/settings/routing">AI by task</a> (Groq is the cheapest).`],
     [R.slides.ready, 'Read slides and whiteboards', R.slides.ready ? (R.slides.provider === 'local' ? `With ${esc(R.slides.model)} on this computer.` : `With ${esc(R.slides.provider)}.`)
       : !R.ffmpeg ? 'Needs ffmpeg installed, then a model that reads images.'
       : `Needs an Ollama model that reads images${R.slides.model ? ` (${esc(R.slides.model)} doesn't)` : ''}: <a href="#/settings/local">Settings → Local AI</a>, or a cloud AI for Slide reading in <a href="#/settings/routing">AI by task</a>.`],
-    [R.voice.ready, 'Speak your interests instead of typing', R.voice.ready ? 'Settings → About you.' : 'Needs Whisper on this computer: <code>bash scripts/setup.sh --local-ai</code>.'],
+    [R.voice.ready, 'Speak your interests instead of typing', R.voice.ready ? 'Settings → About you.' : 'Needs Whisper on this computer: <code>bash setup/setup.sh --local-ai</code>.'],
   ];
   const works = items.filter(x => x[0]), needs = items.filter(x => !x[0]);
   const li = ([ok, title, text]) => `<li class="${ok ? 'done' : ''}"><span class="step-n" aria-hidden="true">${ok ? '✓' : '·'}</span><div><b>${title}</b><div class="note">${text}</div></div></li>`;
@@ -1091,7 +1091,7 @@ function viewVisuals() {
     <p class="note">Reads what videos <b>show</b>: slides, code, terminals, diagrams and whiteboards.
       Only the video picture is downloaded (no audio), anonymously; it is deleted after reading, and small thumbnails are kept for a slide strip.
       Mark videos in their panel, switch on <b>Slides</b> for a category, or accept the suggestions below.</p>
-    ${!P.available ? `<div class="banner"><span>Needs Pillow and ffmpeg: <code>bash scripts/setup.sh --local-ai</code>.</span></div>`
+    ${!P.available ? `<div class="banner"><span>Needs Pillow and ffmpeg: <code>bash setup/setup.sh --local-ai</code>.</span></div>`
       : P.engine === 'local' && !P.model_ok ? `<div class="banner"><span>The vision model (${esc(P.model || 'none')}) isn't ready in Ollama or can't read images. <a href="#/settings/local">Choose one in Local AI settings</a>.</span></div>` : ''}
     <div class="actions">
       ${P.videos ? `<button class="btn btn-dark btn-sm" data-act="vis-run" data-job-btn ${!P.available || (P.engine === 'local' && !P.model_ok) ? 'disabled' : ''}>Read slides for ${plural(P.videos, 'video')}</button>
@@ -1118,7 +1118,7 @@ function viewAsr() {
     <p class="note">For videos with <b>no captions</b>, or captions in the <b>wrong script</b> (for example English speech written in Devanagari).
       ${P.engine === 'local' ? 'Whisper runs on this computer;' : `Audio is uploaded to ${esc(S.data.ai.providers[P.engine]?.label || P.engine)} for transcription;`} only the original-language audio is downloaded, anonymously, and it is deleted right after.
       Where captions exist, both are kept and you choose per video.</p>
-    ${P.engine === 'local' && !P.available ? `<div class="banner"><span>Needs faster-whisper. Install it with <code>bash scripts/setup.sh --local-ai</code>.</span></div>`
+    ${P.engine === 'local' && !P.available ? `<div class="banner"><span>Needs faster-whisper. Install it with <code>bash setup/setup.sh --local-ai</code>.</span></div>`
       : P.videos ? `<div class="actions">
           <button class="btn btn-dark btn-sm" data-act="asr-run" data-job-btn>Transcribe ${plural(P.videos, 'video')}</button>
           <span class="faint" style="font-size:12.5px">${P.no_captions} without captions · ${P.wrong_script} wrong script · ${fmt(P.audio_s)} of audio ·
@@ -2115,7 +2115,7 @@ function viewAI() {
       <input type="time" id="night-at" data-change="night" value="${esc(ai.night.start)}" style="width:100%"></div>
     <div class="route"><label class="field-label" style="margin:0" for="night-end">End at</label>
       <input type="time" id="night-end" data-change="night" value="${esc(ai.night.end)}" style="width:100%"></div>
-    <p class="hint">Long videos use a big share of a cloud AI's limits. With this on, Rate and Summarise run the shorter videos now and queue the long ones for the night, so daytime work isn't held up. At the end time a night task stops, and the videos it hasn't done wait for the next night. The task list shows them with <b>Run now</b>. ${tip('The dashboard must be running at night (for example as a background service: bash scripts/service.sh install). Waiting tasks are kept if it is stopped or restarted; one whose start time passed while it was off runs if the night is still on, else the next night.')}</p>
+    <p class="hint">Long videos use a big share of a cloud AI's limits. With this on, Rate and Summarise run the shorter videos now and queue the long ones for the night, so daytime work isn't held up. At the end time a night task stops, and the videos it hasn't done wait for the next night. The task list shows them with <b>Run now</b>. ${tip('The dashboard must be running at night (for example as a background service: bash setup/service.sh install). Waiting tasks are kept if it is stopped or restarted; one whose start time passed while it was off runs if the night is still on, else the next night.')}</p>
   </section>`;
   return { cloud, routing };
 }
@@ -2262,7 +2262,7 @@ function viewAbout() {
   const interests = ai.interests || '';
   const currentInterests = S.about.current ?? interests;
   const voiceAvailable = !!S.data.voice;
-  const voiceHint = "Voice input needs local transcription. Run: bash scripts/setup.sh --local-ai";
+  const voiceHint = "Voice input needs local transcription. Run: bash setup/setup.sh --local-ai";
   return `<section class="section card">
     <h2 class="h">About you${S.data.libraries.length > 1 ? ` · ${esc(S.lib ? libName(S.lib) : libName(1))}` : ''}</h2>
     ${S.data.libraries.length > 1 ? `<p class="note">Library-specific interests ${tip(`Ratings judge each video against its library's goals.${S.lib ? '' : ` “All libraries” is selected: this edits ${libName(1)}.`}`)}</p>` : ''}
@@ -2272,7 +2272,7 @@ function viewAbout() {
         <textarea id="ai-look" rows="3" placeholder="Say or type it in your own words: what you want to learn, your level, what to skip, and why">${esc(S.about.look)}</textarea>
         <div class="actions" style="margin-top:8px">
           <button type="button" class="btn btn-sm" data-act="voice-rec" aria-label="Record your answer" ${voiceAvailable ? '' : `disabled title="${esc(voiceHint)}"`}>${S.about.recording ? `<span class="rec-dot" aria-hidden="true"></span>■ Stop ${clock(S.about.seconds)}` : '🎙 Record'}</button>
-          ${!voiceAvailable ? `<span class="hint" title="${esc(voiceHint)}">Voice unavailable · Run <code>bash scripts/setup.sh --local-ai</code></span>` : ''}
+          ${!voiceAvailable ? `<span class="hint" title="${esc(voiceHint)}">Voice unavailable · Run <code>bash setup/setup.sh --local-ai</code></span>` : ''}
           <button type="button" class="btn btn-dark btn-sm" data-act="interests-draft" ${!S.about.look.trim() || S.about.recording ? 'disabled' : ''}>${S.about.drafting ? '<span class="spin" style="display:inline-block"></span> Writing…' : 'Write my interests with AI'}</button>
         </div>
         <div class="hint warn-text" role="status" aria-live="polite" style="margin-top:6px">${esc(S.about.error)}</div>
@@ -2413,7 +2413,7 @@ function viewLocal() {
   return `
   <section class="section card">
     <h2 class="h">Local AI on this computer</h2>
-    <p class="note">Local AI ${tip('Run models on your own machine with Ollama: free, private and works offline. Run bash scripts/setup.sh --local-ai (Windows: scripts/setup.ps1 -LocalAI) to set up Ollama and a suitable model.')} <a href="#/help">Setup guide and downloads →</a></p>
+    <p class="note">Local AI ${tip('Run models on your own machine with Ollama: free, private and works offline. Run bash setup/setup.sh --local-ai (Windows: setup/setup.ps1 -LocalAI) to set up Ollama and a suitable model.')} <a href="#/help">Setup guide and downloads →</a></p>
     <div style="margin-top:8px">
       ${row(L.gpu.ok, 'GPU', L.gpu.detail)}
       ${row(L.memory.ok, 'Memory', L.memory.detail)}

@@ -1,11 +1,11 @@
 # YourTube setup for Windows (PowerShell). NOT YET TESTED ON WINDOWS — please report problems. Guide: docs/SETUP.md
-#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1            # app only
-#   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -LocalAI   # also Ollama + a model for this PC
+#   powershell -ExecutionPolicy Bypass -File setup\setup.ps1            # app only
+#   powershell -ExecutionPolicy Bypass -File setup\setup.ps1 -LocalAI   # also Ollama + a model for this PC
 #   add -Service to keep the dashboard running (starts at logon; untested)
 # Safe to run again; asks before installing anything system-wide.
 param([switch]$LocalAI, [switch]$Yes, [switch]$Service)
 $ErrorActionPreference = "Stop"
-# Find the YourTube folder: the current folder, next to this script, or one level up (scripts\)
+# Find the YourTube folder: the current folder, next to this script, or one level up (setup\)
 $root = @((Get-Location).Path, $PSScriptRoot, (Split-Path $PSScriptRoot -Parent)) |
   Where-Object { (Test-Path (Join-Path $_ "dashboard.py")) -and (Test-Path (Join-Path $_ "requirements.txt")) } |
   Select-Object -First 1
@@ -45,8 +45,8 @@ if ($LocalAI) {
   # The NVIDIA libraries are only installed (and only mentioned) on NVIDIA computers
   $asrSize = if ($gpuVendor -eq "nvidia") { "about 400 MB, plus about 1 GB of NVIDIA libraries for your graphics card" } else { "about 400 MB" }
   if ($engineMissing -and (Ask "Install local transcription ($asrSize)?")) {
-    & .venv\Scripts\python.exe -m pip install -q -r requirements-local.txt
-    if ($gpuVendor -eq "nvidia") { & .venv\Scripts\python.exe -m pip install -q -r requirements-nvidia.txt }
+    & .venv\Scripts\python.exe -m pip install -q -r setup\requirements-local.txt
+    if ($gpuVendor -eq "nvidia") { & .venv\Scripts\python.exe -m pip install -q -r setup\requirements-nvidia.txt }
     if ($gpuVendor -eq "amd") { Write-Host '  It runs on the CPU. With a Radeon RX 6000 or newer it can use the GPU: see "Graphics cards" in docs/SETUP.md.' }
   }
 
@@ -72,5 +72,5 @@ if ($Service) {
     & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "service.ps1") -Open
 } else {
     Write-Host "`n  Start the dashboard:  .venv\Scripts\python.exe dashboard.py"
-    Write-Host "  Keep it running:      powershell -ExecutionPolicy Bypass -File scripts\service.ps1 -Install"
+    Write-Host "  Keep it running:      powershell -ExecutionPolicy Bypass -File setup\service.ps1 -Install"
 }
