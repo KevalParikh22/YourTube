@@ -48,7 +48,7 @@ const S = {
   ingest: { url: '', access: store.get('ytkb.access') || 'auto', cookies: store.get('ytkb.cookies') || '' },
   ai: { provider: null, key: '', models: {} },
   statusUndo: [],
-  drawer: null, drawerOpen: {}, polling: false, detailCache: {}, summaryCache: {}, courses: {}, paths: {}, pathReorder: {}, courseWrong: {}, placement: {}, local: null, guide: null, asrPlan: null, visPlan: null,
+  drawer: null, drawerOpen: {}, polling: false, detailCache: {}, summaryCache: {}, courses: {}, paths: {}, pathReorder: {}, courseWrong: {}, lessonTab: {}, quizStep: {}, placement: {}, local: null, guide: null, asrPlan: null, visPlan: null,
   busy: {},   // video IDs a running media job was started for: { asr: [...], visual: [...] }
   stopPending: false,
   search: { q: '', kind: 'all', res: null, seq: 0, limit: 50, meaning: store.get('ytkb.meaning') === '1' },
@@ -2908,37 +2908,61 @@ function viewCourses() {
     ${make}
   </section>`;
 }
-// One part in full: shared by the Up next card and the outline
-function partBody(id, c, p, i, daily) {
-  const done = c.progress || {}, notes = c.notes || {};
+// One part as a lesson: a Watch bar, then tabs (Overview, Do, Quiz, Notes), one panel shown at a time.
+// Shared by the Up next card (with Mark watched) and the outline (with a Watched tick).
+function partBody(id, c, p, i, daily, upNext = false) {
+  const key = `${id}:${i}`, done = c.progress || {}, notes = c.notes || {};
+  const actions = (p.actions || []).map(asAction), quiz = p.quiz || [], refs = p.refs || [], points = p.points || [];
   const time = t => `<button class="time-link" data-act="play-at" data-id="${esc(id)}" data-t="${Math.floor(t)}">${clock(Math.floor(t))}</button>`;
-  const box = (key, label) => `<label class="keep"><input type="checkbox" data-change="course-progress" data-id="${esc(id)}" data-key="${key}" ${done[key] ? 'checked' : ''}> ${label}</label>`;
-  const quiz = (p.quiz || []).map((q, qi) => {
-    const answered = done[`q${i}.${qi}`], wrong = S.courseWrong[`${id}:q${i}.${qi}`];
-    let html = `<div class="quiz-item"><div class="quiz-q">${esc(q.q)}</div>`;
-    html += answered
-      ? `<div class="quiz-opts">${q.options.map((o, oi) => `<button class="quiz-opt${oi === q.answer ? ' right' : ''}" disabled>${esc(o)}</button>`).join('')}</div><div class="quiz-result">✓ ${esc(q.options[q.answer])}</div>`
-      : `<div class="quiz-opts">${q.options.map((o, oi) => `<button class="quiz-opt${oi === wrong ? ' wrong' : ''}" data-act="course-answer" data-id="${esc(id)}" data-part="${i}" data-q="${qi}" data-opt="${oi}">${esc(o)}</button>`).join('')}</div>`;
-    if (!answered && wrong !== undefined) {
-      const t = q.t != null ? q.t : p.start;
-      html += `<div class="quiz-result">Not quite</div><button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${t}">▶ Replay the moment ${clock(t)}</button>`;
+  const doneActs = actions.filter((_, j) => done[`a${i}.${j}`]).length, doneQ = quiz.filter((_, qi) => done[`q${i}.${qi}`]).length;
+  const count = (a, b) => ` <span class="tab-count">${a}/${b}</span>`;
+  const tabs = [
+    ['overview', 'Overview', p.summary || p.recap || points.length],
+    ['do', actions.length ? 'Do' + count(doneActs, actions.length) : 'Tools and terms', actions.length || refs.length],
+    ['quiz', 'Quiz' + count(doneQ, quiz.length), quiz.length],
+    ['notes', `Notes${notes[String(i)] ? ' <span class="tab-dot" title="Has a note"></span>' : ''}`, true],
+  ].filter(t => t[2]);
+  const tab = tabs.some(t => t[0] === S.lessonTab[key]) ? S.lessonTab[key] : tabs[0][0];
+  const sub = text => `<div class="lesson-sub">${text}</div>`;
+  let panel = '';
+  if (tab === 'overview') {
+    panel = `${p.summary ? `<p class="lesson-text">${esc(p.summary)}</p>` : ''}
+      ${p.recap ? `<div class="lesson-recap">${sub('Remember')}<p>${esc(p.recap)}</p></div>` : ''}
+      ${points.length ? `${sub('Key points')}<ol class="lesson-points">${points.map(x => `<li>${time(x.t)}<span>${esc(x.text)}</span></li>`).join('')}</ol>` : ''}`;
+  } else if (tab === 'do') {
+    panel = `${actions.length ? `${sub(daily ? 'Do today' : 'Do this week')}<ul class="task-list">${actions.map((a, j) => {
+        const k = `a${i}.${j}`, meta = [a.minutes ? `${a.minutes} min` : '', a.done_when ? `Done when: ${esc(a.done_when)}` : ''].filter(Boolean).join(' · ');
+        return `<li class="task-row${done[k] ? ' done' : ''}"><input type="checkbox" id="task-${i}-${j}" data-change="course-progress" data-id="${esc(id)}" data-key="${k}" ${done[k] ? 'checked' : ''}>
+          <label for="task-${i}-${j}"><span class="task-text">${a.kind ? `<span class="tag">${ACTION_KIND[a.kind] || esc(a.kind)}</span>` : ''}${esc(a.text)}</span>${meta ? `<span class="task-meta">${meta}</span>` : ''}</label></li>`;
+      }).join('')}</ul>` : ''}
+      ${refs.length ? `${sub('Tools and terms')}<ul class="ref-list">${refs.map(r => `<li><span class="ref-name">${esc(r.name)}</span><span class="tag">${esc(r.kind)}</span>${r.t != null ? time(r.t) : '<span></span>'}<span class="ref-note">${esc(r.note || '')}</span></li>`).join('')}</ul>` : ''}`;
+  } else if (tab === 'quiz') {
+    const firstOpen = quiz.findIndex((_, qi) => !done[`q${i}.${qi}`]);
+    const qi = S.quizStep[key] ?? firstOpen;
+    if (qi < 0) panel = `<div class="quiz-done"><b>All ${quiz.length} questions answered.</b> <button class="btn-text" data-act="quiz-step" data-id="${esc(id)}" data-part="${i}" data-step="0">Review them</button></div>`;
+    else {
+      const q = quiz[qi], answered = done[`q${i}.${qi}`], wrong = S.courseWrong[`${id}:q${i}.${qi}`];
+      const replay = q.t != null ? q.t : p.start;
+      panel = `<div class="quiz-count">Question ${qi + 1} of ${quiz.length}</div>
+        <div class="quiz-question">${esc(q.q)}</div>
+        <div class="quiz-rows">${q.options.map((o, oi) => `<button class="quiz-row${answered && oi === q.answer ? ' right' : ''}${!answered && oi === wrong ? ' wrong' : ''}" ${answered ? 'disabled' : ''}
+          data-act="course-answer" data-id="${esc(id)}" data-part="${i}" data-q="${qi}" data-opt="${oi}"><span class="quiz-letter">${'ABCD'[oi]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+        ${answered ? '<p class="quiz-feedback right">Correct.</p>' : wrong !== undefined
+          ? `<p class="quiz-feedback">Not quite. Try again, or replay the part that explains it. <button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${replay}">▶ Replay ${clock(replay)}</button></p>` : ''}
+        <div class="quiz-nav"><button class="btn-text" data-act="quiz-step" data-id="${esc(id)}" data-part="${i}" data-step="${qi - 1}" ${qi === 0 ? 'disabled' : ''}>← Previous</button>
+          <span class="quiz-dots" aria-hidden="true">${quiz.map((_, k) => `<i class="${done[`q${i}.${k}`] ? 'ok' : ''}${k === qi ? ' cur' : ''}"></i>`).join('')}</span>
+          <button class="btn-text" data-act="quiz-step" data-id="${esc(id)}" data-part="${i}" data-step="${qi + 1}" ${qi === quiz.length - 1 ? 'disabled' : ''}>Next →</button></div>`;
     }
-    return html + '</div>';
-  }).join('');
-  const actions = (p.actions || []).map(asAction).map((a, j) => `<div class="course-action">${box(`a${i}.${j}`,
-    `${a.kind ? `<span class="tag">${ACTION_KIND[a.kind] || esc(a.kind)}</span> ` : ''}${esc(a.text)}${a.minutes ? ` <span class="faint">· ${a.minutes} min</span>` : ''}`)}
-    ${a.done_when ? `<div class="faint course-done-when">Done when: ${esc(a.done_when)}</div>` : ''}</div>`).join('');
-  return `<div class="course-body">
-    <div class="actions"><button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${p.start}">▶ Watch ${clock(p.start)}–${clock(p.end)}</button>
-      <span class="faint">${fmt((p.end - p.start) / S.speed)} at ${sx(S.speed)}</span></div>
-    ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
-    ${p.recap ? `<p class="course-recap"><b>Remember:</b> ${esc(p.recap)}</p>` : ''}
-    ${(p.points || []).length ? `<div class="field-label">Key points</div><ul class="course-points">${p.points.map(x => `<li><div class="chap"><span>${time(x.t)}</span><span>${esc(x.text)}</span></div></li>`).join('')}</ul>` : ''}
-    ${actions ? `<div class="field-label">${daily ? 'Do today' : 'Do this week'}</div>${actions}` : ''}
-    ${(p.refs || []).length ? `<div class="field-label">Tools and terms</div><ul class="course-refs">${p.refs.map(r => `<li><b>${esc(r.name)}</b> <span class="tag">${esc(r.kind)}</span>${r.t != null ? ` ${time(r.t)}` : ''}${r.note ? ` <span class="faint">${esc(r.note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
-    ${quiz ? `<div class="field-label">Check yourself</div><div class="quiz-opts-list">${quiz}</div>` : ''}
-    <div class="field-label">My notes</div>
-    <textarea class="course-note" rows="3" data-id="${esc(id)}" data-part="${i}" aria-label="My notes on part ${i + 1}" placeholder="Your own notes on this part. Saved when you click away; included in the export.">${esc(notes[String(i)] || '')}</textarea>
+  } else {
+    panel = `<textarea class="course-note" rows="6" data-id="${esc(id)}" data-part="${i}" aria-label="My notes on part ${i + 1}" placeholder="Your own notes on this part. Saved when you click away; included in the export.">${esc(notes[String(i)] || '')}</textarea>`;
+  }
+  return `<div class="lesson">
+    <div class="lesson-bar"><button class="btn btn-dark btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${p.start}">▶ Watch ${clock(p.start)}–${clock(p.end)}</button>
+      <span class="faint">${fmt((p.end - p.start) / S.speed)} at ${sx(S.speed)}</span><span class="grow"></span>
+      ${upNext ? `<button class="btn btn-sm" data-act="course-mark" data-id="${esc(id)}" data-part="${i}">✓ Mark watched</button>`
+        : `<label class="lesson-watched"><input type="checkbox" data-change="course-progress" data-id="${esc(id)}" data-key="p${i}" ${done['p' + i] ? 'checked' : ''}> Watched</label>`}</div>
+    <div class="lesson-tabs" role="tablist" aria-label="Part ${i + 1}">${tabs.map(([k, label]) => `<button role="tab" aria-selected="${k === tab}" class="lesson-tab${k === tab ? ' on' : ''}" data-act="lesson-tab" data-id="${esc(id)}" data-part="${i}" data-tab="${k}">${label}</button>`).join('')}</div>
+    <div class="lesson-panel" role="tabpanel">${panel}</div>
   </div>`;
 }
 function viewCourse(id) {
@@ -2963,8 +2987,7 @@ function viewCourse(id) {
   const upNext = next >= 0 ? `<section class="section home-card up-next">
       <div class="eyebrow">Up next · Part ${next + 1} of ${n}</div>
       <h2 class="h up-next-title">${esc(c.parts[next].title || 'Untitled')}</h2>
-      ${partBody(id, c, c.parts[next], next, daily)}
-      <div class="actions" style="margin-top:16px"><button class="btn btn-dark btn-sm" data-act="course-mark" data-id="${esc(id)}" data-part="${next}">Mark part ${next + 1} watched</button></div>
+      ${partBody(id, c, c.parts[next], next, daily, true)}
     </section>`
     : unwatched ? '' : '<section class="section home-card up-next"><h2 class="h">All parts watched</h2><p class="note">Well done. Your notes stay here and in the export.</p></section>';
   const outlineRow = i => {
@@ -2974,7 +2997,7 @@ function viewCourse(id) {
         <span class="outline-n" aria-label="${isDone ? 'Watched' : 'Part ' + (i + 1)}">${isDone ? '✓' : i + 1}</span>
         <span class="outline-title">${esc(p.title || 'Untitled')}${i === next ? ' <span class="tag new">Up next</span>' : ''}</span>
         <span class="faint">${fmt((p.end - p.start) / S.speed)}</span></summary>
-      ${i === next ? '<p class="note">Shown in full above.</p>' : `<div class="outline-check">${`<label class="keep"><input type="checkbox" data-change="course-progress" data-id="${esc(id)}" data-key="p${i}" ${isDone ? 'checked' : ''}> Watched</label>`}</div>${partBody(id, c, p, i, daily)}`}
+      ${i === next ? '<p class="note">Shown in full above.</p>' : partBody(id, c, p, i, daily)}
     </details></li>`;
   };
   return `${back}${S.placement[id] ? placementPanel(id, checkable) : ''}<section>
@@ -2991,11 +3014,12 @@ function viewCourse(id) {
       </div></details>
     </div></section>
     ${oldFormat(c) && !active ? `<p class="note course-upgrade">This course was made before parts had a recap, tasks with time estimates, and tools and terms. <button class="btn-text" data-act="course-remake" data-id="${esc(id)}">Rewrite with the new format</button> (your ticks on parts and your notes are kept).</p>` : ''}
-    ${ov ? `<section class="section card"><details ${keepOpen(`ov:${id}`, !watched)}><summary><h2 class="h" style="display:inline">What you'll learn</h2></summary>
+    ${ov ? `<section class="section card lesson course-overview"><details ${keepOpen(`ov:${id}`, !watched)}><summary><h2 class="h" style="display:inline">What you'll learn</h2></summary>
       ${(ov.outcomes || []).length ? `<ul class="course-outcomes">${ov.outcomes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${ov.audience ? `<p><b>For:</b> ${esc(ov.audience)}</p>` : ''}
-      ${(ov.prerequisites || []).length ? `<p><b>Know first:</b> ${ov.prerequisites.map(esc).join('; ')}</p>` : ''}
-      ${ov.outline ? `<p class="note">${esc(ov.outline)}</p>` : ''}</details></section>` : ''}
+      ${ov.audience || (ov.prerequisites || []).length ? `<div class="overview-meta">
+        ${ov.audience ? `<div><div class="lesson-sub">Who it's for</div><p>${esc(ov.audience)}</p></div>` : ''}
+        ${(ov.prerequisites || []).length ? `<div><div class="lesson-sub">Know first</div><ul class="course-outcomes">${ov.prerequisites.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
+      ${ov.outline ? `<div class="lesson-sub">How it goes</div><p class="lesson-text">${esc(ov.outline)}</p>` : ''}</details></section>` : ''}
     ${upNext}
     <section class="section"><h2 class="h">All parts</h2>
     ${groups.map((indexes, w) => {
@@ -3543,12 +3567,24 @@ document.addEventListener('click', async e => {
           S.courses[id].progress = r.progress;
           delete S.courseWrong[`${id}:q${part}.${q}`];
         } catch (err) { toast(err.message, true); break; }
+        // Show "Correct" for a moment, then the next unanswered question (or the "all answered" line)
+        const key = `${id}:${part}`, quiz = course.parts[+part].quiz;
+        S.quizStep[key] = +q;
+        setTimeout(() => {
+          if (S.quizStep[key] !== +q) return;   // the user moved on already
+          const later = quiz.findIndex((_, k) => k > +q && !S.courses[id]?.progress?.[`q${part}.${k}`]);
+          const any = quiz.findIndex((_, k) => !S.courses[id]?.progress?.[`q${part}.${k}`]);
+          if (later >= 0 || any >= 0) S.quizStep[key] = later >= 0 ? later : any; else delete S.quizStep[key];
+          if (route() === 'course') refresh();
+        }, 900);
       } else {
         S.courseWrong[`${id}:q${part}.${q}`] = opt;
       }
       refresh();
       break;
     }
+    case 'lesson-tab': S.lessonTab[`${id}:${el.dataset.part}`] = el.dataset.tab; refresh(); break;
+    case 'quiz-step': S.quizStep[`${id}:${el.dataset.part}`] = +el.dataset.step; refresh(); break;
     case 'placement-open': S.placement[id] = { answers: {} }; refresh(); break;
     case 'placement-cancel': delete S.placement[id]; refresh(); break;
     case 'placement-done': {
@@ -4063,7 +4099,7 @@ document.addEventListener('change', async e => {
       const loaded = pr.video_ids.filter(v => S.courses[v]?.progress);
       if (loaded.length) pr.done = loaded.reduce((n, v) => n + Object.keys(S.courses[v].progress).filter(k => k[0] === 'p').length, 0);
     }
-    if (el.dataset.key.startsWith('p') || route() === 'path') refresh();
+    if (/^[pa]/.test(el.dataset.key) || route() === 'path') refresh();   // part and task ticks change counts
     return;
   }
   if (ch === 'placement-answer') {
@@ -4247,7 +4283,10 @@ document.addEventListener('focusout', e => { if (e.target.id === 'd-notes') save
 async function saveCourseNote(ta) {
   const c = S.courses[ta.dataset.id], part = +ta.dataset.part;
   if (!c?.parts || (c.notes || {})[String(part)] === ta.value || (!ta.value.trim() && !(c.notes || {})[String(part)])) return;
-  try { c.notes = (await api('/api/course/notes', { id: ta.dataset.id, part, text: ta.value })).notes; toast('Note saved'); }
+  try {
+    c.notes = (await api('/api/course/notes', { id: ta.dataset.id, part, text: ta.value })).notes; toast('Note saved');
+    if (route() === 'course' && !document.activeElement?.classList.contains('course-note')) refresh();   // the Notes tab dot
+  }
   catch (err) { toast(err.message, true); }
 }
 document.addEventListener('keydown', e => {
