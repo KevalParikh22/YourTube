@@ -192,6 +192,10 @@ class EndpointTest(unittest.TestCase):
             code, r = self.call("/api/summarize", {"ids": ["s1"]})
         self.assertEqual((code, r["position"], start.call_args[0][0]), (200, 0, "summarize"))
         self.assertEqual(self.call("/api/summary?id=nope"), (200, {"summary": None, "moments": {}}))
+        with mock.patch("storage.get_summary", return_value={"tldr": "x"}), mock.patch("summarizer.related_moments", return_value={"0": []}) as rel:
+            self.assertEqual(self.call("/api/summary?id=s1&moments=0")[1]["moments"], {})
+            rel.assert_not_called()
+            self.assertEqual(self.call("/api/summary?id=s1")[1]["moments"], {"0": []})
 
 
 class HelperSummarizeTest(unittest.TestCase):

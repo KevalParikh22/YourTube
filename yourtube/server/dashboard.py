@@ -1451,7 +1451,9 @@ class Handler(BaseHTTPRequestHandler):
             import summarizer
             vid = (qs.get("id") or [""])[0]
             summary = storage.get_summary(vid)   # None: not summarised yet (not an error)
-            return self._json({"summary": summary, "moments": summarizer.related_moments(vid, summary) if summary else {}})
+            # moments=0: the summary at once; "Also in" moments can take a while (first meaning-index load), so the page asks for them after
+            want = (qs.get("moments") or ["1"])[0] != "0"
+            return self._json({"summary": summary, "moments": summarizer.related_moments(vid, summary) if summary and want else {}})
         if url.path == "/api/course":
             return self._json({"course": storage.get_course((qs.get("id") or [""])[0])})
         if url.path == "/api/path":

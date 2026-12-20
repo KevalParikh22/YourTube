@@ -1980,6 +1980,13 @@
             "required": true,
             "description": "Video ID",
             "schema": {"type": "string"}
+          },
+          {
+            "name": "moments",
+            "in": "query",
+            "required": false,
+            "description": "0 skips the related moments (returned empty), which can be slow on the first call",
+            "schema": {"type": "string", "enum": ["0", "1"]}
           }
         ],
         "responses": {
