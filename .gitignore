@@ -52,3 +52,7 @@ HANDOFF.md
 .conductor-ai/
 *.sync-conflict-*
 recovered-conversation-*.md
+
+# Dashboard screenshots from the test packs: large, and they may show the real library (kept local)
+docs/internal/past/test-pack/*.png
+docs/internal/past/test-pack-after/*.png

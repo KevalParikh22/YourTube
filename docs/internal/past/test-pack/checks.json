@@ -1,0 +1,3540 @@
+[
+ {
+  "screenshot": "home-375-light.png",
+  "page": "home",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "library-375-light.png",
+  "page": "library",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427",
+   "span.cat-chip \"Physical Health\" right=460",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Communication skills\" right=401",
+   "span.cat-chip \"Physical Health\" right=401",
+   "span.cat-chip \"Dating advice\" right=383",
+   "span.cat-chip \"Self-improvement\" right=399",
+   "span.cat-chip \"Physical Health\" right=537",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Infotainment content\" right=378"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px",
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px",
+   "span.row-meta \"8.8 Watch Andrew Huberman and ATHLEAN-X™ · Physica\" needs 322px, has 217px",
+   "span.row-meta \"5.7 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"5.0 Skip I AM PARITOSH ANAND · Communication skill\" needs 233px, has 217px",
+   "span.row-meta \"4.5 Skip The Mindset Mentor Podcast · Communicatio\" needs 263px, has 217px",
+   "span.row-meta \"5.4 Skim Granimals Rehab & Wellness · Physical Hea\" needs 263px, has 217px",
+   "span.row-meta \"3.5 Skip TheMraadul and 3 more · Finance\" needs 233px, has 217px",
+   "span.row-meta \"6.2 Skim The Diary Of A CEO Clips · Dating advice\" needs 245px, has 217px",
+   "span.row-meta \"6.6 Watch Talk-Works Psychotherapy · Self-improvem\" needs 261px, has 217px",
+   "span.row-meta \"4.2 Skim Dr. Gaurav Garg Best Hair Transplant Surg\" needs 399px, has 217px",
+   "span.row-meta \"7.1 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"7.6 Skim Vaibhav Kadnar Explains · Infotainment co\" needs 240px, has 217px",
+   "span.row-meta \"4.2 Skip Chill Chicken Explains · Infotainment con\" needs 222px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "a.on \"To watch 277\" 113x32",
+   "a \"In progress 1\" 111x32",
+   "a \"Watched 0\" 95x32",
+   "a \"Everything 277\" 124x32",
+   "select \"All categories AI Anime Communication skills Datin\" 168x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 168x34",
+   "button.tip \"i Find videos by title, channel or notes.\" 18x18",
+   "input#q 235x34",
+   "select#v-sort \"Playlist order AI score Shortest first Longest fir\" 127x34",
+   "a 206x33",
+   "a 206x33",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26"
+  ],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip \"Skip 107\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.st",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 19 element(s), e.g. button[data-v=\"watch\"] > .c"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "knowledge-375-light.png",
+  "page": "knowledge",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "playlists-375-light.png",
+  "page": "playlists",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"YourTube never adds, removes or reorders videos on\" needs 333px, has 1px",
+   "span.tip-text \"A video saved in two playlists appears once in you\" needs 427px, has 1px",
+   "span.tip-text \"A removed video stays here as “no longer in playli\" needs 420px, has 1px",
+   "span.tip-text \"Private playlists and Watch Later need a sign-in. \" needs 1643px, has 1px",
+   "span.tip-text \"Descriptions, chapters and captions enable search \" needs 1038px, has 1px",
+   "span.tip-text \"Separate areas such as Tech, Health and Personal. \" needs 820px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i YourTube never adds, removes or reorders videos \" 18x18",
+   "button.tip \"i A video saved in two playlists appears once in y\" 18x18",
+   "button.tip \"i A removed video stays here as “no longer in play\" 18x18",
+   "input#i-url 293x34",
+   "select#i-access \"Detect my browser login Use my Firefox login Use m\" 293x34",
+   "button#run.btn.btn-dark \"Sync\" 62x34",
+   "button.tip \"i Private playlists and Watch Later need a sign-in\" 18x18",
+   "button.tip \"i Descriptions, chapters and captions enable searc\" 18x18",
+   "a \"May 2026\" 317x22",
+   "a \"2026 - X300\" 317x22",
+   "a \"March 2026\" 317x22",
+   "button.tip \"i Separate areas such as Tech, Health and Personal\" 18x18",
+   "input 159x34",
+   "input#lib-new 240x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.actions \"Create\": heights 34/40"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "categories-375-light.png",
+  "page": "categories",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 343x34",
+   "a \"2 videos\" 50x15",
+   "button.tip \"i When you ask the AI to propose categories, this \" 18x18",
+   "button.tip \"i Download captions for videos in this category, f\" 18x18",
+   "button.tip \"i Also read slides, whiteboards and code shown on \" 18x18",
+   "input 343x34",
+   "a \"11 videos\" 53x15",
+   "button.tip \"i When you ask the AI to propose categories, this \" 18x18",
+   "button.tip \"i Download captions for videos in this category, f\" 18x18",
+   "button.tip \"i Also read slides, whiteboards and code shown on \" 18x18",
+   "input 343x34",
+   "a \"4 videos\" 51x15",
+   "button.tip \"i When you ask the AI to propose categories, this \" 18x18",
+   "button.tip \"i Download captions for videos in this category, f\" 18x18",
+   "button.tip \"i Also read slides, whiteboards and code shown on \" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "search-375-light.png",
+  "page": "search",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Search titles, chapters, transcripts, AI summaries\" needs 768px, has 1px",
+   "span.tip-text \"Find pieces with similar meaning, even when they u\" needs 807px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Search titles, chapters, transcripts, AI summari\" 18x18",
+   "button.tip \"i Find pieces with similar meaning, even when they\" 18x18",
+   "a \"Fetch details\" 75x15",
+   "button.tri-title \"Tanstack AI is here, lets explore\" 229x20"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 12 element(s), e.g. .s-row:nth-child(4) > div > .tri-head > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "ask-375-light.png",
+  "page": "ask",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Include videos marked watched or skipped in the an\" needs 305px, has 1px",
+   "span.tip-text \"Answers use your videos' transcripts, slides, chap\" needs 648px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "select \"All categories AI Anime Communication skills Datin\" 182x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 127x34",
+   "button.tip \"i Include videos marked watched or skipped in the \" 18x18",
+   "button.tip \"i Answers use your videos' transcripts, slides, ch\" 18x18",
+   "input#ahq 343x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "help-375-light.png",
+  "page": "help",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Download a setup script, place it in the YourTube \" needs 1196px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Download a setup script, place it in the YourTub\" 18x18",
+   "a \"http://127.0.0.1:8765\" 135x17",
+   "a \"https://ollama.com\" 128x17"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "scrollable-region-focusable (serious): Scrollable region must have keyboard access — 9 element(s), e.g. .codeblock:nth-child(13) > pre"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-general-375-light.png",
+  "page": "settings-general",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Watch times use this speed by default; the Home pa\" needs 612px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\" 293x34",
+   "select \"Match this computer Light Dark\" 293x34",
+   "button.tip \"i Watch times use this speed by default; the Home \" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\"",
+   "select \"Match this computer Light Dark\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 2 element(s), e.g. select[data-change=\"speed\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-about-375-light.png",
+  "page": "settings-about",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Ratings favour videos that fit these interests.\" needs 238px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Ratings favour videos that fit these interests.\" 18x18",
+   "select#ai-lang \"English Hindi Gujarati Marathi Bengali Tamil Telug\" 293x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-routing-375-light.png",
+  "page": "settings-routing",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"A smaller or local model often works well for cate\" needs 1424px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i A smaller or local model often works well for ca\" 18x18",
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\" 293x34",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select#media-transcribe \"This computer Groq (add a key in Cloud AI) OpenAI \" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select#media-slides \"This computer Claude (Anthropic) (add a key in Clo\" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select#media-embed \"This computer Gemini (Google) OpenAI (add a key in\" 293x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 6 element(s), e.g. select[data-ai-route=\"provider\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-cloud-375-light.png",
+  "page": "settings-cloud",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-local-375-light.png",
+  "page": "settings-local",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Run models on your own machine with Ollama: free, \" needs 1018px, has 1px",
+   "span.tip-text \"Ask and Search → By meaning finds pieces by what t\" needs 1019px, has 1px",
+   "span.tip-text \"Never send anything to a cloud AI (Claude, Gemini \" needs 439px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Run models on your own machine with Ollama: free\" 18x18",
+   "a \"Setup guide and downloads →\" 188x16",
+   "input#local-model 260x34",
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\" 293x34",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\" 293x34",
+   "select \"480p (default, smaller downloads) 720p (small text\" 293x34",
+   "button.tip \"i Ask and Search → By meaning finds pieces by what\" 18x18",
+   "button.tip \"i Never send anything to a cloud AI (Claude, Gemin\" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\"",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\"",
+   "select \"480p (default, smaller downloads) 720p (small text\""
+  ],
+  "uneven_rows": [
+   "div.actions \"Model name Download\": heights 34/40"
+  ],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 2 element(s), e.g. .prov:nth-child(6) > .vb.vb-watch",
+   "select-name (critical): Select element must have an accessible name — 3 element(s), e.g. select[data-change=\"asr-model\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-sync-375-light.png",
+  "page": "settings-sync",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Fetch descriptions, chapters and captions for up t\" needs 403px, has 1px",
+   "span.tip-text \"Descriptions are included with captions. Turn this\" needs 498px, has 1px",
+   "span.tip-text \"After each playlist sync, suggest categories for n\" needs 368px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Fetch descriptions, chapters and captions for up\" 18x18",
+   "button.tip \"i Descriptions are included with captions. Turn th\" 18x18",
+   "button.tip \"i After each playlist sync, suggest categories for\" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-storage-375-light.png",
+  "page": "settings-storage",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-scoring-375-light.png",
+  "page": "settings-scoring",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Quality combines depth, time value and freshness. \" needs 560px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Quality combines depth, time value and freshness\" 18x18",
+   "input#formula-depth 293x34",
+   "input#formula-value 293x34",
+   "input#formula-freshness 293x34",
+   "input#formula-interest_penalty 293x34",
+   "input#formula-interest_bonus 293x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "video-panel-375-light.png",
+  "page": "video-panel",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427",
+   "span.cat-chip \"Physical Health\" right=460",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Communication skills\" right=401",
+   "span.cat-chip \"Physical Health\" right=401",
+   "span.cat-chip \"Dating advice\" right=383",
+   "span.cat-chip \"Self-improvement\" right=399",
+   "span.cat-chip \"Physical Health\" right=537",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Infotainment content\" right=378"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px",
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px",
+   "span.row-meta \"8.8 Watch Andrew Huberman and ATHLEAN-X™ · Physica\" needs 322px, has 217px",
+   "span.row-meta \"5.7 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"5.0 Skip I AM PARITOSH ANAND · Communication skill\" needs 233px, has 217px",
+   "span.row-meta \"4.5 Skip The Mindset Mentor Podcast · Communicatio\" needs 263px, has 217px",
+   "span.row-meta \"5.4 Skim Granimals Rehab & Wellness · Physical Hea\" needs 263px, has 217px",
+   "span.row-meta \"3.5 Skip TheMraadul and 3 more · Finance\" needs 233px, has 217px",
+   "span.row-meta \"6.2 Skim The Diary Of A CEO Clips · Dating advice\" needs 245px, has 217px",
+   "span.row-meta \"6.6 Watch Talk-Works Psychotherapy · Self-improvem\" needs 261px, has 217px",
+   "span.row-meta \"4.2 Skim Dr. Gaurav Garg Best Hair Transplant Surg\" needs 399px, has 217px",
+   "span.row-meta \"7.1 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"7.6 Skim Vaibhav Kadnar Explains · Infotainment co\" needs 240px, has 217px",
+   "span.row-meta \"4.2 Skip Chill Chicken Explains · Infotainment con\" needs 222px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "a.on \"To watch 277\" 113x32",
+   "a \"In progress 1\" 111x32",
+   "a \"Watched 0\" 95x32",
+   "a \"Everything 277\" 124x32",
+   "select \"All categories AI Anime Communication skills Datin\" 168x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 168x34",
+   "button.tip \"i Find videos by title, channel or notes.\" 18x18",
+   "input#q 235x34",
+   "select#v-sort \"Playlist order AI score Shortest first Longest fir\" 127x34",
+   "a 206x33",
+   "a 206x33",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26"
+  ],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip \"Skip 107\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.st",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.drawer-top \"↑ ↓ 117 of 277 Ask about this video Export note Op\": heights 34/52"
+  ],
+  "axe": [
+   "aria-allowed-attr (critical): Elements must only use supported ARIA attributes — 1 element(s), e.g. iframe .ytmVideoInfoVideoTitle",
+   "aria-prohibited-attr (serious): Elements must only use permitted ARIA attributes — 1 element(s), e.g. iframe #movie_player",
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 19 element(s), e.g. button[data-v=\"watch\"] > .c"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "ask-popup-375-light.png",
+  "page": "ask-popup",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "shortcuts-375-light.png",
+  "page": "shortcuts",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "task-panel-375-light.png",
+  "page": "task-panel",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "selection-bar-375-light.png",
+  "page": "selection-bar",
+  "width": 375,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427",
+   "span.cat-chip \"Physical Health\" right=460",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Communication skills\" right=401",
+   "span.cat-chip \"Physical Health\" right=401",
+   "span.cat-chip \"Dating advice\" right=383",
+   "span.cat-chip \"Self-improvement\" right=399",
+   "span.cat-chip \"Physical Health\" right=537",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Infotainment content\" right=378"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px",
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px",
+   "span.row-meta \"8.8 Watch Andrew Huberman and ATHLEAN-X™ · Physica\" needs 322px, has 217px",
+   "span.row-meta \"5.7 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"5.0 Skip I AM PARITOSH ANAND · Communication skill\" needs 233px, has 217px",
+   "span.row-meta \"4.5 Skip The Mindset Mentor Podcast · Communicatio\" needs 263px, has 217px",
+   "span.row-meta \"5.4 Skim Granimals Rehab & Wellness · Physical Hea\" needs 263px, has 217px",
+   "span.row-meta \"3.5 Skip TheMraadul and 3 more · Finance\" needs 233px, has 217px",
+   "span.row-meta \"6.2 Skim The Diary Of A CEO Clips · Dating advice\" needs 245px, has 217px",
+   "span.row-meta \"6.6 Watch Talk-Works Psychotherapy · Self-improvem\" needs 261px, has 217px",
+   "span.row-meta \"4.2 Skim Dr. Gaurav Garg Best Hair Transplant Surg\" needs 399px, has 217px",
+   "span.row-meta \"7.1 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"7.6 Skim Vaibhav Kadnar Explains · Infotainment co\" needs 240px, has 217px",
+   "span.row-meta \"4.2 Skip Chill Chicken Explains · Infotainment con\" needs 222px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "a.on \"To watch 277\" 113x32",
+   "a \"In progress 1\" 111x32",
+   "a \"Watched 0\" 95x32",
+   "a \"Everything 277\" 124x32",
+   "select \"All categories AI Anime Communication skills Datin\" 168x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 168x34",
+   "button.tip \"i Find videos by title, channel or notes.\" 18x18",
+   "input#q 235x34",
+   "select#v-sort \"Playlist order AI score Shortest first Longest fir\" 127x34",
+   "select \"Move to… AI Anime Communication skills Dating advi\" 180x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.selbar \"2 selected Mark watched In progress Skip Unwatched\": heights 40/34"
+  ],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 19 element(s), e.g. button[data-v=\"watch\"] > .c"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "home-768-light.png",
+  "page": "home",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "library-768-light.png",
+  "page": "library",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "knowledge-768-light.png",
+  "page": "knowledge",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "playlists-768-light.png",
+  "page": "playlists",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"YourTube never adds, removes or reorders videos on\" needs 333px, has 1px",
+   "span.tip-text \"A video saved in two playlists appears once in you\" needs 427px, has 1px",
+   "span.tip-text \"A removed video stays here as “no longer in playli\" needs 420px, has 1px",
+   "span.tip-text \"Private playlists and Watch Later need a sign-in. \" needs 1643px, has 1px",
+   "span.tip-text \"Descriptions, chapters and captions enable search \" needs 1038px, has 1px",
+   "span.tip-text \"Separate areas such as Tech, Health and Personal. \" needs 820px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.actions \"Create\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "categories-768-light.png",
+  "page": "categories",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "search-768-light.png",
+  "page": "search",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Search titles, chapters, transcripts, AI summaries\" needs 768px, has 1px",
+   "span.tip-text \"Find pieces with similar meaning, even when they u\" needs 807px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "ask-768-light.png",
+  "page": "ask",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Include videos marked watched or skipped in the an\" needs 305px, has 1px",
+   "span.tip-text \"Answers use your videos' transcripts, slides, chap\" needs 648px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "help-768-light.png",
+  "page": "help",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Download a setup script, place it in the YourTube \" needs 1196px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-general-768-light.png",
+  "page": "settings-general",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Watch times use this speed by default; the Home pa\" needs 612px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\"",
+   "select \"Match this computer Light Dark\""
+  ],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-about-768-light.png",
+  "page": "settings-about",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Ratings favour videos that fit these interests.\" needs 238px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-routing-768-light.png",
+  "page": "settings-routing",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"A smaller or local model often works well for cate\" needs 1424px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\""
+  ],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-cloud-768-light.png",
+  "page": "settings-cloud",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-local-768-light.png",
+  "page": "settings-local",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Run models on your own machine with Ollama: free, \" needs 1018px, has 1px",
+   "span.tip-text \"Ask and Search → By meaning finds pieces by what t\" needs 1019px, has 1px",
+   "span.tip-text \"Never send anything to a cloud AI (Claude, Gemini \" needs 439px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\"",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\"",
+   "select \"480p (default, smaller downloads) 720p (small text\""
+  ],
+  "uneven_rows": [
+   "div.actions \"Model name Download\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-sync-768-light.png",
+  "page": "settings-sync",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Fetch descriptions, chapters and captions for up t\" needs 403px, has 1px",
+   "span.tip-text \"Descriptions are included with captions. Turn this\" needs 498px, has 1px",
+   "span.tip-text \"After each playlist sync, suggest categories for n\" needs 368px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-storage-768-light.png",
+  "page": "settings-storage",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-scoring-768-light.png",
+  "page": "settings-scoring",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Quality combines depth, time value and freshness. \" needs 560px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "video-panel-768-light.png",
+  "page": "video-panel",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.drawer-top \"↑ ↓ 117 of 277 Ask about this video Export note Op\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "ask-popup-768-light.png",
+  "page": "ask-popup",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "shortcuts-768-light.png",
+  "page": "shortcuts",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "task-panel-768-light.png",
+  "page": "task-panel",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "selection-bar-768-light.png",
+  "page": "selection-bar",
+  "width": 768,
+  "theme": "light",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.selbar \"2 selected Mark watched In progress Skip Unwatched\": heights 28/34"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "home-1280-light.png",
+  "page": "home",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "library-1280-light.png",
+  "page": "library",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 19 element(s), e.g. button[data-v=\"watch\"] > .c"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "knowledge-1280-light.png",
+  "page": "knowledge",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "playlists-1280-light.png",
+  "page": "playlists",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"YourTube never adds, removes or reorders videos on\" needs 333px, has 1px",
+   "span.tip-text \"A video saved in two playlists appears once in you\" needs 427px, has 1px",
+   "span.tip-text \"A removed video stays here as “no longer in playli\" needs 420px, has 1px",
+   "span.tip-text \"Private playlists and Watch Later need a sign-in. \" needs 1643px, has 1px",
+   "span.tip-text \"Descriptions, chapters and captions enable search \" needs 1038px, has 1px",
+   "span.tip-text \"Separate areas such as Tech, Health and Personal. \" needs 820px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.actions \"Create\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "categories-1280-light.png",
+  "page": "categories",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "search-1280-light.png",
+  "page": "search",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Search titles, chapters, transcripts, AI summaries\" needs 768px, has 1px",
+   "span.tip-text \"Find pieces with similar meaning, even when they u\" needs 807px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 12 element(s), e.g. .s-row:nth-child(4) > div > .tri-head > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "ask-1280-light.png",
+  "page": "ask",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Include videos marked watched or skipped in the an\" needs 305px, has 1px",
+   "span.tip-text \"Answers use your videos' transcripts, slides, chap\" needs 648px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "help-1280-light.png",
+  "page": "help",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Download a setup script, place it in the YourTube \" needs 1196px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "scrollable-region-focusable (serious): Scrollable region must have keyboard access — 6 element(s), e.g. .codeblock:nth-child(13) > pre"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-general-1280-light.png",
+  "page": "settings-general",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Watch times use this speed by default; the Home pa\" needs 612px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\"",
+   "select \"Match this computer Light Dark\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 2 element(s), e.g. select[data-change=\"speed\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-about-1280-light.png",
+  "page": "settings-about",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Ratings favour videos that fit these interests.\" needs 238px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-routing-1280-light.png",
+  "page": "settings-routing",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"A smaller or local model often works well for cate\" needs 1424px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 6 element(s), e.g. select[data-ai-route=\"provider\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-cloud-1280-light.png",
+  "page": "settings-cloud",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-local-1280-light.png",
+  "page": "settings-local",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Run models on your own machine with Ollama: free, \" needs 1018px, has 1px",
+   "span.tip-text \"Ask and Search → By meaning finds pieces by what t\" needs 1019px, has 1px",
+   "span.tip-text \"Never send anything to a cloud AI (Claude, Gemini \" needs 439px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\"",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\"",
+   "select \"480p (default, smaller downloads) 720p (small text\""
+  ],
+  "uneven_rows": [
+   "div.actions \"Model name Download\": heights 34/28"
+  ],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 2 element(s), e.g. .prov:nth-child(6) > .vb.vb-watch",
+   "select-name (critical): Select element must have an accessible name — 3 element(s), e.g. select[data-change=\"asr-model\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-sync-1280-light.png",
+  "page": "settings-sync",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Fetch descriptions, chapters and captions for up t\" needs 403px, has 1px",
+   "span.tip-text \"Descriptions are included with captions. Turn this\" needs 498px, has 1px",
+   "span.tip-text \"After each playlist sync, suggest categories for n\" needs 368px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-storage-1280-light.png",
+  "page": "settings-storage",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-scoring-1280-light.png",
+  "page": "settings-scoring",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Quality combines depth, time value and freshness. \" needs 560px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "video-panel-1280-light.png",
+  "page": "video-panel",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.drawer-top \"↑ ↓ 117 of 277 Ask about this video Export note Op\": heights 34/28"
+  ],
+  "axe": [
+   "aria-allowed-attr (critical): Elements must only use supported ARIA attributes — 1 element(s), e.g. iframe .ytmVideoInfoVideoTitle",
+   "aria-prohibited-attr (serious): Elements must only use permitted ARIA attributes — 1 element(s), e.g. iframe #movie_player",
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 19 element(s), e.g. button[data-v=\"watch\"] > .c"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "ask-popup-1280-light.png",
+  "page": "ask-popup",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "shortcuts-1280-light.png",
+  "page": "shortcuts",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "task-panel-1280-light.png",
+  "page": "task-panel",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 10 element(s), e.g. .row-main[data-id=\"6gjzCrOFETE\"][data-act=\"open\"] > .row-meta > .vb-watch.vb"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "selection-bar-1280-light.png",
+  "page": "selection-bar",
+  "width": 1280,
+  "theme": "light",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.selbar \"2 selected Mark watched In progress Skip Unwatched\": heights 28/34"
+  ],
+  "axe": [
+   "color-contrast (serious): Elements must meet minimum color contrast ratio thresholds — 19 element(s), e.g. button[data-v=\"watch\"] > .c"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "home-375-dark.png",
+  "page": "home",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "library-375-dark.png",
+  "page": "library",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427",
+   "span.cat-chip \"Physical Health\" right=460",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Communication skills\" right=401",
+   "span.cat-chip \"Physical Health\" right=401",
+   "span.cat-chip \"Dating advice\" right=383",
+   "span.cat-chip \"Self-improvement\" right=399",
+   "span.cat-chip \"Physical Health\" right=537",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Infotainment content\" right=378"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px",
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px",
+   "span.row-meta \"8.8 Watch Andrew Huberman and ATHLEAN-X™ · Physica\" needs 322px, has 217px",
+   "span.row-meta \"5.7 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"5.0 Skip I AM PARITOSH ANAND · Communication skill\" needs 233px, has 217px",
+   "span.row-meta \"4.5 Skip The Mindset Mentor Podcast · Communicatio\" needs 263px, has 217px",
+   "span.row-meta \"5.4 Skim Granimals Rehab & Wellness · Physical Hea\" needs 263px, has 217px",
+   "span.row-meta \"3.5 Skip TheMraadul and 3 more · Finance\" needs 233px, has 217px",
+   "span.row-meta \"6.2 Skim The Diary Of A CEO Clips · Dating advice\" needs 245px, has 217px",
+   "span.row-meta \"6.6 Watch Talk-Works Psychotherapy · Self-improvem\" needs 261px, has 217px",
+   "span.row-meta \"4.2 Skim Dr. Gaurav Garg Best Hair Transplant Surg\" needs 399px, has 217px",
+   "span.row-meta \"7.1 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"7.6 Skim Vaibhav Kadnar Explains · Infotainment co\" needs 240px, has 217px",
+   "span.row-meta \"4.2 Skip Chill Chicken Explains · Infotainment con\" needs 222px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "a.on \"To watch 277\" 113x32",
+   "a \"In progress 1\" 111x32",
+   "a \"Watched 0\" 95x32",
+   "a \"Everything 277\" 124x32",
+   "select \"All categories AI Anime Communication skills Datin\" 168x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 168x34",
+   "button.tip \"i Find videos by title, channel or notes.\" 18x18",
+   "input#q 235x34",
+   "select#v-sort \"Playlist order AI score Shortest first Longest fir\" 127x34",
+   "a 206x33",
+   "a 206x33",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26"
+  ],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip \"Skip 107\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.st",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "knowledge-375-dark.png",
+  "page": "knowledge",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "playlists-375-dark.png",
+  "page": "playlists",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"YourTube never adds, removes or reorders videos on\" needs 333px, has 1px",
+   "span.tip-text \"A video saved in two playlists appears once in you\" needs 427px, has 1px",
+   "span.tip-text \"A removed video stays here as “no longer in playli\" needs 420px, has 1px",
+   "span.tip-text \"Private playlists and Watch Later need a sign-in. \" needs 1643px, has 1px",
+   "span.tip-text \"Descriptions, chapters and captions enable search \" needs 1038px, has 1px",
+   "span.tip-text \"Separate areas such as Tech, Health and Personal. \" needs 820px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i YourTube never adds, removes or reorders videos \" 18x18",
+   "button.tip \"i A video saved in two playlists appears once in y\" 18x18",
+   "button.tip \"i A removed video stays here as “no longer in play\" 18x18",
+   "input#i-url 293x34",
+   "select#i-access \"Detect my browser login Use my Firefox login Use m\" 293x34",
+   "button#run.btn.btn-dark \"Sync\" 62x34",
+   "button.tip \"i Private playlists and Watch Later need a sign-in\" 18x18",
+   "button.tip \"i Descriptions, chapters and captions enable searc\" 18x18",
+   "a \"May 2026\" 317x22",
+   "a \"2026 - X300\" 317x22",
+   "a \"March 2026\" 317x22",
+   "button.tip \"i Separate areas such as Tech, Health and Personal\" 18x18",
+   "input 159x34",
+   "input#lib-new 240x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.actions \"Create\": heights 34/40"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "categories-375-dark.png",
+  "page": "categories",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 343x34",
+   "a \"2 videos\" 50x15",
+   "button.tip \"i When you ask the AI to propose categories, this \" 18x18",
+   "button.tip \"i Download captions for videos in this category, f\" 18x18",
+   "button.tip \"i Also read slides, whiteboards and code shown on \" 18x18",
+   "input 343x34",
+   "a \"11 videos\" 53x15",
+   "button.tip \"i When you ask the AI to propose categories, this \" 18x18",
+   "button.tip \"i Download captions for videos in this category, f\" 18x18",
+   "button.tip \"i Also read slides, whiteboards and code shown on \" 18x18",
+   "input 343x34",
+   "a \"4 videos\" 51x15",
+   "button.tip \"i When you ask the AI to propose categories, this \" 18x18",
+   "button.tip \"i Download captions for videos in this category, f\" 18x18",
+   "button.tip \"i Also read slides, whiteboards and code shown on \" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "search-375-dark.png",
+  "page": "search",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Search titles, chapters, transcripts, AI summaries\" needs 768px, has 1px",
+   "span.tip-text \"Find pieces with similar meaning, even when they u\" needs 807px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Search titles, chapters, transcripts, AI summari\" 18x18",
+   "button.tip \"i Find pieces with similar meaning, even when they\" 18x18",
+   "a \"Fetch details\" 75x15",
+   "button.tri-title \"Tanstack AI is here, lets explore\" 229x20"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "ask-375-dark.png",
+  "page": "ask",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Include videos marked watched or skipped in the an\" needs 305px, has 1px",
+   "span.tip-text \"Answers use your videos' transcripts, slides, chap\" needs 648px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "select \"All categories AI Anime Communication skills Datin\" 182x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 127x34",
+   "button.tip \"i Include videos marked watched or skipped in the \" 18x18",
+   "button.tip \"i Answers use your videos' transcripts, slides, ch\" 18x18",
+   "input#ahq 343x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "help-375-dark.png",
+  "page": "help",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Download a setup script, place it in the YourTube \" needs 1196px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Download a setup script, place it in the YourTub\" 18x18",
+   "a \"http://127.0.0.1:8765\" 135x17",
+   "a \"https://ollama.com\" 128x17"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "scrollable-region-focusable (serious): Scrollable region must have keyboard access — 9 element(s), e.g. .codeblock:nth-child(13) > pre"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-general-375-dark.png",
+  "page": "settings-general",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Watch times use this speed by default; the Home pa\" needs 612px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\" 293x34",
+   "select \"Match this computer Light Dark\" 293x34",
+   "button.tip \"i Watch times use this speed by default; the Home \" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\"",
+   "select \"Match this computer Light Dark\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 2 element(s), e.g. select[data-change=\"speed\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-about-375-dark.png",
+  "page": "settings-about",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Ratings favour videos that fit these interests.\" needs 238px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Ratings favour videos that fit these interests.\" 18x18",
+   "select#ai-lang \"English Hindi Gujarati Marathi Bengali Tamil Telug\" 293x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-routing-375-dark.png",
+  "page": "settings-routing",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"A smaller or local model often works well for cate\" needs 1424px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i A smaller or local model often works well for ca\" 18x18",
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\" 293x34",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\" 293x34",
+   "select#media-transcribe \"This computer Groq (add a key in Cloud AI) OpenAI \" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select#media-slides \"This computer Claude (Anthropic) (add a key in Clo\" 293x34",
+   "select \"None Gemini (Google)\" 293x34",
+   "select#media-embed \"This computer Gemini (Google) OpenAI (add a key in\" 293x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 6 element(s), e.g. select[data-ai-route=\"provider\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-cloud-375-dark.png",
+  "page": "settings-cloud",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-local-375-dark.png",
+  "page": "settings-local",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Run models on your own machine with Ollama: free, \" needs 1018px, has 1px",
+   "span.tip-text \"Ask and Search → By meaning finds pieces by what t\" needs 1019px, has 1px",
+   "span.tip-text \"Never send anything to a cloud AI (Claude, Gemini \" needs 439px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Run models on your own machine with Ollama: free\" 18x18",
+   "a \"Setup guide and downloads →\" 188x16",
+   "input#local-model 260x34",
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\" 293x34",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\" 293x34",
+   "select \"480p (default, smaller downloads) 720p (small text\" 293x34",
+   "button.tip \"i Ask and Search → By meaning finds pieces by what\" 18x18",
+   "button.tip \"i Never send anything to a cloud AI (Claude, Gemin\" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\"",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\"",
+   "select \"480p (default, smaller downloads) 720p (small text\""
+  ],
+  "uneven_rows": [
+   "div.actions \"Model name Download\": heights 34/40"
+  ],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 3 element(s), e.g. select[data-change=\"asr-model\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-sync-375-dark.png",
+  "page": "settings-sync",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Fetch descriptions, chapters and captions for up t\" needs 403px, has 1px",
+   "span.tip-text \"Descriptions are included with captions. Turn this\" needs 498px, has 1px",
+   "span.tip-text \"After each playlist sync, suggest categories for n\" needs 368px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Fetch descriptions, chapters and captions for up\" 18x18",
+   "button.tip \"i Descriptions are included with captions. Turn th\" 18x18",
+   "button.tip \"i After each playlist sync, suggest categories for\" 18x18"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-storage-375-dark.png",
+  "page": "settings-storage",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-scoring-375-dark.png",
+  "page": "settings-scoring",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Quality combines depth, time value and freshness. \" needs 560px, has 1px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "button.tip \"i Quality combines depth, time value and freshness\" 18x18",
+   "input#formula-depth 293x34",
+   "input#formula-value 293x34",
+   "input#formula-freshness 293x34",
+   "input#formula-interest_penalty 293x34",
+   "input#formula-interest_bonus 293x34"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "video-panel-375-dark.png",
+  "page": "video-panel",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427",
+   "span.cat-chip \"Physical Health\" right=460",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Communication skills\" right=401",
+   "span.cat-chip \"Physical Health\" right=401",
+   "span.cat-chip \"Dating advice\" right=383",
+   "span.cat-chip \"Self-improvement\" right=399",
+   "span.cat-chip \"Physical Health\" right=537",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Infotainment content\" right=378"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px",
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px",
+   "span.row-meta \"8.8 Watch Andrew Huberman and ATHLEAN-X™ · Physica\" needs 322px, has 217px",
+   "span.row-meta \"5.7 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"5.0 Skip I AM PARITOSH ANAND · Communication skill\" needs 233px, has 217px",
+   "span.row-meta \"4.5 Skip The Mindset Mentor Podcast · Communicatio\" needs 263px, has 217px",
+   "span.row-meta \"5.4 Skim Granimals Rehab & Wellness · Physical Hea\" needs 263px, has 217px",
+   "span.row-meta \"3.5 Skip TheMraadul and 3 more · Finance\" needs 233px, has 217px",
+   "span.row-meta \"6.2 Skim The Diary Of A CEO Clips · Dating advice\" needs 245px, has 217px",
+   "span.row-meta \"6.6 Watch Talk-Works Psychotherapy · Self-improvem\" needs 261px, has 217px",
+   "span.row-meta \"4.2 Skim Dr. Gaurav Garg Best Hair Transplant Surg\" needs 399px, has 217px",
+   "span.row-meta \"7.1 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"7.6 Skim Vaibhav Kadnar Explains · Infotainment co\" needs 240px, has 217px",
+   "span.row-meta \"4.2 Skip Chill Chicken Explains · Infotainment con\" needs 222px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "a.on \"To watch 277\" 113x32",
+   "a \"In progress 1\" 111x32",
+   "a \"Watched 0\" 95x32",
+   "a \"Everything 277\" 124x32",
+   "select \"All categories AI Anime Communication skills Datin\" 168x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 168x34",
+   "button.tip \"i Find videos by title, channel or notes.\" 18x18",
+   "input#q 235x34",
+   "select#v-sort \"Playlist order AI score Shortest first Longest fir\" 127x34",
+   "a 206x33",
+   "a 206x33",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26"
+  ],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip.on \"All 277\"",
+   "a overlaps button.chip \"Skip 107\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.st",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.drawer-top \"↑ ↓ 117 of 277 Ask about this video Export note Op\": heights 34/52"
+  ],
+  "axe": [
+   "aria-allowed-attr (critical): Elements must only use supported ARIA attributes — 1 element(s), e.g. iframe .ytmVideoInfoVideoTitle",
+   "aria-prohibited-attr (serious): Elements must only use permitted ARIA attributes — 1 element(s), e.g. iframe #movie_player"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "ask-popup-375-dark.png",
+  "page": "ask-popup",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "shortcuts-375-dark.png",
+  "page": "shortcuts",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "task-panel-375-dark.png",
+  "page": "task-panel",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427"
+  ],
+  "cut_off_text": [
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "input 217x34",
+   "input 75x34",
+   "select \"1× 1.25× 1.5× 1.75× 2×\" 80x34",
+   "input 217x34",
+   "select \"Any category AI Anime Communication skills Dating \" 182x34",
+   "select \"Playlist order Shortest first Longest first Unfini\" 144x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "a 206x33"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "selection-bar-375-dark.png",
+  "page": "selection-bar",
+  "width": 375,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [
+   "span.cat-chip \"Mental Health\" right=427",
+   "span.cat-chip \"Physical Health\" right=460",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Communication skills\" right=401",
+   "span.cat-chip \"Physical Health\" right=401",
+   "span.cat-chip \"Dating advice\" right=383",
+   "span.cat-chip \"Self-improvement\" right=399",
+   "span.cat-chip \"Physical Health\" right=537",
+   "span.cat-chip \"Finance\" right=385",
+   "span.cat-chip \"Infotainment content\" right=378"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px",
+   "span.row-meta \"7.0 Skim KnowSense and SimpleMindMap · Mental Heal\" needs 289px, has 217px",
+   "span.row-meta \"8.8 Watch Andrew Huberman and ATHLEAN-X™ · Physica\" needs 322px, has 217px",
+   "span.row-meta \"5.7 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"5.0 Skip I AM PARITOSH ANAND · Communication skill\" needs 233px, has 217px",
+   "span.row-meta \"4.5 Skip The Mindset Mentor Podcast · Communicatio\" needs 263px, has 217px",
+   "span.row-meta \"5.4 Skim Granimals Rehab & Wellness · Physical Hea\" needs 263px, has 217px",
+   "span.row-meta \"3.5 Skip TheMraadul and 3 more · Finance\" needs 233px, has 217px",
+   "span.row-meta \"6.2 Skim The Diary Of A CEO Clips · Dating advice\" needs 245px, has 217px",
+   "span.row-meta \"6.6 Watch Talk-Works Psychotherapy · Self-improvem\" needs 261px, has 217px",
+   "span.row-meta \"4.2 Skim Dr. Gaurav Garg Best Hair Transplant Surg\" needs 399px, has 217px",
+   "span.row-meta \"7.1 Skim Masters' Union University · Finance\" needs 247px, has 217px",
+   "span.row-meta \"7.6 Skim Vaibhav Kadnar Explains · Infotainment co\" needs 240px, has 217px",
+   "span.row-meta \"4.2 Skip Chill Chicken Explains · Infotainment con\" needs 222px, has 217px"
+  ],
+  "small_targets": [
+   "a.logo 26x26",
+   "button#theme-btn.btn.icon-btn.bar-icon 36x34",
+   "a#gsearch-btn.btn.icon-btn.bar-icon 36x34",
+   "a#settings-btn.btn.icon-btn.bar-icon 36x34",
+   "a#help-btn.btn.icon-btn.bar-icon 36x34",
+   "a.on \"To watch 277\" 113x32",
+   "a \"In progress 1\" 111x32",
+   "a \"Watched 0\" 95x32",
+   "a \"Everything 277\" 124x32",
+   "select \"All categories AI Anime Communication skills Datin\" 168x34",
+   "select \"All playlists May 2026 2026 - X300 March 2026\" 168x34",
+   "button.tip \"i Find videos by title, channel or notes.\" 18x18",
+   "input#q 235x34",
+   "select#v-sort \"Playlist order AI score Shortest first Longest fir\" 127x34",
+   "select \"Move to… AI Anime Communication skills Dating advi\" 180x34",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26",
+   "button.st 26x26"
+  ],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.selbar \"2 selected Mark watched In progress Skip Unwatched\": heights 40/34"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "home-768-dark.png",
+  "page": "home",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "library-768-dark.png",
+  "page": "library",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "knowledge-768-dark.png",
+  "page": "knowledge",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "playlists-768-dark.png",
+  "page": "playlists",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"YourTube never adds, removes or reorders videos on\" needs 333px, has 1px",
+   "span.tip-text \"A video saved in two playlists appears once in you\" needs 427px, has 1px",
+   "span.tip-text \"A removed video stays here as “no longer in playli\" needs 420px, has 1px",
+   "span.tip-text \"Private playlists and Watch Later need a sign-in. \" needs 1643px, has 1px",
+   "span.tip-text \"Descriptions, chapters and captions enable search \" needs 1038px, has 1px",
+   "span.tip-text \"Separate areas such as Tech, Health and Personal. \" needs 820px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.actions \"Create\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "categories-768-dark.png",
+  "page": "categories",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "search-768-dark.png",
+  "page": "search",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Search titles, chapters, transcripts, AI summaries\" needs 768px, has 1px",
+   "span.tip-text \"Find pieces with similar meaning, even when they u\" needs 807px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "ask-768-dark.png",
+  "page": "ask",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Include videos marked watched or skipped in the an\" needs 305px, has 1px",
+   "span.tip-text \"Answers use your videos' transcripts, slides, chap\" needs 648px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "help-768-dark.png",
+  "page": "help",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Download a setup script, place it in the YourTube \" needs 1196px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-general-768-dark.png",
+  "page": "settings-general",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Watch times use this speed by default; the Home pa\" needs 612px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\"",
+   "select \"Match this computer Light Dark\""
+  ],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-about-768-dark.png",
+  "page": "settings-about",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Ratings favour videos that fit these interests.\" needs 238px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-routing-768-dark.png",
+  "page": "settings-routing",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"A smaller or local model often works well for cate\" needs 1424px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\""
+  ],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-cloud-768-dark.png",
+  "page": "settings-cloud",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-local-768-dark.png",
+  "page": "settings-local",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Run models on your own machine with Ollama: free, \" needs 1018px, has 1px",
+   "span.tip-text \"Ask and Search → By meaning finds pieces by what t\" needs 1019px, has 1px",
+   "span.tip-text \"Never send anything to a cloud AI (Claude, Gemini \" needs 439px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\"",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\"",
+   "select \"480p (default, smaller downloads) 720p (small text\""
+  ],
+  "uneven_rows": [
+   "div.actions \"Model name Download\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-sync-768-dark.png",
+  "page": "settings-sync",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Fetch descriptions, chapters and captions for up t\" needs 403px, has 1px",
+   "span.tip-text \"Descriptions are included with captions. Turn this\" needs 498px, has 1px",
+   "span.tip-text \"After each playlist sync, suggest categories for n\" needs 368px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-storage-768-dark.png",
+  "page": "settings-storage",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-scoring-768-dark.png",
+  "page": "settings-scoring",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Quality combines depth, time value and freshness. \" needs 560px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "video-panel-768-dark.png",
+  "page": "video-panel",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.drawer-top \"↑ ↓ 117 of 277 Ask about this video Export note Op\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "ask-popup-768-dark.png",
+  "page": "ask-popup",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "shortcuts-768-dark.png",
+  "page": "shortcuts",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "task-panel-768-dark.png",
+  "page": "task-panel",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "selection-bar-768-dark.png",
+  "page": "selection-bar",
+  "width": 768,
+  "theme": "dark",
+  "sideways_scroll": 838,
+  "off_screen": [
+   "path right=779",
+   "path right=783",
+   "circle right=827",
+   "path right=822"
+  ],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.selbar \"2 selected Mark watched In progress Skip Unwatched\": heights 28/34"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "home-1280-dark.png",
+  "page": "home",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "library-1280-dark.png",
+  "page": "library",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "knowledge-1280-dark.png",
+  "page": "knowledge",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "playlists-1280-dark.png",
+  "page": "playlists",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"YourTube never adds, removes or reorders videos on\" needs 333px, has 1px",
+   "span.tip-text \"A video saved in two playlists appears once in you\" needs 427px, has 1px",
+   "span.tip-text \"A removed video stays here as “no longer in playli\" needs 420px, has 1px",
+   "span.tip-text \"Private playlists and Watch Later need a sign-in. \" needs 1643px, has 1px",
+   "span.tip-text \"Descriptions, chapters and captions enable search \" needs 1038px, has 1px",
+   "span.tip-text \"Separate areas such as Tech, Health and Personal. \" needs 820px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.actions \"Create\": heights 34/28"
+  ],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "categories-1280-dark.png",
+  "page": "categories",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px",
+   "span.tip-text \"When you ask the AI to propose categories, this on\" needs 713px, has 1px",
+   "span.tip-text \"Download captions for videos in this category, for\" needs 762px, has 1px",
+   "span.tip-text \"Also read slides, whiteboards and code shown on sc\" needs 647px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "search-1280-dark.png",
+  "page": "search",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Search titles, chapters, transcripts, AI summaries\" needs 768px, has 1px",
+   "span.tip-text \"Find pieces with similar meaning, even when they u\" needs 807px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "ask-1280-dark.png",
+  "page": "ask",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Include videos marked watched or skipped in the an\" needs 305px, has 1px",
+   "span.tip-text \"Answers use your videos' transcripts, slides, chap\" needs 648px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "help-1280-dark.png",
+  "page": "help",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Download a setup script, place it in the YourTube \" needs 1196px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [
+   "scrollable-region-focusable (serious): Scrollable region must have keyboard access — 6 element(s), e.g. .codeblock:nth-child(13) > pre"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-general-1280-dark.png",
+  "page": "settings-general",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Watch times use this speed by default; the Home pa\" needs 612px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"1× (normal) 1.25× 1.5× 1.75× 2×\"",
+   "select \"Match this computer Light Dark\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 2 element(s), e.g. select[data-change=\"speed\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-about-1280-dark.png",
+  "page": "settings-about",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Ratings favour videos that fit these interests.\" needs 238px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-routing-1280-dark.png",
+  "page": "settings-routing",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"A smaller or local model often works well for cate\" needs 1424px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Off (keywords only) Claude (Anthropic) (not set up\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as default (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\"",
+   "select \"Same as ratings (Local: Ollama) Claude (Anthropic)\""
+  ],
+  "uneven_rows": [],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 6 element(s), e.g. select[data-ai-route=\"provider\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-cloud-1280-dark.png",
+  "page": "settings-cloud",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-local-1280-dark.png",
+  "page": "settings-local",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Run models on your own machine with Ollama: free, \" needs 1018px, has 1px",
+   "span.tip-text \"Ask and Search → By meaning finds pieces by what t\" needs 1019px, has 1px",
+   "span.tip-text \"Never send anything to a cloud AI (Claude, Gemini \" needs 439px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [
+   "select \"Auto: large-v3-turbo on a GPU, small on the CPU la\"",
+   "select \"Same as the text model (qwen3.5:4b) qwen3-embeddin\"",
+   "select \"480p (default, smaller downloads) 720p (small text\""
+  ],
+  "uneven_rows": [
+   "div.actions \"Model name Download\": heights 34/28"
+  ],
+  "axe": [
+   "select-name (critical): Select element must have an accessible name — 3 element(s), e.g. select[data-change=\"asr-model\"]"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "settings-sync-1280-dark.png",
+  "page": "settings-sync",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Fetch descriptions, chapters and captions for up t\" needs 403px, has 1px",
+   "span.tip-text \"Descriptions are included with captions. Turn this\" needs 498px, has 1px",
+   "span.tip-text \"After each playlist sync, suggest categories for n\" needs 368px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-storage-1280-dark.png",
+  "page": "settings-storage",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "settings-scoring-1280-dark.png",
+  "page": "settings-scoring",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Quality combines depth, time value and freshness. \" needs 560px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "video-panel-1280-dark.png",
+  "page": "video-panel",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [
+   "button.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a.btn-text overlaps a",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.btn.btn-sm \"Skip the 106 AI skips\"",
+   "a overlaps button.row-main \"Goated Problem Solving - Cheating, Morality, Educa\"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Understanding & Controlling Aggression | Huberman \"",
+   "a overlaps button.row-main \"Complete n8n Masterclass [Updated for 2026]: Build\""
+  ],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.drawer-top \"↑ ↓ 117 of 277 Ask about this video Export note Op\": heights 34/28"
+  ],
+  "axe": [
+   "aria-allowed-attr (critical): Elements must only use supported ARIA attributes — 1 element(s), e.g. iframe .ytmVideoInfoVideoTitle",
+   "aria-prohibited-attr (serious): Elements must only use permitted ARIA attributes — 1 element(s), e.g. iframe #movie_player"
+  ],
+  "console": []
+ },
+ {
+  "screenshot": "ask-popup-1280-dark.png",
+  "page": "ask-popup",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "shortcuts-1280-dark.png",
+  "page": "shortcuts",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "task-panel-1280-dark.png",
+  "page": "task-panel",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [],
+  "axe": [],
+  "console": []
+ },
+ {
+  "screenshot": "selection-bar-1280-dark.png",
+  "page": "selection-bar",
+  "width": 1280,
+  "theme": "dark",
+  "sideways_scroll": 0,
+  "off_screen": [],
+  "cut_off_text": [
+   "span.tip-text \"Find videos by title, channel or notes.\" needs 198px, has 1px"
+  ],
+  "small_targets": [],
+  "overlapping": [],
+  "unlabelled_fields": [],
+  "uneven_rows": [
+   "div.selbar \"2 selected Mark watched In progress Skip Unwatched\": heights 28/34"
+  ],
+  "axe": [],
+  "console": []
+ }
+]
