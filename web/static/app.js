@@ -27,6 +27,7 @@ const JOB_TEXT = {
   history: ['Reading your YouTube history…', 'YouTube history checked', 'Reading the history failed. See the log.'],
   archive: ['Archiving playlist and freeing storage…', 'Playlist archived', 'Archiving the playlist failed. See the log.'],
   prune: ['Dropping vectors of other embedding models…', 'Old vectors dropped', 'Dropping old vectors failed. See the log.'],
+  accuracy: ['Gemini is watching the videos to check their summaries…', 'Accuracy check finished', 'Accuracy check stopped or failed. See the log.'],
   backup: ['Backing up the library…', 'Library backup created', 'Library backup failed. See the log.'],
 };
 const DETAIL_LABEL = { done: 'Transcript', no_captions: 'No captions', music: 'Music, no transcript', unavailable: 'Unavailable', failed: 'Failed, will retry' };
@@ -1338,6 +1339,7 @@ async function taskFinished(t) {
   const text = JOB_TEXT[t.kind] || JOB_TEXT.sync;
   if (['details', 'sync', 'asr', 'visual', 'remove'].includes(t.kind)) { S.detailCache = {}; S.asrPlan = null; S.visPlan = null; }  // transcripts or slides changed
   if (t.kind === 'summarize' || t.kind === 'remove') S.summaryCache = {};
+  if (t.kind === 'accuracy') { S.accuracy = {}; S.accuracyAll = undefined; }
   if (['course', 'summarize', 'remove'].includes(t.kind)) { S.courses = {}; S.paths = {}; }
   if (['summarize', 'knowledge', 'remove'].includes(t.kind)) { S.knowledge.list = null; S.knowledge.pages = {}; }
   if (!S.data.job.running) S.busy = {};
@@ -2322,7 +2324,7 @@ function settingsNav(cur) {
     local: 'Check local models and tools available on this computer.',
     sync: 'Choose what YourTube fetches when playlists are synced.',
     storage: 'See what YourTube keeps on this computer, and manage backups, caches and exports.',
-    scoring: 'Adjust how video ratings weigh depth, value, freshness and fit.'
+    scoring: 'Adjust how video ratings weigh depth, value, freshness and fit, and check how accurate the AI is.'
   };
   return `<div class="eyebrow">Settings</div><h1 class="display">Settings<em>${SETTINGS_PAGES.find(([k]) => k === cur)?.[1] || 'General'}</em></h1>
     <p class="lede">${descriptions[cur] || descriptions.general}</p>
@@ -2331,7 +2333,7 @@ function settingsNav(cur) {
 function settingsContent(section) {
   if (section === 'general') return viewGeneral() + '</div></div>';
   if (section === 'about') return viewAbout() + '</div></div>';
-  if (section === 'scoring') return viewScoring() + '</div></div>';
+  if (section === 'scoring') return viewScoring() + accuracyCard() + '</div></div>';
   if (section === 'sync') return viewSyncSettings() + '</div></div>';
   if (section === 'storage') return viewStorage() + '</div></div>';
   const ai = viewAI();
@@ -3157,6 +3159,52 @@ function viewPath(id) {
         <ol class="course-parts" start="${items.indexOf(group[0]) + 1}">${group.map(row).join('')}</ol></section>`;
     }).join('')}`;
 }
+// Accuracy check (accuracy.py): Gemini watches the video and judges what the summary and rating say
+const VERDICT_TEXT = { correct: ['Right', 'acc-ok'], partly: ['Partly', 'acc-partly'], wrong: ['Wrong', 'acc-wrong'], not_in_video: ['Not in video', 'acc-wrong'] };
+async function loadAccuracy(id) {
+  S.accuracy ||= {};
+  if (S.accuracy[id] !== undefined) return;
+  S.accuracy[id] = 'loading';
+  try { S.accuracy[id] = (await api(`/api/accuracy?id=${encodeURIComponent(id)}`)).latest[id] || null; } catch (e) { S.accuracy[id] = null; }
+  if (shownVideo() === id && $('#d-accuracy')) $('#d-accuracy').innerHTML = accuracyBox(byId(id));
+}
+function accuracyBox(v) {
+  if (isSample(v.video_id)) return '';
+  const a = (S.accuracy || {})[v.video_id];
+  if (a === undefined) { loadAccuracy(v.video_id); return ''; }
+  const btn = label => `<button class="btn-text" style="padding:0;height:auto" data-act="accuracy-one" data-id="${esc(v.video_id)}" data-job-btn>${label}</button>`;
+  if (!a || a === 'loading') return `<div class="kv-line">How accurate is this? ${btn('Check with Gemini')} ${tip('Gemini watches the video on YouTube and checks 5 statements from the summary and rating: right, partly right or wrong, with what the video actually says. Needs a Gemini key; sends the video link and the statements to Google.')}</div>`;
+  const r = a.result || {};
+  return `<details class="acc" ${keepOpen('accuracy')}><summary>Accuracy check: <b>${a.score ?? '?'}% right</b> <span class="faint">· judged by ${esc(a.judge)} · ${fmtDate(a.created_at)}</span></summary>
+    <ul class="acc-list">${(r.statements || []).map(x => { const [label, cls] = VERDICT_TEXT[x.verdict] || ['?', '']; return `<li><span class="acc-tag ${cls}">${label}</span>
+      <div><div>${esc(x.text)} <span class="faint">(${esc(x.kind)}${x.t != null ? ` · ${clock(x.t)}${x.time_ok === false && x.actual_time ? `, really ${esc(x.actual_time)}` : ''}` : ''})</span></div>
+      ${x.evidence ? `<div class="faint">${esc(x.evidence)}</div>` : ''}</div></li>`; }).join('')}</ul>
+    ${(r.missed || []).length ? `<div class="field-label">Not in the summary</div><ul class="bullets">${r.missed.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+    <div class="kv-line">${btn('Check again')}</div></details>`;
+}
+async function startAccuracy(body, what) {
+  let est;
+  try { est = await api('/api/accuracy/estimate', body); } catch (e) { return toast(e.message, true); }
+  const cost = est.cost == null ? 'cost unknown' : est.cost === 0 ? 'free' : `about $${est.cost.toFixed(2)}`;
+  if (!confirm(`Check ${plural(est.videos, 'video')} with ${est.judge}?\n\nSends each video's YouTube link and 5 statements from its summary and rating to Google Gemini. About ${tokens(est.tokens_in)} tokens in, ${cost}. Takes 1–3 minutes a video.`)) return;
+  try { await queued(await api('/api/accuracy', { ids: est.ids }), what); } catch (e) { toast(e.message, true); }
+}
+async function loadAccuracyAll() {
+  S.accuracyAll = 'loading';
+  try { S.accuracyAll = await api('/api/accuracy'); } catch (e) { S.accuracyAll = { error: e.message }; }
+  if (route() === 'settings/scoring') refresh();
+}
+function accuracyCard() {
+  const A = S.accuracyAll;
+  if (A === undefined) loadAccuracyAll();
+  const rows = A && A.models ? A.models : [];
+  return `<section class="section card"><h2 class="h">How accurate is the AI?</h2>
+    <p class="hint">Gemini watches a video on YouTube and checks 5 statements from its summary and rating against it. The score counts right as 1 and partly right as ½. Small local models usually score lower than cloud models.</p>
+    ${!A || A === 'loading' ? '<p class="note">Loading…</p>' : A.error ? `<p class="note">Couldn't load: ${esc(A.error)}</p>`
+      : rows.length ? `<table class="tbl"><thead><tr><th>Model that wrote the notes</th><th>Videos checked</th><th>Right</th></tr></thead><tbody>${rows.map(m => `<tr><td>${esc(m.model)}</td><td>${m.videos}</td><td><b>${m.score}%</b></td></tr>`).join('')}</tbody></table>`
+      : '<p class="note">No checks yet.</p>'}
+    <div class="actions"><button class="btn btn-sm" data-act="accuracy-random" data-job-btn>Check 5 random short videos</button></div></section>`;
+}
 function drawerSummary(v) {
   const result = S.summaryCache[v.video_id];
   if (result === 'loading' || result === undefined) return '<div class="kv-line">Loading summary…</div>';
@@ -3179,7 +3227,8 @@ function drawerSummary(v) {
     ${s.takeaways?.length ? `<div class="field-label">Takeaways</div><ul>${s.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${Object.entries(grouped).map(([kind, items]) => `<div class="field-label">${esc(relationLabel[kind] || kind)}</div><ul>${items.map(x => `<li><button class="btn-text" data-act="open" data-id="${esc(x.video_id)}">${esc(x.video_id)}</button> · ${esc(x.why)}</li>`).join('')}</ul>`).join('')}
     ${(s.learn_more?.searches || []).length ? `<div class="field-label">YouTube searches</div><ul>${s.learn_more.searches.map(x => `<li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.query || '')}" target="_blank" rel="noopener">${esc(x.query)}</a> · ${esc(x.why)}</li>`).join('')}</ul>` : ''}
-    <div class="kv-line">${esc(s.model || '')}${s.checked ? ` · Checked against the transcript${s.checked.fixed || s.checked.dropped || s.checked.added
+    <div id="d-accuracy">${accuracyBox(v)}</div>
+    <div class="kv-line">${esc(s.model || '')}${s.checked && 'fixed' in s.checked ? ` · Checked against the transcript${s.checked.fixed || s.checked.dropped || s.checked.added
       ? `: ${[[s.checked.fixed, 'fixed'], [s.checked.dropped, 'removed'], [s.checked.added, 'added']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')}` : ', all right'}` : ''}</div></section>`;
 }
 async function loadSummary(id) {
@@ -3562,6 +3611,8 @@ document.addEventListener('click', async e => {
     case 'rate-one': startRate([id]); break;
     case 'rate-sel': { const r = newOnly([...S.sel], x => byId(x)?.rating, 'rated', 'Rate'); if (r) startRate(r.ids, r.note); break; }
     case 'summarize-one': startSummary([id]); break;
+    case 'accuracy-one': startAccuracy({ ids: [id] }, 'Accuracy check'); break;
+    case 'accuracy-random': startAccuracy({ random: 5 }, 'Accuracy check'); break;
     case 'redo-language': {
       const o = S.data.other_language || {}, note = `These were made in another language; redo them in ${S.data.ai.language || 'English'}.\n\n`;
       if (o.summaries?.length) await startSummary(o.summaries, note);
