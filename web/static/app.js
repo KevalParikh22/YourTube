@@ -45,7 +45,7 @@ const S = {
   view: { status: 'todo', cat: '', src: '', q: '', sort: 'order' },
   sel: new Set(), limit: 150, visible: [],
   plan: { mins: +store.get('ytkb.plan.mins') || 60, days: +store.get('ytkb.plan.days') || 5 },
-  session: { cat: '', mins: 45, order: 'order' },
+  session: { cat: '', mins: 45, order: 'value' },
   ingest: { url: '', access: store.get('ytkb.access') || 'auto', cookies: store.get('ytkb.cookies') || '' },
   ai: { provider: null, key: '', models: {} },
   statusUndo: [],
@@ -502,7 +502,7 @@ function renderList() {
       : `<div class="empty">Nothing here${q ? ' matches your search' : ''}.</div>`}
     ${list.length > S.limit ? `<div class="more"><button class="btn" data-act="more">Show ${Math.min(50, list.length - S.limit)} more</button></div>` : ''}`;
 }
-function row(v) {
+function row(v, extra = '') {
   const d = v.duration_seconds || 0;
   const meta = [esc(v.channel || 'Unknown channel'), S.view.cat ? '' : `<span class="cat-chip" title="${esc(v.category)}">${esc(v.category)}</span>`,
     isGone(v, S.view.src) ? '<span class="gone">no longer in playlist</span>' : '', v.notes ? 'has notes' : '',
@@ -514,7 +514,7 @@ function row(v) {
     <input type="checkbox" class="pick" data-act="pick" data-id="${esc(v.video_id)}" ${S.sel.has(v.video_id) ? 'checked' : ''} aria-label="Select">
     <button class="st" data-act="cycle" data-id="${esc(v.video_id)}" title="${STATUS_LABEL[v.status]}. Click to change." aria-label="Status: ${STATUS_LABEL[v.status]}">${statusIcon(v.status)}</button>
     <button class="thumb-btn" data-act="open" data-id="${esc(v.video_id)}" tabindex="-1" aria-hidden="true">${thumb(v)}</button>
-    <div class="row-c"><button class="row-main" data-act="open" data-id="${esc(v.video_id)}"><span class="row-title">${esc(v.title)}</span><span class="row-meta">${v.rating ? badge(v) + ' ' : ''}${meta}</span></button>${sugLine(v)}</div>
+    <div class="row-c"><button class="row-main" data-act="open" data-id="${esc(v.video_id)}"><span class="row-title">${esc(v.title)}</span><span class="row-meta">${v.rating ? badge(v) + ' ' : ''}${meta}</span></button>${extra}${sugLine(v)}</div>
     <span class="row-time">${d ? fmt(d / S.speed) : '—'}${d && S.speed !== 1 ? `<small>${fmt(d)} at 1×</small>` : ''}</span>
   </li>`;
 }
@@ -577,13 +577,33 @@ function selBar() {
   </div>`;
 }
 
+const SESSION_ORDERS = [['value', 'Best value'], ['order', 'Playlist order'], ['shortest', 'Shortest first'], ['longest', 'Longest first'], ['progress', 'Unfinished first']];
+function sessionCard(session) {
+  const { picked, used } = session, save = verdictSavings();
+  const orderName = (SESSION_ORDERS.find(([k]) => k === S.session.order) || SESSION_ORDERS[0])[1];
+  return `<section class="section home-card">
+    <div class="goal-head"><h2 class="h">Today's session</h2><span class="grow"></span>
+      <details class="sess-change" ${keepOpen('sess-change')}><summary>${S.session.mins} min · ${esc(S.session.cat || 'Any category')} · ${orderName}</summary>
+        <div class="form-row" style="margin-top:10px">
+          <label class="field">Minutes<input type="number" min="5" step="5" value="${S.session.mins}" data-change="s-mins" aria-label="Session minutes"></label>
+          <label class="field">Category<select data-change="s-cat" aria-label="Category"><option value="">Any category</option>${categoryNames().map(c => `<option value="${esc(c)}" ${S.session.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+          <label class="field">Order<select data-change="s-order" aria-label="Order">${SESSION_ORDERS.map(([k, l]) => `<option value="${k}" ${S.session.order === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </div></details></div>
+    ${save.seconds >= 60 ? `<p class="note sess-save">AI verdicts save you <b>${fmt(save.seconds / S.speed)}</b> of what is left${save.skips.length
+      ? ` · <button class="btn-text" style="padding:0;height:auto" data-act="accept-skips" data-ids="${esc(save.skips.map(v => v.video_id).join(','))}">Skip the ${plural(save.skips.length, 'AI skip')}</button>` : ''}${S.statusUndo.length
+      ? ` · <button class="btn-text" style="padding:0;height:auto" data-act="status-undo">Undo</button>` : ''}</p>` : ''}
+    <div style="margin-top:12px"><div class="note">${plural(picked.length, 'video')} · ${fmt(used)} of ${S.session.mins}m</div><div class="meter"><i style="width:${Math.min(100, used / (S.session.mins * 60) * 100)}%"></i></div>
+      ${picked.length ? `<ul class="rows">${picked.map(v => row(v, session.value ? sessionNote(v) : '')).join('')}</ul><div class="actions">${playLinks(picked)} <button class="btn btn-sm" data-act="session-done" data-ids="${esc(picked.map(v => v.video_id).join(','))}">Mark all watched</button></div>`
+        : `<p class="note" style="margin-top:12px">${session.pool ? 'No single video fits. Try more minutes or a faster speed.' : 'Nothing left to watch here.'}</p>`}</div>
+  </section>`;
+}
 function viewHome() {
   const p = S.plan, perDay = Math.max(5, p.mins) * 60, days = Math.min(7, Math.max(1, p.days));
   const finish = studyDays => {
     return studyFinish(studyDays, days);
   };
   const all = stats(videos()), allDays = Math.ceil(all.rem / S.speed / perDay);
-  const session = buildSession(), used = session.picked.reduce((a, v) => a + v.duration_seconds / S.speed, 0);
+  const session = buildSession();
   const inProgress = videos().filter(v => v.status === 'in_progress').slice(0, 5);
   const rated = videos().filter(v => v.rating);
   const picks = videos().filter(v => v.status === 'unwatched' && v.rating?.verdict === 'watch')
@@ -612,22 +632,11 @@ function viewHome() {
 
   ${inSample() ? '' : getStarted()}
   ${nextLessonCard(true)}
+  ${sessionCard(session)}
   ${watchedCard()}
   ${goalsCard()}
   ${reviewCard()}
   ${digestCard()}
-
-  <section class="section home-card">
-    <h2 class="h">Today's session</h2>
-    <div class="form-row" style="margin-top:12px">
-      <label class="field">Minutes<input type="number" min="5" step="5" value="${S.session.mins}" data-change="s-mins" aria-label="Session minutes"></label>
-      <label class="field">Category<select data-change="s-cat" aria-label="Category"><option value="">Any category</option>${categoryNames().map(c => `<option value="${esc(c)}" ${S.session.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-      <label class="field">Order<select data-change="s-order" aria-label="Order">${[['order', 'Playlist order'], ['shortest', 'Shortest first'], ['longest', 'Longest first'], ['progress', 'Unfinished first']].map(([k, l]) => `<option value="${k}" ${S.session.order === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    </div>
-    <div style="margin-top:16px"><div class="note">${plural(session.picked.length, 'video')} · ${fmt(used)} of ${S.session.mins}m</div><div class="meter"><i style="width:${Math.min(100, used / (S.session.mins * 60) * 100)}%"></i></div>
-      ${session.picked.length ? `<ul class="rows">${session.picked.map(row).join('')}</ul><div class="actions">${playLinks(session.picked)} <button class="btn btn-sm" data-act="session-done" data-ids="${esc(session.picked.map(v => v.video_id).join(','))}">Mark all watched</button></div>`
-        : `<p class="note" style="margin-top:12px">${session.pool ? 'No single video fits. Try more minutes or a faster speed.' : 'Nothing left to watch here.'}</p>`}</div>
-  </section>
 
   <section class="section home-card"><h2 class="h">Continue watching</h2>
     ${inProgress.length ? `<ul class="rows">${inProgress.map(row).join('')}</ul>` : '<p class="note">Nothing in progress.</p>'}
@@ -831,20 +840,45 @@ function unsavedGoalForm() {
   if (route() !== 'home' || !S.goalForm) return false;
   return ['#goal-title', '#goal-due'].some(sel => { const el = $(sel); return el && el.value !== el.dataset.old; });
 }
+// Time a video asks of you: a skim counts only its parts worth watching
+const skimSeconds = v => (v.rating?.skim || []).reduce((t, r) => t + Math.max(0, r.end - r.start), 0);
+const spendSeconds = v => v.rating?.verdict === 'skim' && skimSeconds(v) ? skimSeconds(v) : v.duration_seconds || 0;
+// Best value: goal videos, then unfinished ones, then watch verdicts, then skims (only their parts), then unrated;
+// AI skips are left out. The other orders keep the whole length of every video.
 function buildSession() {
-  const s = S.session;
+  const s = S.session, value = s.order === 'value';
   let pool = videos().filter(v => !isDone(v) && v.duration_seconds > 0 && (!s.cat || v.category === s.cat));
-  pool = s.order === 'progress'
+  if (value) {
+    const goalIds = new Set((S.data.goals || []).filter(g => !g.reached_at).flatMap(g => goalVideos(g).map(v => v.video_id)));
+    const rank = v => goalIds.has(v.video_id) ? 0 : v.status === 'in_progress' ? 1 : v.rating?.verdict === 'watch' ? 2 : v.rating?.verdict === 'skim' ? 3 : 4;
+    pool = pool.filter(v => v.rating?.verdict !== 'skip' || rank(v) < 2)
+      .sort((a, b) => rank(a) - rank(b) || (b.rating?.score ?? -1) - (a.rating?.score ?? -1));
+  } else pool = s.order === 'progress'
     ? sortList(pool, 'order').sort((a, b) => (b.status === 'in_progress') - (a.status === 'in_progress'))
     : sortList(pool, s.order);
   const budget = Math.max(5, s.mins) * 60;
   let used = 0;
   const picked = [];
   for (const v of pool) {
-    const t = v.duration_seconds / S.speed;
+    const t = (value ? spendSeconds(v) : v.duration_seconds) / S.speed;
     if (used + t <= budget) { picked.push(v); used += t; }
   }
-  return { picked, pool: pool.length };
+  return { picked, pool: pool.length, used, value };
+}
+// What to do with a session video: skim its parts (each one plays from its start) or watch it, and why
+function sessionNote(v) {
+  const r = v.rating;
+  if (!r) return '<div class="sess-note faint">Not rated yet</div>';
+  const parts = r.verdict === 'skim' && skimSeconds(v);
+  return `<div class="sess-note">${parts ? `<b>Skim</b> ${r.skim.map(x => `<button class="time-link" data-act="play-at" data-id="${esc(v.video_id)}" data-t="${x.start}">${clock(x.start)}–${clock(x.end)}</button>`).join(' ')}
+    <span class="faint">(${fmt(skimSeconds(v) / S.speed)} of ${fmt(v.duration_seconds / S.speed)})</span>` : `<b>${v.status === 'in_progress' ? 'Continue' : r.verdict === 'skip' ? 'In your goal' : 'Watch'}</b>`} · ${esc(r.reason)}</div>`;
+}
+// Time the AI verdicts save on what is left: skipped videos, and the cut parts of skims
+function verdictSavings() {
+  const left = videos().filter(v => !isDone(v) && v.rating);
+  const skips = left.filter(v => v.status === 'unwatched' && v.rating.verdict === 'skip');
+  const cut = left.filter(v => v.rating.verdict === 'skim' && skimSeconds(v)).reduce((t, v) => t + (v.duration_seconds || 0) - skimSeconds(v), 0);
+  return { seconds: skips.reduce((t, v) => t + (v.duration_seconds || 0), 0) + cut, skips };
 }
 
 async function setStatuses(ids, status) {
@@ -3602,7 +3636,7 @@ document.addEventListener('click', async e => {
     case 's-kind': S.search.kind = el.dataset.v; S.search.res = null; S.search.limit = 50; refresh(); runSearch(); break;
     case 'accept-skips': {
       const ids = el.dataset.ids.split(',').filter(Boolean);
-      await setStatuses(ids, 'skipped'); toast(`${plural(ids.length, 'video')} skipped. Undo is above the list.`);
+      await setStatuses(ids, 'skipped'); toast(`${plural(ids.length, 'video')} skipped. Undo is ${route() === 'home' ? 'next to the button' : 'above the list'}.`);
       break;
     }
     case 'play-at': playAt(id, +el.dataset.t); break;
