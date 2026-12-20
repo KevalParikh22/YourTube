@@ -19,6 +19,8 @@ CLAIM_KINDS = ("claim", "quote", "number", "step")
 RELATIONS = ("prerequisite", "deeper", "other_view", "same_topic")
 PART_MIN, PART_TARGET, PART_MAX = 20 * 60, 30 * 60, 40 * 60   # seconds: course parts, and chunks of transcripts too long for one call
 LIMITS = {"minutes": 10, "claims": 10, "quiz": 5, "takeaways": 5, "related": 4, "searches": 3}
+CHECK_OUTPUT_TOKENS = 500     # the self-check reply: a verdict per item and a few missed points
+MISSED_MAX = 3                # main points the check may add as takeaways
 
 SYSTEM = ("You write study notes for a busy learner from a YouTube video's transcript, so they can learn from it "
           "without watching, or decide which parts to watch. Be concrete and faithful to what is said. Reply with JSON only.")
@@ -256,6 +258,8 @@ def build_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], settings
   (copy the speaker's exact words), "number" (a figure or measurement) or "step" (an instruction). At most 30 words.
 - quiz: 3 to 5 questions that check understanding, each with a short answer (at most 25 words) and the time it is answered.
 - takeaways: 3 to 5 concrete conclusions or actions.
+Cover the whole video: the minutes run from start to end, and each section's main advice appears in a note, claim or takeaway.
+Keep negations and limits exactly as said ("not", "never", "only", "avoid", "don't just"): flipping one reverses the advice.
 - learn_more.related: up to 4 of the listed library videos that help, by id, each with a relation: "prerequisite"
   (watch first), "deeper" (goes further), "other_view" (a different or opposing take) or "same_topic", and why (at most 15 words).
   Only use ids from the list; leave it empty if none fit.
@@ -330,6 +334,91 @@ def validate(raw: Any, duration: int, candidate_ids: List[str]) -> Dict[str, Any
             "learn_more": {"related": related[:LIMITS["related"]], "searches": searches[:LIMITS["searches"]]}}
 
 
+CHECK_PROMPT = """Check these notes, written from the transcript below, against the transcript. For each numbered item answer:
+- "ok": the transcript says this.
+- "fix": roughly right, but a detail is wrong or overstated, or a negation or limit ("not", "never", "only", "avoid") is
+  flipped. Put the corrected item in "text": same language, similar length. For a quiz item give only the corrected answer.
+- "drop": the transcript says something different, or does not support it at all.
+Then "missed": up to {missed} important points or pieces of advice from the transcript that none of the items cover,
+each at most 25 words, in {language}. Leave it empty when nothing important is missing.
+
+Items:
+{items}
+
+Transcript of "{title}":
+{transcript}
+
+Reply with JSON: {{"items": [{{"n": 1, "verdict": "ok"}}, {{"n": 2, "verdict": "fix", "text": "<...>"}}], "missed": ["<...>"]}}"""
+
+
+def _check_items(summary: Dict[str, Any]) -> List[Tuple[str, Any, str]]:
+    """Every checkable statement of a summary as (kind, where, text)."""
+    items = [("note", (i, j), n) for i, m in enumerate(summary["minutes"]) for j, n in enumerate(m["notes"])]
+    items += [("claim", i, c["text"]) for i, c in enumerate(summary["claims"])]
+    items += [("quiz", i, f"Q: {q['q']} A: {q['a']}") for i, q in enumerate(summary["quiz"])]
+    items += [("takeaway", i, x) for i, x in enumerate(summary["takeaways"])]
+    return items
+
+
+def apply_check(summary: Dict[str, Any], raw: Any) -> Dict[str, Any]:
+    """Applies a check reply: fixes and drops items, adds missed points as takeaways, records the counts in 'checked'."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
+        raise LLMError("The check reply had no items list")
+    items = _check_items(summary)
+    fixes, drops = {}, set()
+    for r in raw["items"]:
+        n = r.get("n") if isinstance(r, dict) else None
+        if not isinstance(n, int) or not 1 <= n <= len(items):
+            continue
+        text = _text(r.get("text"), 300)
+        if r.get("verdict") == "drop":
+            drops.add(n - 1)
+        elif r.get("verdict") == "fix" and text:
+            fixes[n - 1] = text
+    out = {**summary, "minutes": [dict(m, notes=list(m["notes"])) for m in summary["minutes"]],
+           "claims": [dict(c) for c in summary["claims"]], "quiz": [dict(q) for q in summary["quiz"]],
+           "takeaways": list(summary["takeaways"])}
+    gone = {"note": set(), "claim": set(), "quiz": set(), "takeaway": set()}
+    for k, (kind, where, _) in enumerate(items):
+        if k in drops:
+            gone[kind].add(where)
+        elif k in fixes:
+            if kind == "note":
+                out["minutes"][where[0]]["notes"][where[1]] = fixes[k][:200]
+            elif kind == "claim":
+                out["claims"][where]["text"] = fixes[k]
+            elif kind == "quiz":
+                out["quiz"][where]["a"] = fixes[k][:200]
+            else:
+                out["takeaways"][where] = fixes[k][:200]
+    for i, m in enumerate(out["minutes"]):
+        m["notes"] = [n for j, n in enumerate(m["notes"]) if (i, j) not in gone["note"]]
+    out["claims"] = [c for i, c in enumerate(out["claims"]) if i not in gone["claim"]]
+    out["quiz"] = [q for i, q in enumerate(out["quiz"]) if i not in gone["quiz"]]
+    out["takeaways"] = [x for i, x in enumerate(out["takeaways"]) if i not in gone["takeaway"]]
+    missed = [_text(x, 200) for x in raw.get("missed") or [] if isinstance(x, str) and x.strip()][:MISSED_MAX]
+    out["takeaways"] += [x for x in missed if x not in out["takeaways"]]
+    out["checked"] = {"fixed": len(fixes.keys() - drops), "dropped": len(drops), "added": len(out["takeaways"]) - len(summary["takeaways"]) + len(gone["takeaway"])}
+    return out
+
+
+def check_summary(video: Dict[str, Any], summary: Dict[str, Any], segments: List[Dict[str, Any]], settings: Dict[str, Any],
+                  complete: Callable[[str, str], str], budget: int) -> Dict[str, Any]:
+    """
+    A second call checks every note, claim, quiz answer and takeaway against the transcript (small models sometimes flip a
+    "not") and adds main points the summary missed. Skipped when the transcript would be sampled: items from the parts not
+    sent would be dropped as unsupported.
+    """
+    text, sampled = fit_transcript(transcript_blocks(segments), budget)
+    items = _check_items(summary)
+    if sampled or not items:
+        return summary
+    language = settings.get("language") or "English"
+    prompt = CHECK_PROMPT.format(missed=MISSED_MAX, language=language, title=video.get("title"), transcript=text,
+                                 items="\n".join(f"{n}. [{kind}] {t}" for n, (kind, _, t) in enumerate(items, 1)))
+    return apply_check(summary, parse_json(complete(SYSTEM, prompt)))
+
+
 def too_long(video: Dict[str, Any], segments: List[Dict[str, Any]], budget: int) -> bool:
     """True when the transcript would be sampled in one call and the video is long enough to summarise in parts."""
     return len(split_parts(video.get("duration_seconds") or 0, segments, [])) > 1 and fit_transcript(transcript_blocks(segments), budget)[1]
@@ -346,6 +435,11 @@ def summarize_video(video: Dict[str, Any], segments: List[Dict[str, Any]], setti
         parts = summarize_parts(video, segments, settings, complete, budget)
     prompt = build_prompt(video, segments, settings, cands, budget, parts)
     summary = validate(parse_json(complete(SYSTEM, prompt)), video.get("duration_seconds") or 0, [c["video_id"] for c in cands])
+    if settings.get("summary_check", True) and not parts:
+        try:
+            summary = check_summary(video, summary, segments, settings, complete, budget)
+        except Exception as e:   # the summary is still useful unchecked
+            print(f"Warning: could not check the summary of {video.get('title')}: {e}")
     return {**summary, "language": settings.get("language") or "English", **({"parts": parts} if parts else {})}
 
 
@@ -398,6 +492,9 @@ def estimate_by_length(seconds: List[int], settings: Optional[Dict[str, Any]] = 
             chars += n * (min(1800 * CHARS_PER_SECOND, budget) + len(PART_PROMPT) + len(SYSTEM))
             tokens_out += n * PART_OUTPUT_TOKENS
         chars += min(s * CHARS_PER_SECOND, budget) + len(SYSTEM) + 4000   # the whole-video call (from part notes when long)
+        if settings.get("summary_check", True) and s * CHARS_PER_SECOND <= budget:
+            chars += s * CHARS_PER_SECOND + len(CHECK_PROMPT) + 3000
+            tokens_out += CHECK_OUTPUT_TOKENS
     tokens_in, tokens_out = chars // 4, tokens_out + OUTPUT_TOKENS * len(seconds)
     return {"videos": len(seconds), "tokens_in": tokens_in, "tokens_out": tokens_out,
             "cost": llm.estimate_cost(settings, "summarize", tokens_in, tokens_out), "uses": llm.describe(settings, "summarize"),
@@ -412,11 +509,16 @@ def _estimate_tokens(videos: List[Dict[str, Any]], settings: Dict[str, Any], bud
         with_transcript += bool(segments)
         chars += len(build_prompt(v, segments, settings, [], budget)) + len(SYSTEM) + 2000
         made = storage.get_course(v["video_id"])
-        if segments and too_long(v, segments, budget) and not (made and made.get("parts") and not any(p.get("pending") for p in made["parts"])):
+        saved_parts = bool(made and made.get("parts") and not any(p.get("pending") for p in made["parts"]))
+        if segments and too_long(v, segments, budget) and not saved_parts:
             part_chars, part_tokens = _parts_cost(v, segments, budget)
             chars += part_chars
             tokens_out += part_tokens
             in_parts += 1
+        text, sampled = fit_transcript(transcript_blocks(segments), budget)
+        if segments and settings.get("summary_check", True) and not sampled and not saved_parts:   # check_summary's call
+            chars += len(text) + len(CHECK_PROMPT) + 3000
+            tokens_out += CHECK_OUTPUT_TOKENS
     return with_transcript, in_parts, chars // 4, OUTPUT_TOKENS * len(videos) + tokens_out
 
 

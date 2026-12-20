@@ -131,9 +131,11 @@ class PartsTest(unittest.TestCase):
         self.assertIn("Part 1: Setting up", prompts[-1])
         # Fits in one call: no parts
         prompts.clear()
-        s = summarizer.summarize_video(v, segments(2 * HOUR), {}, complete, [], budget=10 ** 7)
+        with contextlib.redirect_stdout(io.StringIO()):
+            s = summarizer.summarize_video(v, segments(2 * HOUR), {}, complete, [], budget=10 ** 7)
         self.assertNotIn("parts", s)
-        self.assertEqual(len(prompts), 1)
+        self.assertEqual(len(prompts), 2)   # the summary and its self-check
+        self.assertIn("Check these notes", prompts[1])
 
 
 RICH = {**PART, "recap": "Tools first, then code.",
@@ -335,7 +337,8 @@ class EstimateTest(unittest.TestCase):
         with mock.patch("llm.context_chars", return_value=5000):
             before = summarizer.estimate(["estimate-long", "estimate-short"])
         n_parts = len(summarizer.split_parts(4 * HOUR, segments(4 * HOUR), []))
-        self.assertEqual(before["tokens_out"], summarizer.OUTPUT_TOKENS * 2 + n_parts * summarizer.PART_OUTPUT_TOKENS)
+        self.assertEqual(before["tokens_out"], summarizer.OUTPUT_TOKENS * 2 + n_parts * summarizer.PART_OUTPUT_TOKENS
+                         + summarizer.CHECK_OUTPUT_TOKENS)   # the short one is checked; the long one is made from parts
         with mock.patch("llm.context_chars", return_value=5000):
             long_before = summarizer.estimate(["estimate-long"])
             short = summarizer.estimate(["estimate-short"])

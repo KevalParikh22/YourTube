@@ -2075,6 +2075,12 @@ function md(src) {
 }
 
 /* ---------------- AI settings ---------------- */
+// The summaries model when it is a local one of 4B parameters or fewer (by its name, like "qwen3.5:4b"), else ''
+function smallSummaryModel(ai) {
+  const via = t => ai.tasks[t] || (ai.task_follows?.[t] ? via(ai.task_follows[t]) : ai.provider);
+  const p = ai.providers[via('summarize')], b = p?.local && /[:\-](\d+(?:\.\d+)?)b\b/i.exec(p.model || '');
+  return b && +b[1] <= 4 ? p.model : '';
+}
 function viewAI() {
   const ai = S.data.ai;
   const sameAs = name => {
@@ -2110,6 +2116,7 @@ function viewAI() {
     ${row('Default', pick('provider', ai.provider, false))}
     ${Object.entries(ai.task_labels).map(([t, label]) => row(label, pick(t, ai.tasks[t] || '', true), t)).join('')}
     ${Object.entries(media).map(([t, meta]) => row(meta.label, pickMedia(t, meta), t)).join('')}
+    ${smallSummaryModel(ai) ? `<p class="banner" style="margin-top:12px">Summaries run on ${esc(smallSummaryModel(ai))}, a small model. Small models get some facts wrong (about 1 in 10 in a check against the videos). A cloud model or an 8B+ local model is more accurate.</p>` : ''}
     <p class="hint" id="media-sends">${esc(mediaSends(ai, Object.fromEntries(Object.entries(media).map(([t, m]) => [t, m.selected || 'local']))))}</p>
     <label class="check" style="margin-top:12px"><input type="checkbox" data-change="auto-index" ${ai.auto_index ? 'checked' : ''}>
       <span>Update the meaning index automatically after each task</span></label>
@@ -3172,7 +3179,8 @@ function drawerSummary(v) {
     ${s.takeaways?.length ? `<div class="field-label">Takeaways</div><ul>${s.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${Object.entries(grouped).map(([kind, items]) => `<div class="field-label">${esc(relationLabel[kind] || kind)}</div><ul>${items.map(x => `<li><button class="btn-text" data-act="open" data-id="${esc(x.video_id)}">${esc(x.video_id)}</button> · ${esc(x.why)}</li>`).join('')}</ul>`).join('')}
     ${(s.learn_more?.searches || []).length ? `<div class="field-label">YouTube searches</div><ul>${s.learn_more.searches.map(x => `<li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.query || '')}" target="_blank" rel="noopener">${esc(x.query)}</a> · ${esc(x.why)}</li>`).join('')}</ul>` : ''}
-    <div class="kv-line">${esc(s.model || '')}</div></section>`;
+    <div class="kv-line">${esc(s.model || '')}${s.checked ? ` · Checked against the transcript${s.checked.fixed || s.checked.dropped || s.checked.added
+      ? `: ${[[s.checked.fixed, 'fixed'], [s.checked.dropped, 'removed'], [s.checked.added, 'added']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')}` : ', all right'}` : ''}</div></section>`;
 }
 async function loadSummary(id) {
   if (Object.hasOwn(S.summaryCache, id)) return;

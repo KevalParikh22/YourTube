@@ -111,6 +111,53 @@ class EstimatePartsTest(unittest.TestCase):
         self.assertGreater(long["tokens_in"] - short["tokens_in"], plain_diff)
 
 
+class CheckTest(unittest.TestCase):
+    SEGS = [{"start": 0, "text": "an outro should not be just like share subscribe"}, {"start": 30, "text": "write titles first"}]
+
+    def summary(self):
+        return summarizer.validate({"tldr": "t", "minutes": [{"t": 0, "topic": "Outro", "notes": ["Outro: only like share subscribe", "keep it short"]}],
+                                    "claims": [{"t": 0, "text": "Outro should only be CTAs"}, {"t": 30, "text": "Titles come last"}],
+                                    "quiz": [{"q": "Outro?", "a": "Just CTAs", "t": 0}], "takeaways": ["Write titles first"]}, 60, [])
+
+    def test_fix_drop_and_missed_are_applied(self):
+        reply = {"items": [{"n": 1, "verdict": "fix", "text": "Outro: not just like, share, subscribe"}, {"n": 2, "verdict": "ok"},
+                           {"n": 3, "verdict": "fix", "text": "Outro should not be only CTAs"}, {"n": 4, "verdict": "drop"},
+                           {"n": 5, "verdict": "fix", "text": "More than CTAs"}, {"n": 6, "verdict": "fix"}, {"n": 99, "verdict": "drop"}],
+                 "missed": ["Write when your energy is high", "Write titles first"]}
+        out = summarizer.apply_check(self.summary(), reply)
+        self.assertEqual(out["minutes"][0]["notes"], ["Outro: not just like, share, subscribe", "keep it short"])
+        self.assertEqual([c["text"] for c in out["claims"]], ["Outro should not be only CTAs"])
+        self.assertEqual(out["quiz"][0]["a"], "More than CTAs")
+        self.assertEqual(out["takeaways"], ["Write titles first", "Write when your energy is high"])
+        self.assertEqual(out["checked"], {"fixed": 3, "dropped": 1, "added": 1})
+
+    def test_summarize_video_checks_and_keeps_summary_when_check_fails(self):
+        v = {"video_id": "v", "title": "Scripting", "duration_seconds": 60}
+        good = json.dumps({"tldr": "t", "minutes": [{"t": 0, "topic": "Outro", "notes": ["n"]}]})
+        replies = iter([good, json.dumps({"items": [{"n": 1, "verdict": "drop"}], "missed": []})])
+        s = summarizer.summarize_video(v, self.SEGS, {}, lambda sy, p: next(replies), [], budget=10 ** 6)
+        self.assertEqual((s["minutes"][0]["notes"], s["checked"]["dropped"]), ([], 1))
+        replies = iter([good, "not json"])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            s = summarizer.summarize_video(v, self.SEGS, {}, lambda sy, p: next(replies), [], budget=10 ** 6)
+        self.assertEqual((s["minutes"][0]["notes"], "checked" in s), (["n"], False))
+        self.assertIn("Warning:", out.getvalue())
+        calls = []
+        summarizer.summarize_video(v, self.SEGS, {"summary_check": False}, lambda sy, p: calls.append(p) or good, [], budget=10 ** 6)
+        self.assertEqual(len(calls), 1)
+
+    def test_sampled_transcript_is_not_checked(self):
+        calls = []
+        s = summarizer.check_summary({"title": "x"}, self.summary(), self.SEGS * 200, {}, lambda sy, p: calls.append(p), budget=200)
+        self.assertEqual((calls, "checked" in s), ([], False))
+
+    def test_prompt_keeps_negations_and_coverage(self):
+        p = str(summarizer.build_prompt({"title": "t", "duration_seconds": 60}, self.SEGS, {}, []))
+        self.assertIn("Keep negations", p)
+        self.assertIn("Cover the whole video", p)
+
+
 class StorageAndRunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
