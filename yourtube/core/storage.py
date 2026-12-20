@@ -648,6 +648,7 @@ def get_library(db_path: str = DB_PATH) -> List[Dict[str, Any]]:
             r['points'], r['skim'] = json.loads(r['points'] or '[]'), json.loads(r['skim'] or '[]')
             r['breakdown'] = json.loads(r.get('breakdown') or '{}')
             r['calc'] = r['breakdown'].pop('calc', None)   # how the score was computed (rater.compute_score)
+            r['miss'] = r['breakdown'].pop('miss', '')     # what reading the notes would miss; kept with calc, no column
             r['minutes'], r['takeaways'] = json.loads(r.get('minutes') or '[]'), json.loads(r.get('takeaways') or '[]')
             ratings[r.pop('video_id')] = r
     reasons = {c['video_id']: c['reason'] for c in videos_needing_asr(db_path=db_path)}
@@ -1248,7 +1249,8 @@ def save_rating(video_id: str, rating: Dict[str, Any], model: str = "", db_path:
               json.dumps(rating.get('points') or [], ensure_ascii=False),
               json.dumps(rating.get('skim') or [], ensure_ascii=False),
               rating.get('basis'), rating.get('language'), model,
-              json.dumps({**(rating.get('breakdown') or {}), **({"calc": rating["calc"]} if rating.get("calc") else {})},
+              json.dumps({**(rating.get('breakdown') or {}), **({"calc": rating["calc"]} if rating.get("calc") else {}),
+                          **({"miss": rating["miss"]} if rating.get("miss") else {})},
                          ensure_ascii=False),
               json.dumps(rating.get('minutes') or [], ensure_ascii=False),
               json.dumps(rating.get('takeaways') or [], ensure_ascii=False)))

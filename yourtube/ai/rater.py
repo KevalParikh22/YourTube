@@ -144,14 +144,19 @@ Then write notes the learner can decide from without watching, like minutes of a
 - minutes: 3 to 8 topics in time order. Each has the time it starts, a topic (at most 8 words) and 1 to 3 notes
   (at most 20 words each) saying what is actually said, claimed or shown, not "the video discusses X".
 - takeaways: 3 to 5 concrete conclusions or actions.
-- tldr: at most 2 sentences. reason: at most 20 words, why this verdict.
+- tldr: at most 2 sentences.
+- reason: at most 25 words: what this video concretely teaches or shows, and who should watch or skip it. Name the
+  specific content (a method, example, number or claim from the video). Never only a judgement like "fluff" or "basic".
+  Example: "Shows a 3-part outro script with examples; skip if you already script your videos."
+- miss: at most 20 words: what the learner would miss by only reading these notes (a demo, an example, the delivery).
+  Empty for "skip".
 {llm.language_rule(language)}
 Times: copy them exactly as written in the transcript or chapters, like "4:05" or "1:02:30" (hours:minutes:seconds). Only use times that appear there.
 
 Reply with JSON in this shape (replace every <...>):
 {{"breakdown": {{"depth": {{"score": <0-10>, "why": "<...>"}}, "fit": {{"score": <0-10>, "why": "<...>"}},
                "value": {{"score": <0-10>, "why": "<...>"}}, "freshness": {{"score": <0-10>, "why": "<...>"}}}},
- "verdict": "<watch|skim|skip>", "reason": "<...>", "tldr": "<...>",
+ "verdict": "<watch|skim|skip>", "reason": "<...>", "miss": "<...>", "tldr": "<...>",
  "minutes": [{{"t": "<time>", "topic": "<...>", "notes": ["<...>"]}}],
  "takeaways": ["<...>"],
  "worth_watching": [{{"start": "<time>", "end": "<time>", "why": "<what this part teaches>"}}]}}
@@ -311,6 +316,7 @@ def validate(raw: Any, duration: int, formula: Optional[Dict[str, float]] = None
     return {
         "score": score, "verdict": verdict,
         "reason": reason,
+        "miss": "" if verdict == "skip" else " ".join(str(raw.get("miss") or "").split())[:200],
         "tldr": " ".join(str(raw.get("tldr") or "").split())[:600],
         "points": points[:8], "skim": sorted(skim, key=lambda r: r["start"])[:4],
         "breakdown": breakdown, "calc": calc, "minutes": minutes, "takeaways": takeaways,

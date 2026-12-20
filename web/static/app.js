@@ -2652,7 +2652,7 @@ function videoControls(v) {
 // Verdict and TL;DR: the summary's TL;DR once it is loaded, else the rating's
 function quickTake(v) {
   const r = v.rating, tldr = S.summaryCache[v.video_id]?.summary?.tldr || r?.tldr;
-  return `${r ? `<div class="qt-verdict">${badge(v)}<span class="muted">${esc(r.reason)}</span></div>` : ''}${tldr ? `<p class="tldr">${esc(tldr)}</p>` : ''}`;
+  return `${r ? `<div class="qt-verdict">${badge(v)}<span class="muted">${esc(r.reason)}${r.miss ? `<br><b>You'd miss:</b> ${esc(r.miss)}` : ''}</span></div>` : ''}${tldr ? `<p class="tldr">${esc(tldr)}</p>` : ''}`;
 }
 const notesBox = (v, rows = 6) => `<textarea id="d-notes" rows="${rows}" aria-label="Notes" placeholder="Takeaways, timestamps, follow-ups…">${esc(v.notes || '')}</textarea>
   <div class="kv-line">Notes save when you click away.</div>`;
@@ -2773,6 +2773,7 @@ function drawerRating(v) {
     ${v.rating && otherLang(v.rating.language) ? `<div class="kv-line lang-note">Rating in ${esc(v.rating.language)} · <button class="btn-text" style="padding:0;height:auto" data-act="rate-one" data-id="${esc(v.video_id)}" data-job-btn>Redo in ${esc(cur)}</button></div>` : ''}
     <div class="tri-head"><span class="score-big">${r.score.toFixed(1)}</span>${badge(v).replace(/<b>.*?<\/b>/, '')}
       <span class="muted" style="font-size:13px">${esc(r.reason)}</span></div>
+    ${r.miss ? `<div class="kv-line"><b>You'd miss by only reading:</b> ${esc(r.miss)}</div>` : ''}
     <div id="why-score" class="field-label">Why this score</div>
     ${Object.keys(breakdown).filter(k => factorLabels[k]).length ? `<div class="score-factors">${['depth','fit','value','freshness'].filter(k => breakdown[k]).map(k => `<div class="factor"><div><b>${factorLabels[k]}</b><span>${breakdown[k].score}/10</span></div><div class="factor-track"><i style="width:${Math.max(0,Math.min(10,+breakdown[k].score||0))*10}%"></i></div>${breakdown[k].why ? `<small>${esc(breakdown[k].why)}</small>` : ''}</div>`).join('')}</div>${calcLine ? `<div class="kv-line">${esc(calcLine)}</div>` : ''}` : `<div class="kv-line">Rate again for a score breakdown.</div>`}
     ${!hasSummary && r.minutes?.length ? `<div class="field-label">Minutes</div><ul>${r.minutes.map(m => `<li><button class="chap" data-act="seek" data-t="${m.t}"><time>${clock(m.t)}</time><span><b>${esc(m.topic)}</b>${(m.notes || []).map(n => `<small class="minute-note">${esc(n)}</small>`).join('')}</span></button></li>`).join('')}</ul>` : ''}
