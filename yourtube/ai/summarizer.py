@@ -83,13 +83,15 @@ PART_PROMPT = """This part will be one lesson of a course the learner follows ov
 - title: what this part is about, at most 8 words.
 - summary: at most 3 sentences on what is said or shown and its conclusion.
 - points: 3 to 6 key points in time order, each with the time it is said and at most 25 words.
-- actions: 1 to 3 concrete things to do after watching (an exercise, a thing to try, a decision to make), at most 25 words each.
+- recap: one sentence (at most 25 words) the learner should remember from this part.
+- actions: 1 to 3 concrete tasks to do after watching, each with: kind (one of "try", "build", "decide", "read"), text (what to do, at most 25 words), minutes (a realistic estimate, 1 to 240), done_when (how the learner knows it is done, at most 15 words). Only tasks that follow from this part.
+- refs: up to 8 tools, links and terms named in this part that the learner may want to look up, each with name, kind (one of "tool", "link", "term"), the time it is mentioned, and note (what it is, at most 15 words). Links only when the transcript says the address. Empty list when there are none.
 - quiz: 2 to 3 multiple-choice questions that check this part's key ideas, each with 3 or 4 short options (at most 12 words each), the 0-based index of the right option, and the time the answer is explained (copied from the transcript).
 {language_rule}
 Times: copy them exactly as written in the transcript, like "4:05" or "1:02:30".
 
 Reply with JSON in this shape (replace every <...>):
-{{"title": "<...>", "summary": "<...>", "points": [{{"t": "<time>", "text": "<...>"}}], "actions": ["<...>"], "quiz": [{{"q": "<...>", "options": ["<...>"], "answer": <index>, "t": "<time>"}}]}}
+{{"title": "<...>", "summary": "<...>", "recap": "<...>", "points": [{{"t": "<time>", "text": "<...>"}}], "actions": [{{"kind": "<try|build|decide|read>", "text": "<...>", "minutes": <number>, "done_when": "<...>"}}], "refs": [{{"name": "<...>", "kind": "<tool|link|term>", "t": "<time>", "note": "<...>"}}], "quiz": [{{"q": "<...>", "options": ["<...>"], "answer": <index>, "t": "<time>"}}]}}
 
 Now the video:
 Video: {title} ({channel}), part {n} of {total}, {start}–{end}.
@@ -115,7 +117,49 @@ def _part_prompt(video: Dict[str, Any], segments: List[Dict[str, Any]], spans: L
     )
 
 
-def validate_part(raw: Any, start: int, end: int) -> Dict[str, Any]:
+ACTION_KINDS = ("try", "build", "decide", "read")
+REF_KINDS = ("tool", "link", "term")
+
+
+def validate_action(raw: Any) -> Optional[Dict[str, Any]]:
+    """{kind, text, minutes, done_when}; a plain string (courses made before 2026-12-20) becomes {text} alone."""
+    if isinstance(raw, str):
+        return {"text": _text(raw, 200)} if raw.strip() else None
+    if not isinstance(raw, dict) or not _text(raw.get("text"), 200):
+        return None
+    out = {"text": _text(raw.get("text"), 200)}
+    if raw.get("kind") in ACTION_KINDS:
+        out["kind"] = raw["kind"]
+    minutes = raw.get("minutes")
+    if isinstance(minutes, (int, float)) and not isinstance(minutes, bool) and 1 <= minutes <= 240:
+        out["minutes"] = int(minutes)
+    if _text(raw.get("done_when"), 150):
+        out["done_when"] = _text(raw.get("done_when"), 150)
+    return out
+
+
+def validate_refs(raw: Any, start: int, end: int, transcript: str = "") -> List[Dict[str, Any]]:
+    """Tools, links and terms named in a part. A link is kept only when its address is in the transcript
+    (models invent plausible URLs); a time outside the part is dropped, the item kept."""
+    out, seen = [], set()
+    for r in raw if isinstance(raw, list) else []:
+        if not isinstance(r, dict) or r.get("kind") not in REF_KINDS:
+            continue
+        name = _text(r.get("name"), 80)
+        if not name or name.lower() in seen:
+            continue
+        if r["kind"] == "link" and name.lower().removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/") not in transcript.lower():
+            continue
+        t = parse_time(r.get("t"))
+        seen.add(name.lower())
+        out.append({"name": name, "kind": r["kind"], "t": t if t is not None and start - 60 <= t <= end + 60 else None,
+                    "note": _text(r.get("note"), 150)})
+        if len(out) == 8:
+            break
+    return out
+
+
+def validate_part(raw: Any, start: int, end: int, transcript: str = "") -> Dict[str, Any]:
     """Normalises one part's reply; raises LLMError when it has neither a summary nor points."""
     if not isinstance(raw, dict):
         raise LLMError("The part summary was not a JSON object")
@@ -153,7 +197,8 @@ def validate_part(raw: Any, start: int, end: int) -> Dict[str, Any]:
             break
     return {"start": start, "end": end, "title": _text(raw.get("title"), 80), "summary": summary,
             "points": sorted(points, key=lambda p: p["t"])[:6],
-            "actions": [_text(a, 200) for a in raw.get("actions") or [] if isinstance(a, str) and a.strip()][:3],
+            "actions": [a for a in map(validate_action, raw.get("actions") or []) if a][:3],
+            "recap": _text(raw.get("recap"), 200), "refs": validate_refs(raw.get("refs"), start, end, transcript),
             "quiz": quiz}
 
 
@@ -172,7 +217,8 @@ def summarize_parts(video: Dict[str, Any], segments: List[Dict[str, Any]], setti
         if should_stop():
             raise LLMError("Stopped")
         prompt = _part_prompt(video, segments, spans, n, settings, budget)
-        part = validate_part(parse_json(complete(SYSTEM, prompt)), start, end)
+        words = " ".join(x.get("text") or "" for x in segments if start <= x["start"] < end)
+        part = validate_part(parse_json(complete(SYSTEM, prompt)), start, end, words)
         if parts is None: out.append(part)
         else: out[i] = part
         if on_part: on_part(i, part)
@@ -567,6 +613,42 @@ def related_moments(video_id: str, summary: Dict[str, Any], settings: Optional[D
     return out
 
 
+OVERVIEW_PROMPT = """A long video has been split into the course parts below. Write, in {language}, a short overview for the learner:
+- outcomes: 3 to 5 things the learner will be able to do after the whole course, at most 15 words each, starting with a verb.
+- audience: who this course suits, one sentence of at most 25 words.
+- prerequisites: 0 to 4 things to know before starting, at most 10 words each.
+- outline: one paragraph (at most 4 sentences) on how the course moves from part to part.
+{language_rule}
+Use only what the parts say. Reply with JSON: {{"outcomes": ["<...>"], "audience": "<...>", "prerequisites": ["<...>"], "outline": "<...>"}}
+
+Video: {title} ({channel})
+
+Parts:
+{parts}"""
+
+
+def validate_overview(raw: Any) -> Dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise LLMError("The course overview was not a JSON object")
+    items = lambda key, n: [_text(x, 150) for x in raw.get(key) or [] if isinstance(x, str) and _text(x, 150)][:n]
+    out = {"outcomes": items("outcomes", 5), "audience": _text(raw.get("audience"), 250),
+           "prerequisites": items("prerequisites", 4), "outline": _text(raw.get("outline"), 800)}
+    if not out["outcomes"] and not out["outline"]:
+        raise LLMError("The course overview had no outcomes or outline")
+    return out
+
+
+def course_overview(video: Dict[str, Any], parts: List[Dict[str, Any]], settings: Dict[str, Any],
+                    complete: Callable[[str, str], str]) -> Dict[str, Any]:
+    """One call over the written parts' titles, summaries and recaps (no transcript)."""
+    lang = settings.get("language") or "English"
+    lines = [f"{n}. {p.get('title') or 'Untitled'}: {p.get('summary') or ''} {p.get('recap') or ''}".strip()
+             for n, p in enumerate(parts, 1) if not p.get("pending")]
+    prompt = OVERVIEW_PROMPT.format(language=lang, language_rule=llm.language_rule(lang), title=video.get("title"),
+                                    channel=video.get("channel"), parts="\n".join(lines))
+    return validate_overview(parse_json(complete(SYSTEM, prompt)))
+
+
 def run_course(video_ids: List[str], per_week: int, should_stop: Callable[[], bool] = lambda: False,
                daily_minutes: Optional[int] = None) -> bool:
     """
@@ -611,6 +693,14 @@ def run_course(video_ids: List[str], per_week: int, should_stop: Callable[[], bo
             except LLMError as e:
                 print(f"Error: {e}")
                 return False
+        course = storage.get_course(v["video_id"])
+        if not course.get("overview") and not any(p.get("pending") for p in course["parts"]):
+            try:
+                complete = complete or llm.make_completer(settings, "summarize")
+                with llm.video_context(v["video_id"]):
+                    storage.save_course_overview(v["video_id"], course_overview(v, course["parts"], settings, complete))
+            except LLMError as e:
+                print(f"Warning: no course overview ({e}); the parts are saved.")
         storage.set_course_pace(v["video_id"], per_week)
         if daily_minutes is not None:
             storage.set_course_daily(v["video_id"], daily_minutes)

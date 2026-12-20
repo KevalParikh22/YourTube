@@ -358,6 +358,10 @@ def init_db(db_path: str = DB_PATH) -> None:
         """)
         if "daily_minutes" not in _columns(cursor, "courses"):
             cursor.execute("ALTER TABLE courses ADD COLUMN daily_minutes INTEGER")
+        # overview: JSON from summarizer.course_overview; notes: JSON {"<part index>": the user's own text}
+        for col in ("overview", "notes"):
+            if col not in _columns(cursor, "courses"):
+                cursor.execute(f"ALTER TABLE courses ADD COLUMN {col} TEXT")
         # A learning path: the order of several videos and one pace. Each video keeps its own course row.
         # video_ids is JSON; a video removed from YourTube stays in it and is skipped when the path is read.
         cursor.execute("""
@@ -2207,7 +2211,49 @@ def get_course(video_id: str, db_path: str = DB_PATH) -> Optional[Dict[str, Any]
     init_db(db_path)
     with get_connection(db_path) as conn:
         r = conn.execute("SELECT * FROM courses WHERE video_id = ?", (video_id,)).fetchone()
-    return r and {**dict(r), "parts": json.loads(r["parts"]), "progress": json.loads(r["progress"])}
+    return r and {**dict(r), "parts": json.loads(r["parts"]), "progress": json.loads(r["progress"]),
+                  "overview": json.loads(r["overview"]) if r["overview"] else None,
+                  "notes": json.loads(r["notes"]) if r["notes"] else {}}
+
+COURSE_NOTE_MAX = 5000
+
+def set_course_note(video_id: str, part: int, text: str, db_path: str = DB_PATH) -> Optional[Dict[str, str]]:
+    """The user's note on one part (empty text deletes it). The new notes, or None without a course or that part."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        r = conn.execute("SELECT parts, notes FROM courses WHERE video_id = ?", (video_id,)).fetchone()
+        if not r or not 0 <= part < len(json.loads(r["parts"])):
+            return None
+        notes = json.loads(r["notes"]) if r["notes"] else {}
+        if text.strip():
+            notes[str(part)] = text[:COURSE_NOTE_MAX]
+        else:
+            notes.pop(str(part), None)
+        conn.execute("UPDATE courses SET notes = ? WHERE video_id = ?", (json.dumps(notes, ensure_ascii=False), video_id))
+        conn.commit()
+    return notes
+
+def save_course_overview(video_id: str, overview: Optional[Dict[str, Any]], db_path: str = DB_PATH) -> None:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        conn.execute("UPDATE courses SET overview = ? WHERE video_id = ?",
+                     (json.dumps(overview, ensure_ascii=False) if overview else None, video_id))
+        conn.commit()
+
+def course_for_remake(video_id: str, db_path: str = DB_PATH) -> bool:
+    """Marks every part to be written again with the same times. Keeps part ticks and notes; clears action and
+    quiz ticks (the new parts have new ones) and the overview. False without a course."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        r = conn.execute("SELECT parts, progress FROM courses WHERE video_id = ?", (video_id,)).fetchone()
+        if not r:
+            return False
+        parts = [{"start": p["start"], "end": p["end"], "pending": True} for p in json.loads(r["parts"])]
+        progress = {k: v for k, v in json.loads(r["progress"]).items() if k.startswith("p")}
+        conn.execute("UPDATE courses SET parts = ?, progress = ?, overview = NULL WHERE video_id = ?",
+                     (json.dumps(parts), json.dumps(progress), video_id))
+        conn.commit()
+    return True
 
 def set_course_pace(video_id: str, per_week: Optional[int], db_path: str = DB_PATH) -> bool:
     """Parts per week (None ends the course, the parts stay). False when the video has no parts yet."""
@@ -2246,9 +2292,16 @@ def list_courses(db_path: str = DB_PATH) -> List[Dict[str, Any]]:
     init_db(db_path)
     with get_connection(db_path) as conn:
         rows = conn.execute("SELECT video_id, per_week, daily_minutes, parts, progress FROM courses WHERE per_week IS NOT NULL ORDER BY created_at DESC").fetchall()
-    return [{"video_id": r["video_id"], "per_week": r["per_week"], "daily_minutes": r["daily_minutes"],
-             "parts": len(json.loads(r["parts"])),
-             "done": sum(k.startswith("p") for k in json.loads(r["progress"]))} for r in rows]
+    out = []
+    for r in rows:
+        parts, progress = json.loads(r["parts"]), json.loads(r["progress"])
+        left = [(i, p) for i, p in enumerate(parts) if not progress.get(f"p{i}")]
+        nxt = next(((i, p) for i, p in left if not p.get("pending")), None)
+        out.append({"video_id": r["video_id"], "per_week": r["per_week"], "daily_minutes": r["daily_minutes"],
+                    "parts": len(parts), "done": len(parts) - len(left),
+                    "left_seconds": sum(p["end"] - p["start"] for _, p in left),
+                    "next": nxt and {"i": nxt[0], "title": nxt[1].get("title") or "", "start": nxt[1]["start"], "end": nxt[1]["end"]}})
+    return out
 
 # --- Learning paths (several courses followed as one plan) ---------------------------------
 

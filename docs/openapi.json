@@ -2079,7 +2079,8 @@
                 "properties": {
                   "id": {"type": "string", "description": "Video ID"},
                   "per_week": {"type": ["integer", "null"], "minimum": 1, "maximum": 7, "description": "Parts per week; null ends the course and keeps the parts"},
-                  "daily_minutes": {"type": ["integer", "null"], "minimum": 15, "maximum": 240, "description": "Minutes a day; null keeps a weekly pace. per_week is also required for a new course"}
+                  "daily_minutes": {"type": ["integer", "null"], "minimum": 15, "maximum": 240, "description": "Minutes a day; null keeps a weekly pace. per_week is also required for a new course"},
+                  "remake": {"type": "boolean", "description": "Write every part again with the same times (new format). Keeps part ticks and notes, clears action and quiz ticks; 409 while a course is being written"}
                 },
                 "required": ["id", "per_week"]
               }
@@ -2583,6 +2584,40 @@
           "200": {
             "description": "The course's new progress",
             "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "progress": {"type": "object"}}}}}
+          },
+          "400": {"$ref": "#/components/responses/Error400"},
+          "401": {"$ref": "#/components/responses/Error401"},
+          "403": {"$ref": "#/components/responses/Error403"},
+          "404": {"$ref": "#/components/responses/Error404"}
+        }
+      }
+    },
+    "/api/course/notes": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Save your own note on one course part",
+        "operationId": "setCourseNote",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {"type": "string", "description": "Video ID"},
+                  "part": {"type": "integer", "minimum": 0, "description": "Part index, counted from 0"},
+                  "text": {"type": "string", "maxLength": 5000, "description": "The note (Markdown); empty deletes it"}
+                },
+                "required": ["id", "part", "text"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The course's notes, by part index",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "notes": {"type": "object", "additionalProperties": {"type": "string"}}}}}}
           },
           "400": {"$ref": "#/components/responses/Error400"},
           "401": {"$ref": "#/components/responses/Error401"},

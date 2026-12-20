@@ -59,7 +59,7 @@ class PartsTest(unittest.TestCase):
         p = summarizer.validate_part(PART, 0, 1800)
         self.assertEqual((p["start"], p["end"], p["title"]), (0, 1800, "Setting up"))
         self.assertEqual(p["points"], [{"t": 60, "text": "Install Python"}])
-        self.assertEqual(p["actions"], ["Install it yourself"])
+        self.assertEqual(p["actions"], [{"text": "Install it yourself"}])   # an old plain-string action
         self.assertEqual(p["quiz"], [])   # PART has no quiz key
         for bad in ([], {"title": "x"}):
             with self.assertRaises(LLMError):
@@ -136,6 +136,71 @@ class PartsTest(unittest.TestCase):
         self.assertEqual(len(prompts), 1)
 
 
+RICH = {**PART, "recap": "Tools first, then code.",
+        "actions": [{"kind": "build", "text": "Set up a venv", "minutes": 20, "done_when": "python runs"},
+                    {"kind": "nonsense", "text": "Read the docs", "minutes": 999}, {"text": ""}, "Plain old action"],
+        "refs": [{"name": "uv", "kind": "tool", "t": "2:00", "note": "fast installer"},
+                 {"name": "python.org", "kind": "link", "t": "3:00"}, {"name": "made-up.dev", "kind": "link"},
+                 {"name": "UV", "kind": "tool"}, {"name": "venv", "kind": "term", "t": "5:00:00"}, {"name": "x", "kind": "video"}]}
+
+
+class RichPartTest(unittest.TestCase):
+    def test_actions_refs_and_recap(self):
+        p = summarizer.validate_part(RICH, 0, 1800, "download it from python.org today")
+        self.assertEqual(p["recap"], "Tools first, then code.")
+        self.assertEqual(p["actions"], [{"text": "Set up a venv", "kind": "build", "minutes": 20, "done_when": "python runs"},
+                                        {"text": "Read the docs"}, {"text": "Plain old action"}])
+        self.assertEqual([(r["name"], r["kind"], r["t"]) for r in p["refs"]],
+                         [("uv", "tool", 120), ("python.org", "link", 180), ("venv", "term", None)])   # invented link, duplicate, bad kind dropped
+
+    def test_overview(self):
+        ov = summarizer.validate_overview({"outcomes": ["Build a CLI", 3, ""], "audience": "Beginners", "prerequisites": ["Python"], "outline": "From setup to shipping."})
+        self.assertEqual(ov, {"outcomes": ["Build a CLI"], "audience": "Beginners", "prerequisites": ["Python"], "outline": "From setup to shipping."})
+        for bad in ([], {"audience": "x"}):
+            with self.assertRaises(LLMError):
+                summarizer.validate_overview(bad)
+        parts = [summarizer.validate_part(RICH, 0, 1800), {"start": 1800, "end": 3600, "pending": True}]
+        seen = []
+        ov = summarizer.course_overview({"title": "T", "channel": "C"}, parts, {}, lambda s, p: seen.append(p) or json.dumps({"outline": "o"}))
+        self.assertEqual(ov["outline"], "o")
+        self.assertIn("1. Setting up: Installs the tools.", seen[0])
+        self.assertNotIn("2.", seen[0].split("Parts:")[1])   # pending parts left out
+
+
+class CourseNotesAndRemakeTest(unittest.TestCase):
+    def test_notes_remake_and_list(self):
+        path = temp_db()
+        parts = [summarizer.validate_part(RICH, 0, 1800), summarizer.validate_part(RICH, 1800, 3600)]
+        storage.save_parts("n1", parts, db_path=path)
+        storage.set_course_pace("n1", 2, db_path=path)
+        self.assertEqual(storage.set_course_note("n1", 1, "my *note*", db_path=path), {"1": "my *note*"})
+        self.assertIsNone(storage.set_course_note("n1", 5, "x", db_path=path))
+        self.assertIsNone(storage.set_course_note("nope", 0, "x", db_path=path))
+        for key in ("p0", "a0.1", "q1.0"):
+            storage.set_course_progress("n1", key, True, db_path=path)
+        storage.save_course_overview("n1", {"outline": "o"}, db_path=path)
+        self.assertEqual(storage.list_courses(db_path=path)[0]["next"], {"i": 1, "title": "Setting up", "start": 1800, "end": 3600})
+        self.assertEqual(storage.list_courses(db_path=path)[0]["left_seconds"], 1800)
+        self.assertTrue(storage.course_for_remake("n1", db_path=path))
+        c = storage.get_course("n1", db_path=path)
+        self.assertEqual((c["progress"], c["notes"], c["overview"]), ({"p0": True}, {"1": "my *note*"}, None))
+        self.assertEqual(c["parts"], [{"start": 0, "end": 1800, "pending": True}, {"start": 1800, "end": 3600, "pending": True}])
+        self.assertIsNone(storage.list_courses(db_path=path)[0]["next"])   # nothing written yet
+        self.assertEqual(storage.set_course_note("n1", 1, "  ", db_path=path), {})
+        self.assertFalse(storage.course_for_remake("nope", db_path=path))
+
+    def test_markdown_has_new_sections(self):
+        from exporter import course_markdown
+        course = {"parts": [summarizer.validate_part(RICH, 0, 1800, "python.org")], "per_week": 1, "progress": {},
+                  "overview": {"outcomes": ["Build a CLI"], "audience": "Beginners", "prerequisites": ["Python"], "outline": "Setup."},
+                  "notes": {"0": "my **own** note"}}
+        md = course_markdown({"video_id": "vid", "title": "T", "channel": "C", "duration_seconds": 1800}, course)
+        for text in ("## What you'll learn", "- Build a CLI", "**For:** Beginners", "> Remember: Tools first, then code.",
+                     "**Build · 20 min:** Set up a venv (done when: python runs)", "- [ ] Plain old action", "Tools and terms:",
+                     "- uv (tool, [2:00]", "My notes:", "my **own** note"):
+            self.assertIn(text, md)
+
+
 class CourseStorageTest(unittest.TestCase):
     def test_init_db_adds_daily_minutes_to_an_existing_courses_table(self):
         path = temp_db()
@@ -193,7 +258,8 @@ class CourseRunTest(unittest.TestCase):
         with mock.patch("llm.make_completer", return_value=working), mock.patch("llm.context_chars", return_value=5000), \
              mock.patch("llm.model_for", return_value="m"), contextlib.redirect_stdout(io.StringIO()):
             self.assertTrue(summarizer.run_course(["c-resume"], 2))
-        self.assertEqual(len(resumed), remaining)
+        self.assertEqual(sum("Transcript of this part" in x for x in resumed), remaining)
+        self.assertEqual(len(resumed), remaining + 1)   # then one overview call over the finished parts
         self.assertTrue(storage.get_course("c-resume")["progress"]["p0"])
         self.assertFalse(any(p.get("pending") for p in storage.get_course("c-resume")["parts"]))
         storage.set_course_pace("c-resume", None)
@@ -237,15 +303,18 @@ class CourseRunTest(unittest.TestCase):
             self.assertEqual(len(calls), n + 1)
             self.assertIsNone(storage.get_course("c4")["per_week"])
             self.assertEqual(storage.list_courses(), [])
-            self.assertTrue(summarizer.run_course(["c4"], 2))                   # parts reused: no AI call
-            self.assertEqual(len(calls), n + 1)
+            self.assertTrue(summarizer.run_course(["c4"], 2))                   # parts reused: only the overview call
+            self.assertEqual(len(calls), n + 2)
             self.assertFalse(summarizer.run_course(["c0"], 2))                  # no transcript
         self.assertTrue(3 <= -(-n // 2) <= 4, n)                                 # 4 h → 3–4 weeks at 2 a week
         self.assertEqual(storage.set_course_progress("c4", "p0", True), {"p0": True})
         self.assertEqual(storage.set_course_progress("c4", "a0.1", True), {"p0": True, "a0.1": True})
         self.assertEqual(storage.set_course_progress("c4", "a0.1", False), {"p0": True})
         self.assertIsNone(storage.set_course_progress("c0", "p0", True))
-        self.assertEqual(storage.list_courses(), [{"video_id": "c4", "per_week": 2, "daily_minutes": None, "parts": n, "done": 1}])
+        listed = storage.list_courses()
+        self.assertEqual([{k: c[k] for k in ("video_id", "per_week", "daily_minutes", "parts", "done")} for c in listed],
+                         [{"video_id": "c4", "per_week": 2, "daily_minutes": None, "parts": n, "done": 1}])
+        self.assertEqual((listed[0]["next"]["i"], listed[0]["left_seconds"]), (1, 4 * HOUR - storage.get_course("c4")["parts"][0]["end"]))
         from exporter import course_markdown
         md = course_markdown(next(v for v in storage.get_library() if v["video_id"] == "c4"), storage.get_course("c4"))
         self.assertIn("## Week 2", md)
@@ -325,6 +394,18 @@ class CourseEndpointTest(test_summarizer.EndpointTest):
         import urllib.request
         with urllib.request.urlopen(self.base + "/api/course/markdown?id=e1") as r:
             self.assertIn("## Week 2", r.read().decode())
+        for bad in ({"id": "e1", "part": "0", "text": "x"}, {"id": "e1", "part": 0}, {"id": "e1", "part": 0, "text": "x" * 5001}):
+            self.assertEqual(self.call("/api/course/notes", bad)[0], 400, bad)
+        self.assertEqual(self.call("/api/course/notes", {"id": "e1", "part": 9, "text": "x"})[0], 404)
+        self.assertEqual(self.call("/api/course/notes", {"id": "e1", "part": 0, "text": "mine"}), (200, {"ok": True, "notes": {"0": "mine"}}))
+        self.assertEqual(self.call("/api/course", {"id": "nope", "per_week": 1, "remake": True})[0], 404)
+        with mock.patch("llm.is_configured", return_value=True), mock.patch("dashboard.JOB.start", return_value={"id": 11, "position": 0}) as start:
+            code, r = self.call("/api/course", {"id": "e1", "per_week": 1, "remake": True})
+        self.assertEqual((code, start.call_args[0][0]), (200, "course"))
+        c = storage.get_course("e1")
+        self.assertTrue(all(p.get("pending") for p in c["parts"]))
+        self.assertEqual((c["progress"], c["notes"]), ({"p1": True}, {"0": "mine"}))   # quiz tick cleared, note kept
+        storage.save_parts("e1", [summarizer.validate_part(PART, 0, 1800), summarizer.validate_part(PART, 1800, 3600)], keep_progress=True)
         code, r = self.call("/api/course", {"id": "e1", "per_week": None})       # end the course, keep the parts
         self.assertEqual((code, r["course"]["per_week"], len(r["course"]["parts"])), (200, None, 2))
 
