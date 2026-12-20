@@ -503,7 +503,9 @@ function renderList() {
     ${list.length > S.limit ? `<div class="more"><button class="btn" data-act="more">Show ${Math.min(50, list.length - S.limit)} more</button></div>` : ''}`;
 }
 function row(v, extra = '') {
-  const d = v.duration_seconds || 0;
+  if (typeof extra !== 'string') extra = '';   // .map(row) passes the index here
+  const d = v.duration_seconds || 0, skim = v.rating?.verdict === 'skim' && !isDone(v) ? skimSeconds(v) : 0;
+  if (!extra && v.rating?.reason && !isDone(v)) extra = `<div class="row-why" title="${esc(v.rating.reason)}">${esc(v.rating.reason)}</div>`;
   const meta = [esc(v.channel || 'Unknown channel'), S.view.cat ? '' : `<span class="cat-chip" title="${esc(v.category)}">${esc(v.category)}</span>`,
     isGone(v, S.view.src) ? '<span class="gone">no longer in playlist</span>' : '', v.notes ? 'has notes' : '',
     isSummarised(v.video_id) ? `<span class="sum-mark" title="Summarised: open it to read the summary instead of watching"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7l3 3v8H3z M10 2.5v3h3 M5.5 8h5 M5.5 10.5h5"/></svg>summarised</span>` : '',
@@ -515,7 +517,8 @@ function row(v, extra = '') {
     <button class="st" data-act="cycle" data-id="${esc(v.video_id)}" title="${STATUS_LABEL[v.status]}. Click to change." aria-label="Status: ${STATUS_LABEL[v.status]}">${statusIcon(v.status)}</button>
     <button class="thumb-btn" data-act="open" data-id="${esc(v.video_id)}" tabindex="-1" aria-hidden="true">${thumb(v)}</button>
     <div class="row-c"><button class="row-main" data-act="open" data-id="${esc(v.video_id)}"><span class="row-title">${esc(v.title)}</span><span class="row-meta">${v.rating ? badge(v) + ' ' : ''}${meta}</span></button>${extra}${sugLine(v)}</div>
-    <span class="row-time">${d ? fmt(d / S.speed) : '—'}${d && S.speed !== 1 ? `<small>${fmt(d)} at 1×</small>` : ''}</span>
+    <span class="row-time">${skim ? `<span title="Only the parts worth watching">skim ${fmt(skim / S.speed)}</span><small>of ${fmt(d / S.speed)}</small>`
+      : `${d ? fmt(d / S.speed) : '—'}${d && S.speed !== 1 ? `<small>${fmt(d)} at 1×</small>` : ''}`}</span>
   </li>`;
 }
 const pct = c => c == null ? '' : ` · ${Math.round(c * 100)}%`;
@@ -3253,17 +3256,17 @@ function drawerSummary(v) {
   const relationLabel = { prerequisite: 'Prerequisites', deeper: 'Go deeper', other_view: 'Other views', same_topic: 'Same topic' };
   const grouped = {};
   for (const item of s.learn_more?.related || []) (grouped[item.relation] ||= []).push(item);
-  return `<section class="section card" style="margin:0"><h4 class="h">${isSample(v.video_id) ? 'Sample summary <span class="faint">(written by hand)</span>' : 'AI summary'}</h4>
+  return `<div class="sum">${isSample(v.video_id) ? '<div class="kv-line">Sample summary, written by hand</div>' : ''}
     ${otherLang(s.language) ? `<div class="kv-line lang-note">Summary in ${esc(s.language)} · <button class="btn-text" style="padding:0;height:auto" data-act="summarize-one" data-id="${esc(v.video_id)}" data-job-btn>Redo in ${esc(cur)}</button></div>` : ''}
     ${s.minutes?.length ? `<div class="field-label">Minutes</div><ul>${s.minutes.map((m, i) => `<li><div class="chap"><span>${time(m.t)}</span><span><b>${esc(m.topic)}</b>${(m.notes || []).map(n => `<small class="minute-note">${esc(n)}</small>`).join('')}${(moments[i] || []).length ? `<span class="also">Also in ${(moments[i] || []).map(x => `<button class="also-chip" data-act="play-at" data-id="${esc(x.video_id)}" data-t="${at(x.t)}" title="${esc(x.title)} @ ${clock(at(x.t))}">${esc(x.title)} · ${clock(at(x.t))}</button>`).join('')}</span>` : ''}</span></div></li>`).join('')}</ul>` : ''}
     ${s.claims?.length ? `<div class="field-label">Key claims and quotes</div><ul>${s.claims.map(c => `<li><div class="chap"><span>${time(c.t)}</span><span><b>${esc(c.kind)}</b> · ${esc(c.text)}</span></div></li>`).join('')}</ul>` : ''}
     ${s.quiz?.length ? `<div class="field-label">Check yourself</div><ul>${s.quiz.map((q, i) => `<li><div class="chap"><span>${time(q.t)}</span><span>${esc(q.q)} <details ${keepOpen('quiz' + i)}><summary>Show answer</summary><p>${esc(q.a)}</p></details></span></div></li>`).join('')}</ul>` : ''}
-    ${s.takeaways?.length ? `<div class="field-label">Takeaways</div><ul>${s.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${Object.entries(grouped).map(([kind, items]) => `<div class="field-label">${esc(relationLabel[kind] || kind)}</div><ul>${items.map(x => `<li><button class="btn-text" data-act="open" data-id="${esc(x.video_id)}">${esc(x.video_id)}</button> · ${esc(x.why)}</li>`).join('')}</ul>`).join('')}
+    ${s.takeaways?.length ? `<div class="field-label">Takeaways</div><ul class="bullets">${s.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${Object.entries(grouped).map(([kind, items]) => `<div class="field-label">${esc(relationLabel[kind] || kind)}</div><ul>${items.map(x => `<li><button class="btn-text rel-link" data-act="open" data-id="${esc(x.video_id)}">${esc(byId(x.video_id)?.title || x.video_id)}</button> <span class="faint">· ${esc(x.why)}</span></li>`).join('')}</ul>`).join('')}
     ${(s.learn_more?.searches || []).length ? `<div class="field-label">YouTube searches</div><ul>${s.learn_more.searches.map(x => `<li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.query || '')}" target="_blank" rel="noopener">${esc(x.query)}</a> · ${esc(x.why)}</li>`).join('')}</ul>` : ''}
     <div id="d-accuracy">${accuracyBox(v)}</div>
     <div class="kv-line">${esc(s.model || '')}${s.checked && 'fixed' in s.checked ? ` · Checked against the transcript${s.checked.fixed || s.checked.dropped || s.checked.added
-      ? `: ${[[s.checked.fixed, 'fixed'], [s.checked.dropped, 'removed'], [s.checked.added, 'added']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')}` : ', all right'}` : ''}</div></section>`;
+      ? `: ${[[s.checked.fixed, 'fixed'], [s.checked.dropped, 'removed'], [s.checked.added, 'added']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')}` : ', all right'}` : ''}</div></div>`;
 }
 async function loadSummary(id) {
   if (Object.hasOwn(S.summaryCache, id)) return;
