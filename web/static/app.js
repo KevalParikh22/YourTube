@@ -4,8 +4,8 @@ const STATUS_LABEL = { unwatched: 'Unwatched', in_progress: 'In progress', compl
 const NEXT = { unwatched: 'in_progress', in_progress: 'completed', completed: 'unwatched', skipped: 'unwatched' };
 const VIEWS = [['todo', 'To watch'], ['in_progress', 'In progress'], ['completed', 'Watched'], ['skipped', 'Skipped'], ['all', 'Everything'], ['suggested', 'AI suggestions'], ['transcript', 'Transcript pending'], ['has_transcript', 'Has transcript'], ['unsummarised', 'Not summarised'], ['summarised', 'Summarised'], ['unindexed', 'Not in meaning index'], ['gone', 'Not in a playlist']];
 const OPTIONAL_VIEWS = ['skipped', 'suggested', 'transcript', 'has_transcript', 'unsummarised', 'summarised', 'unindexed', 'gone'];  // only shown when they have videos
-const TABS = [['home', 'Home'], ['', 'Library'], ['knowledge', 'Knowledge'], ['sources', 'Playlists'], ['categories', 'Categories']];
-const SHORTCUTS = [['/', 'Search'], ['A', 'Ask your library'], ['?', 'Show keyboard shortcuts'], ['G then H', 'Home'], ['G then L', 'Library'], ['G then K', 'Knowledge'], ['G then Y', 'Playlists'], ['G then C', 'Categories'], ['G then S', 'Settings'], ['G then ?', 'Help'], ['Esc', 'Close dialog, Ask panel or video drawer'], ['J / K', 'Next / previous video in drawer']];
+const TABS = [['home', 'Home'], ['courses', 'Courses'], ['', 'Library'], ['knowledge', 'Knowledge'], ['sources', 'Playlists'], ['categories', 'Categories']];
+const SHORTCUTS = [['/', 'Search'], ['A', 'Ask your library'], ['?', 'Show keyboard shortcuts'], ['G then H', 'Home'], ['G then O', 'Courses'], ['G then L', 'Library'], ['G then K', 'Knowledge'], ['G then Y', 'Playlists'], ['G then C', 'Categories'], ['G then S', 'Settings'], ['G then ?', 'Help'], ['Esc', 'Close dialog, Ask panel or video drawer'], ['J / K', 'Next / previous video in drawer']];
 const shortcutTable = () => `<table class="shortcut-table"><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody>${SHORTCUTS.map(([key, action]) => `<tr><td><kbd>${key}</kbd></td><td>${action}</td></tr>`).join('')}</tbody></table>`;
 const BROWSERS = [['auto', 'Detect my browser login'], ['firefox', 'Use my Firefox login'], ['chrome', 'Use my Chrome login'], ['chromium', 'Use my Chromium login'],
   ['brave', 'Use my Brave login'], ['edge', 'Use my Edge login']];
@@ -217,7 +217,7 @@ function renderShortcutHelp() {
 function refresh() { const y = scrollY; renderView(); scrollTo(0, y); }
 function renderBar() {
   const r = route();
-  const tab = r === 'settings' || r.startsWith('settings/') ? 'settings' : r;
+  const tab = r === 'settings' || r.startsWith('settings/') ? 'settings' : r === 'course' || r === 'path' ? 'courses' : r;
   $('#libpick').innerHTML = S.data.libraries.length > 1 || S.lib !== 1
     ? `<select data-change="lib" aria-label="Library" class="libsel">${S.data.libraries.map(l => `<option value="${l.id}" ${S.lib === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
         <option value="0" ${S.lib === 0 ? 'selected' : ''}>All libraries</option></select>` : '';
@@ -285,6 +285,7 @@ function renderView() {
     }
     updateJob();
   }
+  else if (r === 'courses') { v.innerHTML = viewCourses(); updateJob(); }
   else if (r === 'course') {
     const id = routeParam('id');
     v.innerHTML = viewCourse(id);
@@ -578,8 +579,6 @@ function viewHome() {
     && v.added_at && new Date(v.added_at.replace(' ', 'T') + 'Z').getTime() >= weekAgo)
     .sort((a, b) => new Date(b.added_at.replace(' ', 'T') + 'Z') - new Date(a.added_at.replace(' ', 'T') + 'Z')).slice(0, 5);
   const unrated = videos().filter(v => !v.rating && !isDone(v)).length;   // what Rate would rate
-  const inPath = new Set((S.data.paths || []).flatMap(p => p.video_ids || []));
-  const courseRows = (S.data.courses || []).filter(c => byId(c.video_id) && !inPath.has(c.video_id));
   const failedSync = S.data.job?.recent?.find(j => j.kind === 'sync' && !j.ok && !j.stopped && !j.dismissed);
   const knowledgeStale = Array.isArray(S.knowledge.list) ? S.knowledge.list.filter(c => c.page === 'stale').length : 0;
   const rows = categoryNames().map(c => ({ c, st: stats(videos().filter(v => v.category === c)) }))
@@ -596,6 +595,7 @@ function viewHome() {
   </section>
 
   ${inSample() ? '' : getStarted()}
+  ${nextLessonCard(true)}
   ${watchedCard()}
   ${goalsCard()}
   ${reviewCard()}
@@ -618,12 +618,6 @@ function viewHome() {
   </section>
 
   ${newFromChannels.length ? `<section class="section home-card"><h2 class="h">New from followed channels</h2><ul class="rows">${newFromChannels.map(row).join('')}</ul></section>` : ''}
-
-  ${(S.data.paths || []).length ? `<section class="section home-card"><h2 class="h">Learning paths</h2><ul class="rows">${S.data.paths.map(p =>
-    `<li><a href="#/path?id=${p.id}">${esc(p.title)}</a> <span class="faint">· ${p.done} of ${plural(p.parts, 'part')} watched · ${p.daily_minutes != null ? `${p.daily_minutes} min a day` : `${p.per_week} a week`}</span></li>`).join('')}</ul></section>` : ''}
-
-  ${courseRows.length ? `<section class="section home-card"><h2 class="h">Courses</h2><ul class="rows">${courseRows.map(c =>
-    `<li><a href="#/course?id=${encodeURIComponent(c.video_id)}">${esc(byId(c.video_id).title)}</a> <span class="faint">· ${c.done} of ${plural(c.parts, 'part')} watched · ${c.daily_minutes != null ? `${c.daily_minutes} min a day` : `${c.per_week} a week`}</span></li>`).join('')}</ul></section>` : ''}
 
   <section class="section home-card"><h2 class="h">Top picks</h2>
     ${!rated.length ? `<p class="note">Rate your videos to get picks. <button class="btn-text" data-act="rate-batch">Rate videos</button></p>`
@@ -1342,6 +1336,7 @@ async function taskFinished(t) {
   // The reload below rebuilds the page; focusout never fires on a removed box, so save a note being typed first
   const typing = document.activeElement?.id === 'd-notes' ? $('#d-notes').selectionStart : null;
   saveNotes();
+  if (document.activeElement?.classList.contains('course-note')) await saveCourseNote(document.activeElement);
   const job = S.data.job; await load({ keepEdits: true }); S.data.job = job;
   if (typing !== null) { const ta = $('#d-notes'); if (ta) { ta.focus(); ta.setSelectionRange(typing, typing); } }
 }
@@ -2830,79 +2825,189 @@ function placementPanel(id, parts) {
     <div class="actions"><button class="btn btn-sm" data-act="placement-done" data-id="${esc(id)}">Tick what I know</button>
       <button class="btn-text" data-act="placement-cancel" data-id="${esc(id)}">Cancel</button></div></section>`;
 }
+// Finish date for a course or path: weeks from parts a week, days from the unwatched parts' lengths (or the time left
+// when only the total is known, on the Courses cards). '' when nothing is left.
+function courseFinish(pace, unwatched, leftSeconds, unwatchedParts) {
+  if (!unwatched) return '';
+  const ahead = pace?.daily_minutes != null
+    ? (unwatchedParts ? courseDays(unwatchedParts, pace.daily_minutes, S.speed).length : Math.max(1, Math.ceil(leftSeconds / S.speed / 60 / pace.daily_minutes)))
+    : Math.ceil(unwatched / (pace?.per_week || 2)) * 7;
+  const date = new Date();
+  date.setDate(date.getDate() + ahead - 1);
+  return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const paceLabel = c => c?.daily_minutes != null ? `${c.daily_minutes} min a day` : `${c?.per_week || 2} a week`;
+const ACTION_KIND = { try: 'Try', build: 'Build', decide: 'Decide', read: 'Read' };
+const asAction = a => typeof a === 'string' ? { text: a } : (a || {});   // courses made before 2026-12-20 stored plain strings
+const oldFormat = c => (c?.parts || []).some(p => !p.pending && p.recap === undefined && p.refs === undefined);
+// The next part to watch: a course already started wins over a new one (list_courses is newest first)
+function nextLesson() {
+  const rows = (S.data.courses || []).filter(c => c.next && byId(c.video_id));
+  const c = rows.find(r => r.done) || rows[0];
+  return c && { vid: c.video_id, ...c.next, course: c };
+}
+function nextLessonCard(compact = false) {
+  const n = nextLesson();
+  if (!n) return '';
+  const v = byId(n.vid), len = fmt((n.end - n.start) / S.speed);
+  return `<section class="section home-card up-next">
+    <div class="eyebrow">${compact ? 'Next lesson' : 'Up next'} · Part ${n.i + 1} of ${n.course.parts} · ${len} at ${sx(S.speed)}</div>
+    <h2 class="h up-next-title">${esc(n.title || 'Untitled')}</h2>
+    <p class="note" style="margin:2px 0 12px">${esc(v.title)}</p>
+    <div class="actions"><button class="btn btn-dark btn-sm" data-act="play-at" data-id="${esc(n.vid)}" data-t="${Math.floor(n.start)}">▶ Watch ${clock(n.start)}–${clock(n.end)}</button>
+      <a class="btn btn-sm" href="#/course?id=${encodeURIComponent(n.vid)}">Open lesson</a>
+      ${compact ? '<a class="btn-text" href="#/courses">All courses →</a>' : ''}</div>
+  </section>`;
+}
+function courseCard(href, title, sub, done, parts, pace, finish, next) {
+  return `<a class="course-card" href="${href}">
+    <b class="course-card-title">${esc(title)}</b>
+    <div class="meter"><i style="width:${parts ? done / parts * 100 : 0}%"></i></div>
+    <div class="note">${done} of ${plural(parts, 'part')} · ${esc(pace)}${finish ? ` · done by ${finish}` : done && done === parts ? ' · all watched' : ''}</div>
+    ${next ? `<div class="faint course-card-next">Next: ${esc(next)}</div>` : ''}
+    ${sub ? `<div class="faint">${sub}</div>` : ''}
+  </a>`;
+}
+function viewCourses() {
+  const inPath = new Set((S.data.paths || []).flatMap(p => p.video_ids || []));
+  const rows = (S.data.courses || []).filter(c => byId(c.video_id));
+  const solo = rows.filter(c => !inPath.has(c.video_id)), paths = S.data.paths || [];
+  const going = rows.filter(c => c.done < c.parts).length;
+  const made = new Set((S.data.courses || []).map(c => c.video_id));
+  const long = videos().filter(v => !isDone(v) && !isSample(v.video_id) && (v.duration_seconds || 0) > 40 * 60 && !made.has(v.video_id))
+    .sort((a, b) => b.duration_seconds - a.duration_seconds);
+  const shown = S.coursesShowAll ? long : long.slice(0, 10);
+  const pathRow = p => {
+    const cs = (p.video_ids || []).map(vid => rows.find(c => c.video_id === vid)).filter(Boolean);
+    const left = cs.reduce((t, c) => t + (c.left_seconds || 0), 0), next = cs.find(c => c.next)?.next;
+    return courseCard(`#/path?id=${p.id}`, p.title, `Learning path · ${plural(p.videos, 'video')}`, p.done, p.parts, paceLabel(p),
+      courseFinish(p, p.parts - p.done, left), next && (next.title || `Part ${next.i + 1}`));
+  };
+  const make = !S.data.ai.ready_for.summarize
+    ? '<p class="note">To make courses, <a href="#/settings/routing">choose an AI for summaries in Settings</a>.</p>'
+    : !long.length ? '<p class="note">No unwatched video longer than 40 minutes without a course.</p>'
+    : `<ul class="make-list">${shown.map(v => `<li class="make-row">
+        <span class="make-title"><button class="btn-text make-open" data-act="open" data-id="${esc(v.video_id)}">${esc(v.title)}</button>
+          <span class="faint">${esc(v.channel || '')} · ${fmt(v.duration_seconds)}</span></span>
+        ${hasTranscript(v) ? `<span class="make-go"><select data-pace aria-label="Course pace for ${esc(v.title)}">${courseOptions('w2')}</select>
+          <button class="btn btn-sm" data-act="course-make" data-id="${esc(v.video_id)}" data-job-btn>Make course</button></span>`
+          : '<span class="faint">Needs a transcript first (Fetch details or Transcribe)</span>'}</li>`).join('')}</ul>
+      ${long.length > shown.length ? `<button class="btn-text" data-act="courses-show-all">Show all ${long.length}</button>` : ''}`;
+  return `<section>
+    <div class="eyebrow">Courses</div>
+    <h1 class="display">Courses<em>${rows.length ? `${going} in progress` : 'turn long videos into lessons'}</em></h1>
+    <p class="lede">A long video becomes 20–40 minute parts, each with a summary, key points, things to do and a quiz. Watch one part at a time and tick it off.</p>
+  </section>
+  ${nextLessonCard()}
+  ${solo.length ? `<section class="section"><h2 class="h">Your courses</h2><div class="course-grid">${solo.map(c => courseCard(
+      `#/course?id=${encodeURIComponent(c.video_id)}`, byId(c.video_id).title, '', c.done, c.parts, paceLabel(c),
+      courseFinish(c, c.parts - c.done, c.left_seconds), c.next && (c.next.title || `Part ${c.next.i + 1}`))).join('')}</div></section>` : ''}
+  ${paths.length ? `<section class="section"><h2 class="h">Learning paths</h2><div class="course-grid">${paths.map(pathRow).join('')}</div></section>` : ''}
+  <section class="section"><h2 class="h">Make a course</h2>
+    <p class="hint" style="margin-top:0">Unwatched videos longer than 40 minutes, longest first. Learning paths over a whole playlist start from the Playlists page.</p>
+    ${make}
+  </section>`;
+}
+// One part in full: shared by the Up next card and the outline
+function partBody(id, c, p, i, daily) {
+  const done = c.progress || {}, notes = c.notes || {};
+  const time = t => `<button class="time-link" data-act="play-at" data-id="${esc(id)}" data-t="${Math.floor(t)}">${clock(Math.floor(t))}</button>`;
+  const box = (key, label) => `<label class="keep"><input type="checkbox" data-change="course-progress" data-id="${esc(id)}" data-key="${key}" ${done[key] ? 'checked' : ''}> ${label}</label>`;
+  const quiz = (p.quiz || []).map((q, qi) => {
+    const answered = done[`q${i}.${qi}`], wrong = S.courseWrong[`${id}:q${i}.${qi}`];
+    let html = `<div class="quiz-item"><div class="quiz-q">${esc(q.q)}</div>`;
+    html += answered
+      ? `<div class="quiz-opts">${q.options.map((o, oi) => `<button class="quiz-opt${oi === q.answer ? ' right' : ''}" disabled>${esc(o)}</button>`).join('')}</div><div class="quiz-result">✓ ${esc(q.options[q.answer])}</div>`
+      : `<div class="quiz-opts">${q.options.map((o, oi) => `<button class="quiz-opt${oi === wrong ? ' wrong' : ''}" data-act="course-answer" data-id="${esc(id)}" data-part="${i}" data-q="${qi}" data-opt="${oi}">${esc(o)}</button>`).join('')}</div>`;
+    if (!answered && wrong !== undefined) {
+      const t = q.t != null ? q.t : p.start;
+      html += `<div class="quiz-result">Not quite</div><button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${t}">▶ Replay the moment ${clock(t)}</button>`;
+    }
+    return html + '</div>';
+  }).join('');
+  const actions = (p.actions || []).map(asAction).map((a, j) => `<div class="course-action">${box(`a${i}.${j}`,
+    `${a.kind ? `<span class="tag">${ACTION_KIND[a.kind] || esc(a.kind)}</span> ` : ''}${esc(a.text)}${a.minutes ? ` <span class="faint">· ${a.minutes} min</span>` : ''}`)}
+    ${a.done_when ? `<div class="faint course-done-when">Done when: ${esc(a.done_when)}</div>` : ''}</div>`).join('');
+  return `<div class="course-body">
+    <div class="actions"><button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${p.start}">▶ Watch ${clock(p.start)}–${clock(p.end)}</button>
+      <span class="faint">${fmt((p.end - p.start) / S.speed)} at ${sx(S.speed)}</span></div>
+    ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
+    ${p.recap ? `<p class="course-recap"><b>Remember:</b> ${esc(p.recap)}</p>` : ''}
+    ${(p.points || []).length ? `<div class="field-label">Key points</div><ul class="course-points">${p.points.map(x => `<li><div class="chap"><span>${time(x.t)}</span><span>${esc(x.text)}</span></div></li>`).join('')}</ul>` : ''}
+    ${actions ? `<div class="field-label">${daily ? 'Do today' : 'Do this week'}</div>${actions}` : ''}
+    ${(p.refs || []).length ? `<div class="field-label">Tools and terms</div><ul class="course-refs">${p.refs.map(r => `<li><b>${esc(r.name)}</b> <span class="tag">${esc(r.kind)}</span>${r.t != null ? ` ${time(r.t)}` : ''}${r.note ? ` <span class="faint">${esc(r.note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    ${quiz ? `<div class="field-label">Check yourself</div><div class="quiz-opts-list">${quiz}</div>` : ''}
+    <div class="field-label">My notes</div>
+    <textarea class="course-note" rows="3" data-id="${esc(id)}" data-part="${i}" aria-label="My notes on part ${i + 1}" placeholder="Your own notes on this part. Saved when you click away; included in the export.">${esc(notes[String(i)] || '')}</textarea>
+  </div>`;
+}
 function viewCourse(id) {
   const v = byId(id), c = S.courses[id];
-  const back = '<div style="margin-bottom:14px"><a href="#/home" class="btn-text" style="padding-left:0">← Home</a></div>';
+  const back = '<div style="margin-bottom:14px"><a href="#/courses" class="btn-text" style="padding-left:0">← Courses</a></div>';
   if (!v) return back + '<p class="note">This video is not in your library.</p>';
   if (c === undefined || c === 'loading') return back + '<p class="note">Loading course…</p>';
   if (c?.error) return back + `<p class="note">Could not load the course: ${esc(c.error)}</p>`;
   const active = courseTaskFor(id);
   if (!c && active) return back + `<h1 class="display">${esc(v.title)}</h1><p class="note">Splitting into parts…</p>`;
-  if (!c?.per_week) return back + `<h1 class="display">${esc(v.title)}</h1><p class="note">No course for this video yet. Open the video and choose <b>Make a course</b>.</p>`;
-  const done = c.progress || {}, n = c.parts.length, pending = c.parts.some(p => p.pending), written = c.parts.filter(p => !p.pending).length, weeks = Math.ceil(n / c.per_week);
+  if (!c?.per_week) return back + `<h1 class="display">${esc(v.title)}</h1><p class="note">No course for this video yet. Make one on the <a href="#/courses">Courses</a> page.</p>`;
+  const done = c.progress || {}, n = c.parts.length, pending = c.parts.some(p => p.pending), written = c.parts.filter(p => !p.pending).length;
   const checkable = placementParts(c);
   if (S.placement[id] && !checkable.length) delete S.placement[id];
-  const daily = c.daily_minutes != null, days = daily ? courseDays(c.parts, c.daily_minutes, S.speed) : [];
+  const daily = c.daily_minutes != null;
+  const groups = daily ? courseDays(c.parts, c.daily_minutes, S.speed)
+    : Array.from({ length: Math.ceil(n / c.per_week) }, (_, w) => c.parts.slice(w * c.per_week, (w + 1) * c.per_week).map((_, k) => w * c.per_week + k));
   const watched = c.parts.filter((_, i) => done['p' + i]).length, unwatched = n - watched;
-  let finish = '';
-  if (unwatched) {
-    const ahead = daily ? courseDays(c.parts.filter((_, i) => !done['p' + i]), c.daily_minutes, S.speed).length
-                        : Math.ceil(unwatched / c.per_week) * 7;
-    const date = new Date();
-    date.setDate(date.getDate() + ahead - 1);
-    finish = ` · done by ${date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
-  }
-  const time = t => `<button class="time-link" data-act="play-at" data-id="${esc(id)}" data-t="${Math.floor(t)}">${clock(Math.floor(t))}</button>`;
-  const box = (key, label, extra = '') => `<label class="keep"><input type="checkbox" data-change="course-progress" data-id="${esc(id)}" data-key="${key}" ${done[key] ? 'checked' : ''}${extra}> ${label}</label>`;
-  const part = (p, i) => {
-    const quizHtml = (p.quiz || []).length ? `<div class="field-label">Check yourself</div><div class="quiz-opts-list">${(p.quiz || []).map((q, qi) => {
-      const pkey = `${id}:q${i}.${qi}`;
-      const answered = done[`q${i}.${qi}`];
-      const wrong = S.courseWrong[pkey];
-      let html = `<div class="quiz-item"><div class="quiz-q">${esc(q.q)}</div>`;
-      if (answered) {
-        html += `<div class="quiz-opts">${q.options.map((o, oi) => `<button class="quiz-opt${oi === q.answer ? ' right' : ''}" disabled>${esc(o)}</button>`).join('')}</div><div class="quiz-result">✓ ${esc(q.options[q.answer])}</div>`;
-      } else {
-        html += `<div class="quiz-opts">${q.options.map((o, oi) => `<button class="quiz-opt${oi === wrong ? ' wrong' : ''}" data-act="course-answer" data-id="${esc(id)}" data-part="${i}" data-q="${qi}" data-opt="${oi}">${esc(o)}</button>`).join('')}</div>`;
-      }
-      if (!answered && wrong !== undefined) {
-        const replayT = q.t != null ? q.t : p.start;
-        html += `<div class="quiz-result">Not quite</div><button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${replayT}">▶ Replay the moment ${clock(replayT)}</button>`;
-      }
-      html += `</div>`;
-      return html;
-    }).join('')}</div>` : '';
-    if (p.pending) return `<li class="course-part"><div class="course-head"><b>Part ${i + 1}: being written…</b>
-        <button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${p.start}">▶ Watch ${clock(p.start)}–${clock(p.end)}</button></div></li>`;
-    return `<li class="course-part${done['p' + i] ? ' done' : ''}">
-      <div class="course-head">${box('p' + i, `<b>Part ${i + 1}: ${esc(p.title || 'Untitled')}</b>`)}
-        <button class="btn btn-sm" data-act="play-at" data-id="${esc(id)}" data-t="${p.start}">▶ Watch ${clock(p.start)}–${clock(p.end)}</button></div>
-      ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
-      ${(p.points || []).length ? `<ul>${p.points.map(x => `<li><div class="chap"><span>${time(x.t)}</span><span>${esc(x.text)}</span></div></li>`).join('')}</ul>` : ''}
-      ${(p.actions || []).length ? `<div class="field-label">${daily ? 'Do today' : 'Do this week'}</div>${p.actions.map((a, j) => `<div>${box(`a${i}.${j}`, esc(a))}</div>`).join('')}` : ''}
-      ${quizHtml}
-    </li>`;
+  const finish = courseFinish(c, unwatched, 0, c.parts.filter((_, i) => !done['p' + i]));
+  const next = c.parts.findIndex((p, i) => !done['p' + i] && !p.pending);
+  const ov = c.overview;
+  const upNext = next >= 0 ? `<section class="section home-card up-next">
+      <div class="eyebrow">Up next · Part ${next + 1} of ${n}</div>
+      <h2 class="h up-next-title">${esc(c.parts[next].title || 'Untitled')}</h2>
+      ${partBody(id, c, c.parts[next], next, daily)}
+      <div class="actions" style="margin-top:16px"><button class="btn btn-dark btn-sm" data-act="course-mark" data-id="${esc(id)}" data-part="${next}">Mark part ${next + 1} watched</button></div>
+    </section>`
+    : unwatched ? '' : '<section class="section home-card up-next"><h2 class="h">All parts watched</h2><p class="note">Well done. Your notes stay here and in the export.</p></section>';
+  const outlineRow = i => {
+    const p = c.parts[i], isDone = done['p' + i];
+    if (p.pending) return `<li class="outline-part"><div class="outline-row"><span class="outline-n">${i + 1}</span><span class="outline-title faint">Being written…</span><span class="faint">${fmt((p.end - p.start) / S.speed)}</span></div></li>`;
+    return `<li class="outline-part${isDone ? ' done' : ''}"><details ${keepOpen(`cp:${id}:${i}`)}><summary class="outline-row">
+        <span class="outline-n" aria-label="${isDone ? 'Watched' : 'Part ' + (i + 1)}">${isDone ? '✓' : i + 1}</span>
+        <span class="outline-title">${esc(p.title || 'Untitled')}${i === next ? ' <span class="tag new">Up next</span>' : ''}</span>
+        <span class="faint">${fmt((p.end - p.start) / S.speed)}</span></summary>
+      ${i === next ? '<p class="note">Shown in full above.</p>' : `<div class="outline-check">${`<label class="keep"><input type="checkbox" data-change="course-progress" data-id="${esc(id)}" data-key="p${i}" ${isDone ? 'checked' : ''}> Watched</label>`}</div>${partBody(id, c, p, i, daily)}`}
+    </details></li>`;
   };
   return `${back}${S.placement[id] ? placementPanel(id, checkable) : ''}<section>
-    <div class="eyebrow">Course · ${plural(daily ? days.length : weeks, daily ? 'day' : 'week')} · ${pending ? `${written} of ${n} parts written` : plural(n, 'part')}</div>
-    <h1 class="display">${esc(v.title)}<em>${watched} of ${pending ? written : n} parts watched${unwatched ? finish : ' · All watched'}</em></h1>
-    <div class="meter"><i style="width:${(pending ? written : n) ? watched / (pending ? written : n) * 100 : 0}%"></i></div>
+    <div class="eyebrow">Course · ${plural(groups.length, daily ? 'day' : 'week')} · ${pending ? `${written} of ${n} parts written` : plural(n, 'part')} · ${esc(v.channel || '')}</div>
+    <h1 class="display">${esc(v.title)}<em>${watched} of ${n} parts watched${unwatched ? (finish ? ` · done by ${finish}` : '') : ' · All watched'}</em></h1>
+    <div class="meter"><i style="width:${n ? watched / n * 100 : 0}%"></i></div>
     <div class="actions" style="margin-top:14px">
       <select data-change="course-pace" data-id="${esc(id)}" aria-label="Course pace">${courseOptions(selectedCoursePace(c))}</select>
       <a class="btn btn-sm" href="/api/course/markdown?id=${encodeURIComponent(id)}&speed=${S.speed}" download>Export Markdown</a>
-      ${checkable.length >= 2 && !S.placement[id] ? `<button class="btn btn-sm" data-act="placement-open" data-id="${esc(id)}">Skip what you know</button>${tip('A few questions, one per part. Parts you answer right are ticked as known, so the plan only keeps the rest.')}` : ''}
-      <button class="btn-text" data-act="course-end" data-id="${esc(id)}">End course</button>
+      <details class="more-menu"><summary class="btn btn-sm">More</summary><div class="more-menu-items">
+        ${checkable.length >= 2 && !S.placement[id] ? `<button class="btn-text" data-act="placement-open" data-id="${esc(id)}">Skip what you know</button>` : ''}
+        ${!pending && !active && S.data.ai.ready_for.summarize ? `<button class="btn-text" data-act="course-remake" data-id="${esc(id)}">${oldFormat(c) ? 'Rewrite with the new format' : 'Write the parts again'}</button>` : ''}
+        <button class="btn-text" data-act="course-end" data-id="${esc(id)}">End course</button>
+      </div></details>
     </div></section>
-    ${(daily ? days : Array.from({ length: weeks }, (_, w) => c.parts.slice(w * c.per_week, (w + 1) * c.per_week).map((_, k) => w * c.per_week + k))).map((indexes, w) => {
+    ${oldFormat(c) && !active ? `<p class="note course-upgrade">This course was made before parts had a recap, tasks with time estimates, and tools and terms. <button class="btn-text" data-act="course-remake" data-id="${esc(id)}">Rewrite with the new format</button> (your ticks on parts and your notes are kept).</p>` : ''}
+    ${ov ? `<section class="section card"><details ${keepOpen(`ov:${id}`, !watched)}><summary><h2 class="h" style="display:inline">What you'll learn</h2></summary>
+      ${(ov.outcomes || []).length ? `<ul class="course-outcomes">${ov.outcomes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${ov.audience ? `<p><b>For:</b> ${esc(ov.audience)}</p>` : ''}
+      ${(ov.prerequisites || []).length ? `<p><b>Know first:</b> ${ov.prerequisites.map(esc).join('; ')}</p>` : ''}
+      ${ov.outline ? `<p class="note">${esc(ov.outline)}</p>` : ''}</details></section>` : ''}
+    ${upNext}
+    <section class="section"><h2 class="h">All parts</h2>
+    ${groups.map((indexes, w) => {
       const left = indexes.filter(i => !done['p' + i]).length;
-      return `<section class="section card"><h2 class="h">${daily ? 'Day' : 'Week'} ${w + 1} <span class="faint" style="font-weight:400">· ${left ? `${left} to watch` : 'done ✓'} · ${fmt(indexes.reduce((t, i) => t + c.parts[i].end - c.parts[i].start, 0) / S.speed)} at ${sx(S.speed)}</span></h2>
-        <ol class="course-parts" start="${indexes[0] + 1}">${indexes.map(i => part(c.parts[i], i)).join('')}</ol></section>`;
-    }).join('')}
+      return `<h3 class="outline-group">${daily ? 'Day' : 'Week'} ${w + 1} <span class="faint">· ${left ? `${left} to watch` : 'done ✓'} · ${fmt(indexes.reduce((t, i) => t + c.parts[i].end - c.parts[i].start, 0) / S.speed)}</span></h3>
+        <ol class="outline">${indexes.map(outlineRow).join('')}</ol>`;
+    }).join('')}</section>
     ${pending && !active ? `<p class="kv-line">Not finished. <button class="btn-text" data-act="course-continue" data-id="${esc(id)}">Continue</button></p>` : ''}
     <p class="kv-line">${esc(c.model || '')}</p>`;
 }
 function viewPath(id) {
-  const back = '<div style="margin-bottom:14px"><a href="#/home" class="btn-text" style="padding-left:0">← Home</a></div>';
+  const back = '<div style="margin-bottom:14px"><a href="#/courses" class="btn-text" style="padding-left:0">← Courses</a></div>';
   const p = S.paths[id];
   if (p === undefined || p === 'loading') return back + '<p class="note">Loading learning path…</p>';
   if (p?.error) return back + `<p class="note">Could not load the learning path: ${esc(p.error)}</p>`;
@@ -2921,15 +3026,8 @@ function viewPath(id) {
   const groups = daily
     ? courseDays(items.map(it => it.missing ? { start: 0, end: 0 } : it.part), p.daily_minutes, S.speed).map(indexes => indexes.map(i => items[i]))
     : Array.from({ length: Math.ceil(items.length / per) }, (_, w) => items.slice(w * per, (w + 1) * per));
-  let finish = '';
-  if (unwatched) {
-    const ahead = daily
-      ? courseDays(written.filter(it => !watched(it)).map(it => it.part), p.daily_minutes, S.speed).length
-      : Math.ceil(unwatched / per) * 7;
-    const date = new Date();
-    date.setDate(date.getDate() + ahead - 1);
-    finish = ` · done by ${date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
-  }
+  const finishDate = courseFinish({ per_week: per, daily_minutes: p.daily_minutes }, unwatched, 0, written.filter(it => !watched(it)).map(it => it.part));
+  const finish = finishDate ? ` · done by ${finishDate}` : '';
   const title = vid => byId(vid)?.title || '';
   const watch = it => `<button class="btn btn-sm" data-act="play-at" data-id="${esc(it.vid)}" data-t="${Math.floor(it.part.start)}">▶ Watch ${clock(it.part.start)}–${clock(it.part.end)}</button>`;
   const open = vid => `<a class="btn-text" href="#/course?id=${encodeURIComponent(vid)}">Open course</a>`;
@@ -3364,9 +3462,23 @@ document.addEventListener('click', async e => {
       if (o.ratings?.length) await startRate(o.ratings, note);
       break;
     }
-    case 'course-make': { const p = coursePace($('#d-course-pace')?.value, S.courses[id]); setCourse(id, p.per_week, p.daily_minutes); break; }
+    case 'course-make': { const p = coursePace((el.parentElement.querySelector('select[data-pace]') || $('#d-course-pace'))?.value, S.courses[id]); setCourse(id, p.per_week, p.daily_minutes); break; }
+    case 'courses-show-all': S.coursesShowAll = true; refresh(); break;
+    case 'course-mark': {
+      const key = 'p' + el.dataset.part;
+      try { const r = await api('/api/course/progress', { id, key, done: true }); S.courses[id].progress = r.progress; }
+      catch (err) { toast(err.message, true); break; }
+      await load({ keepEdits: true }); scrollTo(0, 0); toast(`Part ${+el.dataset.part + 1} watched`); break;
+    }
+    case 'course-remake': {
+      const c = S.courses[id] || {};
+      if (!confirm('Write every part of this course again with your summaries AI? Your ticks on parts and your notes are kept; ticks on tasks and quiz answers start again.')) break;
+      try { await queued(await api('/api/course', { id, per_week: c.per_week || 2, daily_minutes: c.daily_minutes ?? null, remake: true }), 'Course'); S.courses[id] = undefined; await loadCourse(id); }
+      catch (err) { toast(err.message, true); }
+      break;
+    }
     case 'course-continue': { const c = S.courses[id] || {}; setCourse(id, c.per_week || 2, c.daily_minutes ?? null); break; }
-    case 'course-end': if (confirm('End this course? Its parts and summaries stay, your ticks are kept until the parts are made again.')) { await setCourse(id, null, null); location.hash = '#/home'; } break;
+    case 'course-end': if (confirm('End this course? Its parts and summaries stay, your ticks are kept until the parts are made again.')) { await setCourse(id, null, null); location.hash = '#/courses'; } break;
     case 'path-rename': {
       const path = S.paths[id];
       if (!path?.title) break;
@@ -4130,7 +4242,14 @@ document.addEventListener('input', e => {
   else if (el.dataset.input === 'i-cookies') { S.ingest.cookies = el.value; store.set('ytkb.cookies', el.value); }
   else if (el.dataset.input === 'ai-key') S.ai.key = el.value;
 });
-document.addEventListener('focusout', e => { if (e.target.id === 'd-notes') saveNotes(); });
+document.addEventListener('focusout', e => { if (e.target.id === 'd-notes') saveNotes(); if (e.target.classList?.contains('course-note')) saveCourseNote(e.target); });
+// A course part's note: saved when the box loses focus, or before a task's reload rebuilds the page
+async function saveCourseNote(ta) {
+  const c = S.courses[ta.dataset.id], part = +ta.dataset.part;
+  if (!c?.parts || (c.notes || {})[String(part)] === ta.value || (!ta.value.trim() && !(c.notes || {})[String(part)])) return;
+  try { c.notes = (await api('/api/course/notes', { id: ta.dataset.id, part, text: ta.value })).notes; toast('Note saved'); }
+  catch (err) { toast(err.message, true); }
+}
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.about.recording) { e.preventDefault(); stopAboutRecording(); return; }
   const typing = e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName);
@@ -4145,7 +4264,7 @@ document.addEventListener('keydown', e => {
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'g') { S.goAt = Date.now(); return; }
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && S.goAt && Date.now() - S.goAt < 1500 && e.key === '?') { S.goAt = 0; e.preventDefault(); location.hash = '#/help'; return; }
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && S.goAt && Date.now() - S.goAt < 1500) {
-    const routes = { h: '#/home', l: '#/', k: '#/knowledge', y: '#/sources', c: '#/categories', s: '#/settings' };
+    const routes = { h: '#/home', o: '#/courses', l: '#/', k: '#/knowledge', y: '#/sources', c: '#/categories', s: '#/settings' };
     const dest = routes[e.key.toLowerCase()]; S.goAt = 0;
     if (dest) { e.preventDefault(); location.hash = dest; return; }
   }

@@ -2270,6 +2270,17 @@ class Handler(BaseHTTPRequestHandler):
                 if "daily_minutes" in body and daily is not None and (type(daily) is not int or not 15 <= daily <= 240):
                     return self._error("daily_minutes must be 15 to 240, or null")
                 course = storage.get_course(vid)
+                if body.get("remake"):
+                    if not course:
+                        return self._error("No course for this video", 404)
+                    if per_week is None:
+                        return self._error("per_week must be 1 to 7 to remake a course")
+                    if not llm.is_configured(llm.load_settings(), "summarize"):
+                        return self._error("Choose an AI for summaries in Settings → AI first")
+                    if any(JOB.busy("course", lane) for lane in LANES):
+                        return self._error("A course is being written; try again when it finishes", 409)
+                    storage.course_for_remake(vid)
+                    course = storage.get_course(vid)
                 if course:
                     pending = any(p.get("pending") for p in course["parts"])
                     if per_week is not None and pending:
@@ -2295,6 +2306,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._error("key must be p<part>, a<part>.<action>, or q<part>.<question>")
                 progress = storage.set_course_progress(vid if isinstance(vid, str) else "", key, bool(body.get("done")))
                 return self._json({"ok": True, "progress": progress}) if progress is not None else self._error("No course for this video", 404)
+
+            if path == "/api/course/notes":
+                vid, part, text = body.get("id"), body.get("part"), body.get("text")
+                if not isinstance(vid, str) or type(part) is not int or not isinstance(text, str):
+                    return self._error("id, part (a number) and text are required")
+                if len(text) > storage.COURSE_NOTE_MAX:
+                    return self._error(f"A note can be at most {storage.COURSE_NOTE_MAX} characters")
+                notes = storage.set_course_note(vid, part, text)
+                return self._json({"ok": True, "notes": notes}) if notes is not None else self._error("No course or part", 404)
 
             if path == "/api/details/settings":
                 settings = llm.load_settings()
