@@ -8,6 +8,7 @@ import json
 import random
 from typing import Any, Callable, Dict, List, Optional
 
+from exporter import _clock as clock
 import llm
 from llm import LLMError, QuotaError
 
@@ -39,13 +40,6 @@ Statements:
 
 Reply with JSON in this shape:
 {{"statements": [{{"n": 1, "verdict": "correct", "time_ok": true, "actual_time": "0:40", "evidence": "..."}}], "missed": ["..."], "overall": 8, "comment": "one sentence"}}"""
-
-
-def clock(sec: Optional[float]) -> str:
-    if sec is None:
-        return ""
-    sec = int(sec)
-    return f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02d}"
 
 
 def statements_of(video: Dict[str, Any], summary: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -165,13 +159,10 @@ def candidates(max_minutes: float = MAX_MINUTES) -> List[Dict[str, Any]]:
     """Own (non-sample) videos up to max_minutes with a summary or a rating; only summarised ones when there are any."""
     import sample_library
     import storage
-    out = []
-    for v in storage.get_library():
-        if sample_library.is_sample(v["video_id"]):
-            continue
-        if 0 < (v.get("duration_seconds") or 0) <= max_minutes * 60 and (storage.get_summary(v["video_id"]) or v.get("rating")):
-            out.append(v)
-    summarised = [v for v in out if storage.get_summary(v["video_id"])]
+    have = storage.summary_times()   # one query; get_summary per video took ~11 s on a 330-video library
+    out = [v for v in storage.get_library() if not sample_library.is_sample(v["video_id"])
+           and 0 < (v.get("duration_seconds") or 0) <= max_minutes * 60 and (v["video_id"] in have or v.get("rating"))]
+    summarised = [v for v in out if v["video_id"] in have]
     return summarised if summarised else out
 
 
@@ -195,8 +186,8 @@ def check_video(video: Dict[str, Any], settings: Dict[str, Any], rng: random.Ran
         try:
             result = judge(video, picked, model, key)
             break
-        except QuotaError:
-            if i == len(models) - 1:
+        except QuotaError as e:
+            if i == len(models) - 1 or "budget" in str(e):   # YourTube's own daily budget: another model won't help
                 raise
             print(f"Warning: {model} has no quota left today; using {models[i + 1]}.")
     result.update(score(result["statements"]), judge=model)

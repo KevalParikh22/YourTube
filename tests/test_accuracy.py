@@ -79,6 +79,18 @@ class RunTest(unittest.TestCase):
         self.assertEqual(got["result"]["statements"][0]["evidence"], "e")
         self.assertIn({"model": "small-model", "videos": 1, "score": 50}, storage.list_accuracy()["models"])
 
+    def test_own_budget_used_up_does_not_try_the_next_model(self):
+        calls = []
+
+        def post(url, body, headers, timeout=None):
+            calls.append(url)
+            raise llm.QuotaError("Today's cloud AI budget of $1.00 is used up.")
+        settings = {"providers": {"gemini": {"model": "gemini-flash", "api_key": "k"}}}
+        with mock.patch("llm._api_key", return_value="k"), mock.patch("llm._post_json", side_effect=post):
+            with self.assertRaises(llm.QuotaError):
+                accuracy.check_video(next(v for v in storage.get_library() if v["video_id"] == "acc1"), settings, random.Random(1))
+        self.assertEqual(len(calls), 1)
+
     def test_no_key_and_random_pick(self):
         out = io.StringIO()
         with mock.patch("llm.load_settings", return_value={}), mock.patch("llm._api_key", return_value=""), contextlib.redirect_stdout(out):
