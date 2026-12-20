@@ -75,6 +75,25 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual(r["points"], [{"t": 95, "text": "a"}, {"t": None, "text": "b"}])
         self.assertEqual(r["skim"], [{"start": 300, "end": 600, "why": "build"}])
 
+    def test_miss_kept_trimmed_and_empty_for_skip(self):
+        self.assertEqual(rater.validate({"score": 8, "verdict": "watch", "miss": " the  live demo "}, 0)["miss"], "the live demo")
+        self.assertEqual(rater.validate({"score": 2, "verdict": "skip", "miss": "x"}, 0)["miss"], "")
+        self.assertEqual(rater.validate({"score": 8}, 0)["miss"], "")
+
+    def test_prompt_asks_for_concrete_reason_and_miss(self):
+        prompt, _ = rater.build_prompt({"video_id": "v", "title": "T", "duration_seconds": 60}, [], {})
+        text = str(prompt)
+        self.assertIn('"miss"', text)
+        self.assertIn("Never only a judgement", text)
+
+    def test_miss_saved_and_read_back(self):
+        import storage
+        storage.save_playlist({"id": "PLmiss", "title": "Miss", "url": ""}, [{"video_id": "missvid0001", "title": "t", "channel": "c", "duration_seconds": 60,
+                                                    "url": "u", "position": 1, "category": "General / Other", "status": "unwatched"}])
+        storage.save_rating("missvid0001", {**rater.validate({"score": 8, "verdict": "watch", "miss": "the demo"}, 60), "basis": "metadata"})
+        r = next(v for v in storage.get_library() if v["video_id"] == "missvid0001")["rating"]
+        self.assertEqual((r["miss"], "miss" in r["breakdown"]), ("the demo", False))
+
     def test_verdict_from_score_and_back(self):
         self.assertEqual(rater.validate({"score": 3}, 0)["verdict"], "skip")
         self.assertEqual(rater.validate({"score": "7"}, 0)["verdict"], "watch")
