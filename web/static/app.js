@@ -291,6 +291,21 @@ function renderView() {
     v.innerHTML = viewCourse(id);
     if (S.courses[id] === undefined) loadCourse(id);
   }
+  else if (r === 'video') {
+    const id = routeParam('id'), old = v.querySelector('.video-page'), html = viewVideo(id);
+    if (old && old.dataset.id === id) {
+      // Redrawn (status change, a task finished): keep the player playing; moving an iframe reloads it
+      const t = document.createElement('div'); t.innerHTML = html;
+      const embed = old.querySelector('.embed');
+      [...old.children].forEach(c => c !== embed && c.remove());
+      old.append(...[...t.firstElementChild.children].filter(c => !c.classList.contains('embed')));
+    } else {
+      S.drawerOpen = {};
+      v.innerHTML = html;
+      if (byId(id) && !isSample(id)) api('/api/videos/opened', { id }).catch(() => {});
+    }
+    if (byId(id)) { loadSummary(id); loadActivity(id); }
+  }
   else if (r === 'path') {
     const id = routeParam('id');
     v.innerHTML = viewPath(id);
@@ -304,7 +319,7 @@ function renderView() {
     else $('#sq')?.focus();
   }
   else { v.innerHTML = videos().length ? viewLibrary() : emptyState(); renderList(); }
-  if (inSample() && !['settings', 'help'].some(x => r === x || r.startsWith(x + '/'))) v.insertAdjacentHTML('afterbegin', sampleBanner());
+  if (inSample() && !['settings', 'help'].some(x => r === x || r.startsWith(x + '/')) && !v.querySelector('.sample-banner')) v.insertAdjacentHTML('afterbegin', sampleBanner());
 }
 const sampleOffer = () => sampleLib()
   ? `<p class="note" style="margin-top:14px">Your sample library is still here. <button class="btn-text" data-act="sample-open">Open the sample library</button></p>`
@@ -888,6 +903,7 @@ async function startSummary(ids, note = '') {
 }
 function playAt(id, t) {
   if (!byId(id)) return toast('This video was removed from YourTube with its playlist', true);   // old answers can cite it
+  if (route() === 'video' && routeParam('id') !== id) { location.hash = `#/video?id=${encodeURIComponent(id)}${t ? `&t=${t | 0}` : ''}`; return; }
   openDrawer(id); if (t) seek(t);
 }
 
@@ -2620,13 +2636,35 @@ async function saveNewCategory() {
 }
 
 /* ---------------- drawer ---------------- */
+// The video on screen: in the panel, or on its full page (#/video?id=); both use the same element ids
+const shownVideo = () => S.drawer || (route() === 'video' && routeParam('id')) || null;
+const embedHtml = (v, start = 0) => isSample(v.video_id)
+  ? '<div class="embed embed-sample"><p>A made-up sample video, so there is nothing to play. On a real video the player is here, and clicking a time in the summary or transcript jumps to that moment.</p></div>'
+  : `<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0${start ? `&start=${start | 0}` : ''}" title="${esc(v.title)}"
+      referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+function videoControls(v) {
+  const cats = categoryNames();
+  if (!cats.includes(v.category)) cats.unshift(v.category);
+  return `<div class="vc"><div class="vc-row"><div class="seg" id="d-status" role="group" aria-label="Status">${Object.entries(STATUS_LABEL).map(([k, l]) => `<button data-act="set-status" data-id="${esc(v.video_id)}" data-status="${k}" class="${v.status === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select id="d-cat" data-change="d-cat" data-id="${esc(v.video_id)}" aria-label="Category">${cats.map(c => `<option value="${esc(c)}" ${c === v.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">New category…</option></select></div>
+    <div class="kv-line" id="d-cat-note">${catNote(v)}</div><div id="d-sug">${drawerSug(v)}</div></div>`;
+}
+// Verdict and TL;DR: the summary's TL;DR once it is loaded, else the rating's
+function quickTake(v) {
+  const r = v.rating, tldr = S.summaryCache[v.video_id]?.summary?.tldr || r?.tldr;
+  return `${r ? `<div class="qt-verdict">${badge(v)}<span class="muted">${esc(r.reason)}</span></div>` : ''}${tldr ? `<p class="tldr">${esc(tldr)}</p>` : ''}`;
+}
+const notesBox = (v, rows = 6) => `<textarea id="d-notes" rows="${rows}" aria-label="Notes" placeholder="Takeaways, timestamps, follow-ups…">${esc(v.notes || '')}</textarea>
+  <div class="kv-line">Notes save when you click away.</div>`;
+// Panel sections start closed; open/closed is remembered on this computer for every video
+const SECTIONS_KEY = 'ytkb.sections';
+const secOpen = k => { let o = {}; try { o = JSON.parse(localStorage[SECTIONS_KEY] || '{}'); } catch (e) {} return `data-sec="${k}" ${o[k] ? 'open' : ''}`; };
+const section = (k, label, body) => `<details class="qsec" ${secOpen(k)}><summary>${label}</summary><div class="qsec-body">${body}</div></details>`;
 function renderDrawer() {
   const box = $('#drawer'), v = S.drawer && byId(S.drawer);
   if (!v) { box.innerHTML = ''; S.drawer = null; return; }
   const d = v.duration_seconds || 0;
   const i = S.visible.findIndex(x => x.video_id === v.video_id);
-  const cats = categoryNames();
-  if (!cats.includes(v.category)) cats.unshift(v.category);
   const html = `
   <div class="scrim" data-act="close"></div>
   <aside class="drawer" role="dialog" aria-label="Video details" data-id="${esc(v.video_id)}">
@@ -2634,33 +2672,27 @@ function renderDrawer() {
       <button class="btn icon-btn" data-act="step" data-dir="-1" ${i > 0 ? '' : 'disabled'} aria-label="Previous video">↑</button>
       <button class="btn icon-btn" data-act="step" data-dir="1" ${i >= 0 && i < S.visible.length - 1 ? '' : 'disabled'} aria-label="Next video">↓</button>
       <span class="grow">${i >= 0 ? `${i + 1} of ${S.visible.length}` : ''}</span>
-      <button class="btn-text" data-act="ask-video" data-id="${esc(v.video_id)}" title="Ask a question answered from this video only">Ask about this video</button>
-      <a class="btn-text" href="/api/export/markdown?id=${encodeURIComponent(v.video_id)}" download title="Download this video's notes, summary and key points as Markdown">Export note</a>
-      ${isSample(v.video_id) ? '' : `<a class="btn-text" href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube ↗</a>`}
+      <button class="btn-text" data-act="ask-video" data-id="${esc(v.video_id)}" title="Ask a question answered from this video only">Ask</button>
+      ${isSample(v.video_id) ? '' : `<a class="btn-text" href="${esc(v.url)}" target="_blank" rel="noopener">YouTube ↗</a>`}
+      <a class="btn btn-sm" href="#/video?id=${encodeURIComponent(v.video_id)}" data-act="close" title="Summary, transcript, rating, notes and activity on one page">Open full page</a>
       <button class="btn icon-btn" data-act="close" aria-label="Close">✕</button>
     </div>
     <div class="drawer-body">
-      ${isSample(v.video_id) ? '<div class="embed embed-sample"><p>A made-up sample video, so there is nothing to play. On a real video the player is here, and clicking a time in the summary or transcript jumps to that moment.</p></div>' : `<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0" title="${esc(v.title)}"
-        referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`}
+      ${embedHtml(v)}
       <div><h3>${esc(v.title)}</h3><div class="by">${esc(v.channel || 'Unknown channel')}
         ${isSample(v.video_id) ? '' : S.channels === undefined ? (loadChannels(), '') : followedChannel(v) ? '<span class="faint"> · Following</span>'
-          : ` · <button class="btn-text" style="height:auto;padding:0" data-act="channel-follow" data-value="${esc(v.video_id)}" data-job-btn title="Add this channel's new uploads to your library by themselves">Follow channel</button>`}</div></div>
-      <div class="speeds">${d ? SPEEDS.map(s => `<span class="${s === S.speed ? 'on' : ''}">${sx(s)} <b>${fmt(d / s)}</b></span>`).join('') : 'No duration available'}</div>
-      <div id="d-summary">${drawerSummary(v)}</div>
+          : ` · <button class="btn-text" style="height:auto;padding:0" data-act="channel-follow" data-value="${esc(v.video_id)}" data-job-btn title="Add this channel's new uploads to your library by themselves">Follow channel</button>`}
+        ${d ? `<span class="faint"> · ${fmt(d)}, ${fmt(d / S.speed)} at ${sx(S.speed)}</span>` : ''}</div></div>
+      ${videoControls(v)}
+      <div id="d-take" class="qt">${quickTake(v)}</div>
       ${drawerCourse(v)}
-      <div id="d-rating">${drawerRating(v)}</div>
-      <div><span class="field-label">Status</span>
-        <div class="seg" id="d-status">${Object.entries(STATUS_LABEL).map(([k, l]) => `<button data-act="set-status" data-id="${esc(v.video_id)}" data-status="${k}" class="${v.status === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div><label class="field-label" for="d-cat">Category</label>
-        <select id="d-cat" data-change="d-cat" data-id="${esc(v.video_id)}" style="width:100%">${cats.map(c => `<option value="${esc(c)}" ${c === v.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">New category…</option></select>
-        <div class="kv-line" id="d-cat-note">${catNote(v)}</div></div>
-      <div id="d-sug">${drawerSug(v)}</div>
-      <div><label class="field-label" for="d-notes">Notes</label>
-        <textarea id="d-notes" rows="6" placeholder="Takeaways, timestamps, follow-ups…">${esc(v.notes || '')}</textarea>
-        <div class="kv-line">Notes save when you click away.</div></div>
-      <div id="d-details">${drawerDetails(v)}</div>
-      <div id="d-slides">${drawerSlides(v)}</div>
-      <div id="d-activity">${drawerActivity(v)}</div>
+      <div class="qsecs">
+        ${section('summary', 'Summary', `<div id="d-summary">${drawerSummary(v)}</div>`)}
+        ${section('rating', `Rating${v.rating ? ` <span class="faint">· why ${v.rating.score.toFixed(1)}</span>` : ''}`, `<div id="d-rating">${drawerRating(v)}</div>`)}
+        ${section('notes', `Notes${v.notes ? ' <span class="faint">· written</span>' : ''}`, notesBox(v))}
+        ${section('details', 'Transcript and details', `<div id="d-details">${drawerDetails(v)}</div><div id="d-slides" style="margin-top:14px">${drawerSlides(v)}</div>`)}
+        ${section('activity', 'Activity', `<div id="d-activity">${drawerActivity(v)}</div>`)}
+      </div>
       <div class="kv-line">In: ${v.sources.map(s => `${esc(playlistName(s.id))}${s.removed ? ' (removed on YouTube)' : ''}`).join(' · ') || 'no playlist'}</div>
     </div>
   </aside>`;
@@ -2681,23 +2713,52 @@ function renderDrawer() {
 }
 // What ran on the video (storage.video_activity), reloaded on every redraw so a finished task shows up
 const ACTIVITY_LABEL = { details: 'Details fetched', asr: 'Transcribed', visual: 'Slides read', rate: 'Rated', summarize: 'Summarised', index: 'Added to meaning index' };
+const VIDEO_TABS = [['summary', 'Summary'], ['transcript', 'Transcript'], ['rating', 'Rating'], ['notes', 'Notes'], ['activity', 'Activity']];
+function viewVideo(id) {
+  const v = id && byId(id);
+  if (!v) return '<div class="empty"><h2>Video not found</h2><p>It may have been removed from YourTube with its playlist.</p><a class="btn" href="#/">Back to the library</a></div>';
+  const tab = S.videoTab || 'summary', d = v.duration_seconds || 0;
+  const panel = {
+    summary: () => `${drawerCourse(v)}<div id="d-summary">${drawerSummary(v)}</div>`,
+    transcript: () => `<div id="d-details">${drawerDetails(v)}</div><div id="d-slides" style="margin-top:18px">${drawerSlides(v)}</div>`,
+    rating: () => `<div id="d-rating">${drawerRating(v)}</div>`,
+    notes: () => notesBox(v, 14),
+    activity: () => `<div id="d-activity">${drawerActivity(v)}</div>`,
+  }[tab]();
+  return `<div class="video-page" data-id="${esc(v.video_id)}">
+    ${embedHtml(v, +routeParam('t') || 0)}
+    <div class="vp-head">
+      <div class="eyebrow">${esc(v.channel || 'Unknown channel')}${d ? ` · ${fmt(d)} · ${fmt(d / S.speed)} at ${sx(S.speed)}` : ''}</div>
+      <h1 class="vp-title">${esc(v.title)}</h1>
+      ${videoControls(v)}
+      <div id="d-take" class="qt">${quickTake(v)}</div>
+      <div class="vp-actions">
+        <button class="btn-text" data-act="ask-video" data-id="${esc(v.video_id)}">Ask about this video</button>
+        <a class="btn-text" href="/api/export/markdown?id=${encodeURIComponent(v.video_id)}" download>Export note</a>
+        ${isSample(v.video_id) ? '' : `<a class="btn-text" href="${esc(v.url)}" target="_blank" rel="noopener">Open on YouTube ↗</a>`}
+        <span class="faint">In: ${v.sources.map(s => esc(playlistName(s.id)) + (s.removed ? ' (removed on YouTube)' : '')).join(' · ') || 'no playlist'}</span>
+      </div>
+    </div>
+    <div class="lesson-tabs" role="tablist" aria-label="Video">${VIDEO_TABS.map(([k, label]) => `<button role="tab" aria-selected="${k === tab}" class="lesson-tab${k === tab ? ' on' : ''}" data-act="video-tab" data-tab="${k}">${label}${k === 'notes' && v.notes ? ' ·' : ''}</button>`).join('')}</div>
+    <div class="vp-panel" role="tabpanel">${panel}</div>
+  </div>`;
+}
 function drawerActivity(v) {
   const rows = S.activity?.id === v.video_id ? S.activity.rows : null;
   const cost = c => c == null ? '' : ` · ${c > 0 && c < 0.01 ? '<$0.01' : `$${c.toFixed(2)}`}`;
-  return `<details ${keepOpen('activity')}><summary>Activity${rows ? ` · ${plural(rows.length, 'step')}` : ''}</summary>
-    ${!rows ? '<div class="kv-line">Loading…</div>' : !rows.length ? '<div class="kv-line">Nothing has run on this video yet.</div>'
+  return `${!rows ? '<div class="kv-line">Loading…</div>' : !rows.length ? '<div class="kv-line">Nothing has run on this video yet.</div>'
       : `<ul class="activity">${rows.map(r => `<li class="${r.ok ? '' : 'failed'}"><time title="${esc(fmtFullDate(r.at))}">${fmtDate(r.at)}</time>
           <span><b>${esc(ACTIVITY_LABEL[r.kind] || r.kind)}</b>${r.ok ? '' : ' · failed'}${r.model ? ` <span class="faint">· ${esc(r.model)}</span>` : ''}${r.tokens_in != null
-            ? ` <span class="faint">· ${tokens(r.tokens_in)} in, ${tokens(r.tokens_out)} out${cost(r.cost)}</span>` : ''}${r.note ? `<br><span class="faint">${esc(r.note)}</span>` : ''}</span></li>`).join('')}</ul>`}</details>`;
+            ? ` <span class="faint">· ${tokens(r.tokens_in)} in, ${tokens(r.tokens_out)} out${cost(r.cost)}</span>` : ''}${r.note ? `<br><span class="faint">${esc(r.note)}</span>` : ''}</span></li>`).join('')}</ul>`}`;
 }
 async function loadActivity(id) {
   try { S.activity = { id, rows: (await api(`/api/video/activity?id=${encodeURIComponent(id)}`)).activity }; } catch (e) { return; }
-  if (S.drawer === id && $('#d-activity')) $('#d-activity').innerHTML = drawerActivity(byId(id));
+  if (shownVideo() === id && $('#d-activity')) $('#d-activity').innerHTML = drawerActivity(byId(id));
 }
 function drawerRating(v) {
   const r = v.rating;
   const cur = S.data.ai.language || 'English';
-  const hasSummary = !!S.summaryCache[v.video_id]?.summary;
+  const sc = S.summaryCache[v.video_id], hasSummary = sc === undefined || sc === 'loading' || !!sc?.summary;   // only show the rating's own notes once we know there is no summary
   if (!r) return S.data.ai.ready_for.rate
     ? `<div class="kv-line">Not rated yet. <button class="btn-text" style="padding:0;height:auto" data-act="rate-one" data-id="${esc(v.video_id)}" data-job-btn>Rate this video</button></div>`
     : '<div class="kv-line">Not rated yet.</div>';
@@ -2714,9 +2775,8 @@ function drawerRating(v) {
       <span class="muted" style="font-size:13px">${esc(r.reason)}</span></div>
     <div id="why-score" class="field-label">Why this score</div>
     ${Object.keys(breakdown).filter(k => factorLabels[k]).length ? `<div class="score-factors">${['depth','fit','value','freshness'].filter(k => breakdown[k]).map(k => `<div class="factor"><div><b>${factorLabels[k]}</b><span>${breakdown[k].score}/10</span></div><div class="factor-track"><i style="width:${Math.max(0,Math.min(10,+breakdown[k].score||0))*10}%"></i></div>${breakdown[k].why ? `<small>${esc(breakdown[k].why)}</small>` : ''}</div>`).join('')}</div>${calcLine ? `<div class="kv-line">${esc(calcLine)}</div>` : ''}` : `<div class="kv-line">Rate again for a score breakdown.</div>`}
-    ${!hasSummary && r.tldr ? `<p class="tldr">${esc(r.tldr)}</p>` : ''}
     ${!hasSummary && r.minutes?.length ? `<div class="field-label">Minutes</div><ul>${r.minutes.map(m => `<li><button class="chap" data-act="seek" data-t="${m.t}"><time>${clock(m.t)}</time><span><b>${esc(m.topic)}</b>${(m.notes || []).map(n => `<small class="minute-note">${esc(n)}</small>`).join('')}</span></button></li>`).join('')}</ul>` : ''}
-    ${!hasSummary && r.takeaways?.length ? `<div class="field-label">Takeaways</div><ul>${r.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${!hasSummary && r.takeaways?.length ? `<div class="field-label">Takeaways</div><ul class="bullets">${r.takeaways.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${r.skim.length ? `<div class="ranges">${r.skim.map(x => `<button class="range" data-act="seek" data-t="${x.start}" title="${esc(x.why)}">${clock(x.start)}–${clock(x.end)} ${esc(x.why)}</button>`).join('')}</div>` : ''}
     ${!hasSummary && r.points.length && !(r.minutes || []).length ? `<ul>${r.points.map(p => p.t != null
       ? `<li><button class="chap" data-act="seek" data-t="${p.t}"><time>${clock(p.t)}</time><span>${esc(p.text)}</span></button></li>`
@@ -3105,7 +3165,6 @@ function drawerSummary(v) {
   for (const item of s.learn_more?.related || []) (grouped[item.relation] ||= []).push(item);
   return `<section class="section card" style="margin:0"><h4 class="h">${isSample(v.video_id) ? 'Sample summary <span class="faint">(written by hand)</span>' : 'AI summary'}</h4>
     ${otherLang(s.language) ? `<div class="kv-line lang-note">Summary in ${esc(s.language)} · <button class="btn-text" style="padding:0;height:auto" data-act="summarize-one" data-id="${esc(v.video_id)}" data-job-btn>Redo in ${esc(cur)}</button></div>` : ''}
-    ${s.tldr ? `<p class="tldr">${esc(s.tldr)}</p>` : ''}
     ${s.minutes?.length ? `<div class="field-label">Minutes</div><ul>${s.minutes.map((m, i) => `<li><div class="chap"><span>${time(m.t)}</span><span><b>${esc(m.topic)}</b>${(m.notes || []).map(n => `<small class="minute-note">${esc(n)}</small>`).join('')}${(moments[i] || []).length ? `<span class="also">Also in ${(moments[i] || []).map(x => `<button class="also-chip" data-act="play-at" data-id="${esc(x.video_id)}" data-t="${at(x.t)}" title="${esc(x.title)} @ ${clock(at(x.t))}">${esc(x.title)} · ${clock(at(x.t))}</button>`).join('')}</span>` : ''}</span></div></li>`).join('')}</ul>` : ''}
     ${s.claims?.length ? `<div class="field-label">Key claims and quotes</div><ul>${s.claims.map(c => `<li><div class="chap"><span>${time(c.t)}</span><span><b>${esc(c.kind)}</b> · ${esc(c.text)}</span></div></li>`).join('')}</ul>` : ''}
     ${s.quiz?.length ? `<div class="field-label">Check yourself</div><ul>${s.quiz.map((q, i) => `<li><div class="chap"><span>${time(q.t)}</span><span>${esc(q.q)} <details ${keepOpen('quiz' + i)}><summary>Show answer</summary><p>${esc(q.a)}</p></details></span></div></li>`).join('')}</ul>` : ''}
@@ -3117,10 +3176,18 @@ function drawerSummary(v) {
 async function loadSummary(id) {
   if (Object.hasOwn(S.summaryCache, id)) return;
   S.summaryCache[id] = 'loading';
-  try { S.summaryCache[id] = await api(`/api/summary?id=${encodeURIComponent(id)}`); }
+  const url = `/api/summary?id=${encodeURIComponent(id)}`;
+  try { S.summaryCache[id] = await api(url + '&moments=0'); }
   catch (e) { S.summaryCache[id] = { error: e.message }; }
-  if (S.drawer === id && $('#d-summary')) $('#d-summary').innerHTML = drawerSummary(byId(id));
-  if (S.drawer === id && $('#d-rating')) $('#d-rating').innerHTML = drawerRating(byId(id));
+  showSummary(id);
+  if (!S.summaryCache[id]?.summary) return;
+  try { const r = await api(url); if (S.summaryCache[id]?.summary) { S.summaryCache[id].moments = r.moments; showSummary(id); } }
+  catch (e) { /* "Also in" moments are extra: the summary is already shown */ }
+}
+function showSummary(id) {
+  const v = byId(id);
+  if (!v || shownVideo() !== id) return;
+  for (const [sel, f] of [['#d-summary', drawerSummary], ['#d-rating', drawerRating], ['#d-take', quickTake]]) if ($(sel)) $(sel).innerHTML = f(v);
 }
 function ratingFormula(custom) {
   return { depth: .45, value: .40, freshness: .15, interest_penalty: 2, interest_bonus: .5, ...custom };
@@ -3179,7 +3246,7 @@ function drawerDetails(v) {
     ${asrLine}
     ${full.chapters.length ? `<div style="margin-top:10px">${full.chapters.map(c => `<button class="chap" data-act="seek" data-t="${Math.floor(c.start)}"><time>${clock(c.start)}</time><span>${esc(c.title)}</span></button>`).join('')}</div>` : ''}
     ${full.description ? `<details style="margin-top:12px" ${keepOpen('desc', S.data.ai.show_descriptions)}><summary>Show description</summary><p class="desc-text">${esc(full.description)}</p></details>` : ''}
-    ${full.segments.length ? `<details style="margin-top:10px" ${keepOpen('transcript')}><summary>Transcript · ${plural(full.segments.length, 'line')}</summary>
+    ${full.segments.length ? `<details style="margin-top:10px" ${keepOpen('transcript', route() === 'video')}><summary>Transcript · ${plural(full.segments.length, 'line')}</summary>
       <div class="transcript">${full.segments.map(g => `<button class="tline" data-act="seek" data-t="${Math.floor(g.start)}"><time>${clock(g.start)}</time><span>${esc(g.text)}</span></button>`).join('')}</div></details>` : ''}`;
 }
 async function loadDetails(id) {
@@ -3188,19 +3255,19 @@ async function loadDetails(id) {
   try {
     S.detailCache[id] = (await api(`/api/video?id=${encodeURIComponent(id)}`)).details;
   } catch (e) { delete S.detailCache[id]; return; }
-  if (S.drawer === id && $('#d-details')) { $('#d-details').innerHTML = drawerDetails(byId(id)); $('#d-slides').innerHTML = drawerSlides(byId(id)); }
+  if (shownVideo() === id && $('#d-details')) { $('#d-details').innerHTML = drawerDetails(byId(id)); $('#d-slides').innerHTML = drawerSlides(byId(id)); }
 }
 function seek(t) {
-  const f = $('.drawer .embed iframe'), v = S.drawer && byId(S.drawer);
+  const f = $('.drawer .embed iframe') || $('.video-page .embed iframe'), v = shownVideo() && byId(shownVideo());
   if (v && isSample(v.video_id)) { toast(`On a real video this plays from ${clock(Math.max(0, t | 0))}`); return; }
   if (f && v) f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?rel=0&autoplay=1&start=${Math.max(0, t | 0)}`;
 }
 const catNote = v => v.category_locked
   ? `${v.category_source === 'ai' ? 'Accepted from an AI suggestion.' : 'Set by hand.'} <button class="btn-text" style="height:auto;padding:0;font-size:12.5px" data-act="reset-cat" data-id="${esc(v.video_id)}">Sort automatically instead</button>`
-  : 'Sorted automatically by keywords.';
+  : '';
 const drawerSug = v => v.suggestion ? `<div class="sug-box"><span class="field-label">AI suggestion</span>${sugLine(v).replace('AI suggests ', '')}</div>` : '';
 function syncDrawer() {
-  const v = S.drawer && byId(S.drawer);
+  const v = shownVideo() && byId(shownVideo());
   if (!v || !$('#d-status')) return;
   for (const b of $$('#d-status button')) b.classList.toggle('on', b.dataset.status === v.status);
   $('#d-cat').value = v.category;
@@ -3208,13 +3275,15 @@ function syncDrawer() {
   $('#d-sug').innerHTML = drawerSug(v);
   $('#d-rating').innerHTML = drawerRating(v);
   if ($('#d-slides')) $('#d-slides').innerHTML = drawerSlides(v);
+  if ($('#d-take')) $('#d-take').innerHTML = quickTake(v);
 }
 function saveNotes() {
-  const ta = $('#d-notes'), v = S.drawer && byId(S.drawer);
+  const ta = $('#d-notes'), v = shownVideo() && byId(shownVideo());
   if (ta && v && ta.value !== (v.notes || '')) update([v.video_id], { notes: ta.value });
 }
 function openDrawer(id) {
   saveNotes();
+  if (route() === 'video') { if (routeParam('id') !== id) location.hash = `#/video?id=${encodeURIComponent(id)}`; return; }   // the full page has no panel
   if (S.drawer !== id) {
     S.drawerOpen = {};
     // Kept on this computer for a future taste model; the server counts one visit per half hour
@@ -3224,7 +3293,11 @@ function openDrawer(id) {
 }
 // Open/closed sections of the video panel, remembered so redraws (a task finishing, details reloading) don't close them
 const keepOpen = (k, dflt = false) => `data-keep="${k}" ${(S.drawerOpen[k] ?? dflt) ? 'open' : ''}`;
-document.addEventListener('toggle', e => { const k = e.target.dataset?.keep; if (k) S.drawerOpen[k] = e.target.open; }, true);
+document.addEventListener('toggle', e => {
+  const k = e.target.dataset?.keep, sec = e.target.dataset?.sec;
+  if (k) S.drawerOpen[k] = e.target.open;
+  if (sec) { let o = {}; try { o = JSON.parse(localStorage[SECTIONS_KEY] || '{}'); } catch (err) {} o[sec] = e.target.open; localStorage[SECTIONS_KEY] = JSON.stringify(o); }
+}, true);
 function closeDrawer() { saveNotes(); S.drawer = null; renderDrawer(); }
 
 /* ---------------- updates ---------------- */
@@ -3583,6 +3656,7 @@ document.addEventListener('click', async e => {
       refresh();
       break;
     }
+    case 'video-tab': saveNotes(); S.videoTab = el.dataset.tab; refresh(); break;
     case 'lesson-tab': S.lessonTab[`${id}:${el.dataset.part}`] = el.dataset.tab; refresh(); break;
     case 'quiz-step': S.quizStep[`${id}:${el.dataset.part}`] = +el.dataset.step; refresh(); break;
     case 'placement-open': S.placement[id] = { answers: {} }; refresh(); break;
