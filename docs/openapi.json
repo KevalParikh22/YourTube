@@ -1968,6 +1968,60 @@
         }
       }
     },
+    "/api/accuracy": {
+      "get": {
+        "tags": ["Videos"],
+        "summary": "Accuracy checks: the latest per video and the average per model",
+        "operationId": "getAccuracy",
+        "parameters": [
+          {"name": "id", "in": "query", "required": false, "description": "Only this video's latest check", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest check per video (statements with verdicts and evidence) and averages per judged model",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {
+              "latest": {"type": "object"},
+              "models": {"type": "array", "items": {"type": "object", "properties": {
+                "model": {"type": "string"}, "videos": {"type": "integer"}, "score": {"type": "number"}}}}
+            }, "required": ["latest", "models"]}}}
+          }
+        }
+      },
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Queue an accuracy check: Gemini watches each video and judges its summary and rating",
+        "description": "Sends each video's YouTube link and up to 5 statements to Google Gemini. Needs a Gemini key; refused with local-only AI.",
+        "operationId": "checkAccuracy",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "properties": {
+          "ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 10},
+          "random": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Pick this many random short summarised videos instead of ids"}
+        }}}}},
+        "responses": {
+          "200": {"description": "Queued", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobQueued"}}}},
+          "400": {"description": "Bad ids, no Gemini key, or local-only AI"},
+          "409": {"description": "The same check is already running or waiting"}
+        }
+      }
+    },
+    "/api/accuracy/estimate": {
+      "post": {
+        "tags": ["Videos"],
+        "summary": "Approximate tokens and price of an accuracy check",
+        "operationId": "estimateAccuracy",
+        "security": [{"cookieAuth": [], "headerAuth": []}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "properties": {
+          "ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 10},
+          "random": {"type": "integer", "minimum": 1, "maximum": 10}
+        }}}}},
+        "responses": {
+          "200": {"description": "Estimate", "content": {"application/json": {"schema": {"type": "object", "properties": {
+            "videos": {"type": "integer"}, "tokens_in": {"type": "integer"}, "tokens_out": {"type": "integer"},
+            "judge": {"type": "string"}, "cost": {"type": ["number", "null"]}, "ready": {"type": "boolean"},
+            "ids": {"type": "array", "items": {"type": "string"}}}}}}}
+        }
+      }
+    },
     "/api/summary": {
       "get": {
         "tags": ["Videos"],

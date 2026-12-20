@@ -273,6 +273,22 @@ def init_db(db_path: str = DB_PATH) -> None:
         """)
         if "language" not in _columns(cursor, "topic_pages"):
             cursor.execute("ALTER TABLE topic_pages ADD COLUMN language TEXT")
+        # Summaries checked against their transcript (summarizer.check_summary): {fixed, dropped, added}
+        if "checked" not in _columns(cursor, "video_summaries"):
+            cursor.execute("ALTER TABLE video_summaries ADD COLUMN checked TEXT DEFAULT '{}'")
+        # Accuracy checks (accuracy.py): a judge model watched the video and checked what was written about it
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS accuracy_checks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                video_id TEXT NOT NULL,
+                judged_model TEXT DEFAULT '',
+                judge TEXT DEFAULT '',
+                score REAL,
+                result TEXT DEFAULT '{}',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_accuracy_video ON accuracy_checks(video_id)")
         # Explainable ratings: per-factor scores, meeting-style minutes and takeaways
         rating_cols = _columns(cursor, "video_ratings")
         for col, ddl in (("breakdown", "TEXT DEFAULT '{}'"), ("minutes", "TEXT DEFAULT '[]'"), ("takeaways", "TEXT DEFAULT '[]'")):
@@ -699,7 +715,7 @@ def get_playlist(playlist_id: str, db_path: str = DB_PATH) -> Optional[Dict[str,
         return dict(row) if row else None
 
 # Everything YourTube fetched or made for a video; removing a playlist clears these for its own videos
-VIDEO_DATA_TABLES = ("video_details", "transcript_segments", "visual_segments", "media_jobs", "video_ratings",
+VIDEO_DATA_TABLES = ("accuracy_checks", "video_details", "transcript_segments", "visual_segments", "media_jobs", "video_ratings",
                      "video_summaries", "category_suggestions", "courses", "video_activity", "review_cards", "history_matches",
                      "video_events")
 
@@ -1920,7 +1936,36 @@ def video_libraries(db_path: str = DB_PATH) -> Dict[str, int]:
 
 # --- Summaries (Phase 3) ---------------------------------------------------------------------
 
-_SUMMARY_JSON = {"minutes": "[]", "claims": "[]", "quiz": "[]", "takeaways": "[]", "learn_more": "{}"}
+_SUMMARY_JSON = {"minutes": "[]", "claims": "[]", "quiz": "[]", "takeaways": "[]", "learn_more": "{}", "checked": "{}"}
+
+def save_accuracy(video_id: str, judged_model: str, judge: str, score: Optional[float], result: Dict[str, Any],
+                  db_path: str = DB_PATH) -> None:
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        conn.execute("INSERT INTO accuracy_checks (video_id, judged_model, judge, score, result) VALUES (?, ?, ?, ?, ?)",
+                     (video_id, judged_model, judge, score, json.dumps(result, ensure_ascii=False)))
+        conn.commit()
+
+def list_accuracy(video_id: Optional[str] = None, db_path: str = DB_PATH) -> Dict[str, Any]:
+    """The latest check per video ({video_id: check}, or only that video's) and the average score per judged model
+    over those latest checks."""
+    init_db(db_path)
+    with get_connection(db_path) as conn:
+        rows = conn.execute("""
+            SELECT a.*, v.title FROM accuracy_checks a JOIN videos v ON v.video_id = a.video_id
+            WHERE a.id IN (SELECT MAX(id) FROM accuracy_checks GROUP BY video_id)""" + (" AND a.video_id = ?" if video_id else ""),
+            (video_id,) if video_id else ()).fetchall()
+    latest = {}
+    for r in rows:
+        d = dict(r)
+        d["result"] = json.loads(d["result"] or "{}")
+        latest[d["video_id"]] = d
+    models: Dict[str, List[float]] = {}
+    for d in latest.values():
+        if d["score"] is not None:
+            models.setdefault(d["judged_model"] or "unknown", []).append(d["score"])
+    return {"latest": latest, "models": [{"model": m, "videos": len(xs), "score": round(sum(xs) / len(xs))}
+                                         for m, xs in sorted(models.items(), key=lambda kv: -len(kv[1]))]}
 
 def save_summary(video_id: str, summary: Dict[str, Any], model: str = "", db_path: str = DB_PATH) -> None:
     init_db(db_path)

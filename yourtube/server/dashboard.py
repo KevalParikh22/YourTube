@@ -136,6 +136,8 @@ def lane_for(kind, settings):
     """The lane a task kind runs in: work on this computer, cloud AI, or everything else (YouTube reads, library)."""
     if kind in ("pull", "backup"):
         return "local"
+    if kind == "accuracy":   # always Gemini: it is the one AI that can watch a video by its link
+        return "cloud"
     if kind in _MEDIA_TASK:
         return "local" if llm.media_provider(settings, _MEDIA_TASK[kind]) == "local" else "cloud"
     if kind in _AI_TASK:
@@ -1447,6 +1449,8 @@ class Handler(BaseHTTPRequestHandler):
             files.save_export(name, data)
             return self._send(200, data, "text/markdown; charset=utf-8",
                               extra_headers={"Content-Disposition": _attachment(name)})
+        if url.path == "/api/accuracy":
+            return self._json(storage.list_accuracy((qs.get("id") or [None])[0] or None))
         if url.path == "/api/summary":
             import summarizer
             vid = (qs.get("id") or [""])[0]
@@ -2123,6 +2127,26 @@ class Handler(BaseHTTPRequestHandler):
                 if not llm.is_configured(llm.load_settings(), "summarize"):
                     return self._error("Choose an AI for summaries in Settings → AI first")
                 return self._queued_split("summarize", "Summarise", ids, _summarize_task(_utc_now()))
+
+            if path in ("/api/accuracy", "/api/accuracy/estimate"):
+                import accuracy
+                ids, n = body.get("ids"), body.get("random")
+                if ids is None and isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 10:
+                    ids = accuracy.random_ids(n)
+                    if not ids:
+                        return self._error("No short videos with a summary or rating to check yet")
+                if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids) or len(ids) > 10:
+                    return self._error("ids must be a list of 1 to 10 video IDs, or random a number from 1 to 10")
+                if path == "/api/accuracy/estimate":
+                    return self._json({**accuracy.estimate(ids), "ids": ids})
+                settings = llm.load_settings()
+                if settings.get("local_only"):
+                    return self._error("The accuracy check sends videos to Gemini, and only local AI is allowed (Settings → General)")
+                if not accuracy.gemini_key(settings):
+                    return self._error("The accuracy check needs a Gemini key: add one in Settings → Cloud AI")
+                label = "Accuracy check" + (f": {len(ids)} videos" if len(ids) > 1 else "")
+                return self._queued(JOB.start("accuracy", label, lambda: accuracy.run_check(ids, should_stop=JOB.stop_requested),
+                                              key=sorted(ids)))
 
             if path == "/api/path":
                 title = body.get("title")

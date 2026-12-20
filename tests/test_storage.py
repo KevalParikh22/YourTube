@@ -455,6 +455,7 @@ class RemoveVideosTest(unittest.TestCase):
                                  db_path=self.db)
             storage.save_parts(vid, [{"start": 0, "end": 60, "title": "t"}], db_path=self.db)
             storage.review_answer(vid, storage._review_key("Why?"), True, db_path=self.db)
+            storage.save_accuracy(vid, "m", "judge", 80, {"statements": []}, db_path=self.db)
         storage.save_history_matches(["gone", "kept"], db_path=self.db)
         for vid in ("gone", "kept"):
             storage.record_opened(vid, db_path=self.db)
