@@ -80,6 +80,12 @@ class ValidateTest(unittest.TestCase):
         self.assertEqual(rater.validate({"score": 2, "verdict": "skip", "miss": "x"}, 0)["miss"], "")
         self.assertEqual(rater.validate({"score": 8}, 0)["miss"], "")
 
+    def test_miss_claiming_absence_dropped(self):
+        for text in ("No specific demo is shown", "Nothing new", "none", "N/A"):
+            self.assertEqual(rater.validate({"score": 8, "verdict": "watch", "miss": text}, 0)["miss"], "", text)
+        self.assertEqual(rater.validate({"score": 8, "verdict": "watch", "miss": "the live roleplay at 3:10"}, 0)["miss"],
+                         "the live roleplay at 3:10")
+
     def test_prompt_asks_for_concrete_reason_and_miss(self):
         prompt, _ = rater.build_prompt({"video_id": "v", "title": "T", "duration_seconds": 60}, [], {})
         text = str(prompt)
