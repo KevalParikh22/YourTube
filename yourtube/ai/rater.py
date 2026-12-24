@@ -148,8 +148,10 @@ Then write notes the learner can decide from without watching, like minutes of a
 - reason: at most 25 words: what this video concretely teaches or shows, and who should watch or skip it. Name the
   specific content (a method, example, number or claim from the video). Never only a judgement like "fluff" or "basic".
   Example: "Shows a 3-part outro script with examples; skip if you already script your videos."
-- miss: at most 20 words: what the learner would miss by only reading these notes (a demo, an example, the delivery).
-  Empty for "skip".
+- miss: at most 20 words: something the transcript shows exists but notes can't carry: a demo, roleplay, worked
+  example, chart or code walked through on screen, or the speaker's delivery. Name it ("the live roleplay at 3:10").
+  You only have the words, not the picture: never say something is not shown or missing. If nothing stands out,
+  leave it empty. Empty for "skip".
 {llm.language_rule(language)}
 Times: copy them exactly as written in the transcript or chapters, like "4:05" or "1:02:30" (hours:minutes:seconds). Only use times that appear there.
 
@@ -249,6 +251,15 @@ def compute_score(breakdown: Dict[str, Dict[str, Any]], formula: Optional[Dict[s
 def _verdict_for(score: float) -> str:
     return "watch" if score >= 7 else "skim" if score >= 4 else "skip"
 
+_DENIAL = re.compile(r"^(no|none|nothing|not|n/a)\b", re.I)
+
+
+def _miss(x: Any) -> str:
+    """The rater only reads words, so a line claiming something is absent ("No demo is shown") is a guess: drop it."""
+    text = " ".join(str(x or "").split())[:200]
+    return "" if _DENIAL.match(text) else text
+
+
 def validate(raw: Any, duration: int, formula: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     """Normalises a model reply; raises LLMError if it has no usable score or verdict."""
     if not isinstance(raw, dict):
@@ -316,7 +327,7 @@ def validate(raw: Any, duration: int, formula: Optional[Dict[str, float]] = None
     return {
         "score": score, "verdict": verdict,
         "reason": reason,
-        "miss": "" if verdict == "skip" else " ".join(str(raw.get("miss") or "").split())[:200],
+        "miss": "" if verdict == "skip" else _miss(raw.get("miss")),
         "tldr": " ".join(str(raw.get("tldr") or "").split())[:600],
         "points": points[:8], "skim": sorted(skim, key=lambda r: r["start"])[:4],
         "breakdown": breakdown, "calc": calc, "minutes": minutes, "takeaways": takeaways,
