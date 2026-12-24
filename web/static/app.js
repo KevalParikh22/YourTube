@@ -4504,7 +4504,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'aq' && !e.isComposing) { e.preventDefault(); runAsk(); }
   if (e.key === 'Enter' && e.target.id === 'new-cat-name' && !e.isComposing) { e.preventDefault(); saveNewCategory(); }
 });
-addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') { location.replace('#/home'); return; } if (S.about.recording) stopAboutRecording(); if (S.data) { S.sel.clear(); S.addingCat = false; S.storage = null; S.knowledge.list = null; renderBar(); renderView(); renderAskPop(); scrollTo(0, 0); load({ keepEdits: true }); } });   // show at once, then the latest state
+addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') { location.replace('#/home'); return; } if (S.about.recording) stopAboutRecording(); if (S.drawer && route() === 'video') closeDrawer();   /* the full page has no panel (Back/Forward can land here with it open) */ if (S.data) { S.sel.clear(); S.addingCat = false; S.storage = null; S.knowledge.list = null; renderBar(); renderView(); renderAskPop(); scrollTo(0, 0); load({ keepEdits: true }); } });   // show at once, then the latest state
 
 applyTheme();
 load();
